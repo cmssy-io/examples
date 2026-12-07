@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@cmssy/core':
-        specifier: ^19.36.1
-        version: 19.36.1
+        specifier: ^19.39.2
+        version: 19.39.2
       '@cmssy/react':
-        specifier: ^19.36.1
-        version: 19.36.1(react@19.3.0)
+        specifier: ^19.39.2
+        version: 19.39.2(react@19.3.0)
       react:
         specifier: ^19.2.8
         version: 19.3.0
@@ -45,18 +45,18 @@ importers:
 
 packages:
 
-  '@cmssy/core@19.36.1':
-    resolution: {integrity: sha512-ECUk2phpZJi/7CNwZK9tv2mv/tANQuDMCf3CFqZlZ5VHbLbp1aT5mq0LEnk5ZvY2+NYAAAEhUG7BYM4Doi17vg==}
+  '@cmssy/core@19.39.2':
+    resolution: {integrity: sha512-tNEr5gVEDDrB27WmTQIQXoD38PRsIBHqF9gxDInocWqjytqWFXFNzptXKWkxekTBbu6oahw39+ofYKAnUdr/rw==}
     engines: {node: '>=20'}
 
-  '@cmssy/react@19.36.1':
-    resolution: {integrity: sha512-20AL+VBDnDg6ihL7BoKlqXC/rAk8ugw/6Qm/GWwWvwpsOhLwB8E7MW9neqEwEiJaSkMXQgLsOcTr82r7/26e1g==}
+  '@cmssy/react@19.39.2':
+    resolution: {integrity: sha512-+Et5rnnjfrRK01Co5/EeWkDHb2DGxmX7qzQRwezsrIftH5D+aIZFmP+rPDOuXD6dPFeI7i2lynJLRZywTiHFqw==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^18.2.0 || ^19.0.0
 
-  '@cmssy/types@0.77.0':
-    resolution: {integrity: sha512-CDn/kd9pPszLeyhZjXtRfEN4a4xUnhMSnwn1X2l7UKWovoev8HcG21kWdQKmIbuIsG7iR6mEKVjiuhOryhBkvA==}
+  '@cmssy/types@0.78.0':
+    resolution: {integrity: sha512-f3pIMNkg2MPOVG3us7ca2YNhvVYEdI30ETav4MrlpJvMJ5UNfAh19h2t4NW6fZG317Lc8W4QSaxIqJYTo7JFCQ==}
 
   '@oxc-project/types@0.150.0':
     resolution: {integrity: sha512-rDS5/31E9HfPl/CIzGrn0DOlvBbXFseQ5URJ9sYMfstbKLD/c6Gm9vmRzRGDdAXyOIL4zmO37lc9RIwYqVruZw==}
@@ -449,18 +449,18 @@ packages:
 
 snapshots:
 
-  '@cmssy/core@19.36.1':
+  '@cmssy/core@19.39.2':
     dependencies:
-      '@cmssy/types': 0.77.0
+      '@cmssy/types': 0.78.0
       jose: 6.2.12
 
-  '@cmssy/react@19.36.1(react@19.3.0)':
+  '@cmssy/react@19.39.2(react@19.3.0)':
     dependencies:
-      '@cmssy/core': 19.36.1
-      '@cmssy/types': 0.77.0
+      '@cmssy/core': 19.39.2
+      '@cmssy/types': 0.78.0
       react: 19.3.0
 
-  '@cmssy/types@0.77.0': {}
+  '@cmssy/types@0.78.0': {}
 
   '@oxc-project/types@0.150.0': {}
 
