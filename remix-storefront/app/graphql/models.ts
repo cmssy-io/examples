@@ -88,7 +88,7 @@ export interface ProductData {
   /** Unit */
   unit?: "pcs" | "set" | "m" | "kg" | "pair";
   /** Packaging - e.g. box of 10 */
-  packaging?: string;
+  packaging?: CmssyLocalized;
   /** Inventory */
   inventory?: number;
   /** Image */
@@ -98,15 +98,15 @@ export interface ProductData {
   /** Specs */
   specs?: {
     /** Material */
-    material?: string;
+    material?: CmssyLocalized;
     /** Dimensions */
-    dimensions?: string;
+    dimensions?: CmssyLocalized;
     /** Weight (kg) */
     weightKg?: number;
     /** Standard */
     standard?: string;
     /** Operating temperature */
-    operatingTemp?: string;
+    operatingTemp?: CmssyLocalized;
   };
   /** Datasheet URL */
   datasheetUrl?: string;
