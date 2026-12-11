@@ -13,8 +13,8 @@
  * block the CMS sent has a component behind it.
  *
  * `lang` and `elements` are structural too, and both cover a claim the block
- * count cannot see. A locale prefix that never reaches `<html lang>` leaves /no
- * answering 200 with the same blocks whether it served Norwegian or fell back
+ * count cannot see. A locale prefix that never reaches `<html lang>` leaves /pl
+ * answering 200 with the same blocks whether it served Polish or fell back
  * to English. And a page that renders no layout region at all is not a page
  * with a broken block - it is a page one <header> short, which nothing above
  * counts, so `elements` names the tags that have to be on it. `attributes`
@@ -36,7 +36,7 @@
  *
  * Usage: node scripts/assert-render.mjs <baseUrl> <target> [...targets]
  * where a target is a path, or an object as JSON:
- *   {"path": "/no", "lang": "no", "elements": ["header", "footer"]}
+ *   {"path": "/pl", "lang": "pl", "elements": ["header", "footer"]}
  *   {"path": "/p/bearing", "elements": ["video"], "attributes": ["data-variant-selector"]}
  *   {"path": "/no-such-page", "status": 404}
  *   {"path": "/api/x", "method": "POST", "headers": {"x-y": "1"}, "body": {}, "status": 403}
@@ -46,7 +46,7 @@ const [baseUrl, ...args] = process.argv.slice(2);
 
 if (!baseUrl || args.length === 0) {
   console.error(
-    'usage: node scripts/assert-render.mjs <baseUrl> <target> [...targets]\n  target: /blog  or  {"path": "/no", "lang": "no"}',
+    'usage: node scripts/assert-render.mjs <baseUrl> <target> [...targets]\n  target: /blog  or  {"path": "/pl", "lang": "pl"}',
   );
   process.exit(1);
 }

@@ -1,6 +1,7 @@
 import {
   SHOP_CHANNELS,
   channelEntryPath,
+  channelName,
   type ShopChannel,
 } from "@/lib/channel";
 import type { ShopCopy } from "@/lib/shop-copy";
@@ -18,8 +19,10 @@ function audience(channel: ShopChannel, copy: ShopCopy): string {
 export function TradeChannels({
   copy,
   href,
+  locale,
 }: {
   copy: ShopCopy;
+  locale: string;
   href: (path: string) => string;
 }) {
   return (
@@ -29,7 +32,9 @@ export function TradeChannels({
       <ul className={styles.channelLinks}>
         {SHOP_CHANNELS.map((channel) => (
           <li key={channel.key}>
-            <a href={href(channelEntryPath(channel))}>{channel.name}</a>{" "}
+            <a href={href(channelEntryPath(channel))}>
+              {channelName(channel, locale)}
+            </a>{" "}
             <span className="shop-muted">- {audience(channel, copy)}</span>
           </li>
         ))}

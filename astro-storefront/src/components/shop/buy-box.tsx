@@ -6,7 +6,7 @@ import { savingsPercent, unitPriceFor } from "../../lib/money";
 import { StockBadge } from "./product-card";
 import { Button } from "./ui/button";
 import { useLocalePath, useMoney, useShopCopy } from "./locale-ui";
-import { fill } from "../../lib/shop-copy";
+import { fill, unitLabel } from "../../lib/shop-copy";
 import {
   axisLabel,
   findVariant,
@@ -97,7 +97,7 @@ export function BuyBox({
           ) : null}
         </div>
         <span className={styles.per}>
-          net / {product.unit ?? "pcs"}
+          {copy.netPer} {unitLabel(product.unit, copy)}
           {activeTier
             ? ` - ${copy.contractDiscount} -${savingsPercent(basePrice, activeTier.price)}%`
             : ""}

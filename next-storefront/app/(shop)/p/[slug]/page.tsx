@@ -8,7 +8,7 @@ import { ProductGallery } from "@/components/shop/product-gallery";
 import { skuCode } from "@/components/shop/ui/image-placeholder";
 import { localePath, shopLocale } from "@/lib/locale";
 import { productOutOfStock } from "@/lib/variants";
-import { copyFor } from "@/lib/shop-copy";
+import { copyFor, unitLabel } from "@/lib/shop-copy";
 import styles from "@/components/shop/product-detail.module.css";
 import { pageTitle } from "@/services/site";
 import { priceProduct } from "@/services/prices";
@@ -142,7 +142,7 @@ export default async function ProductPage({
                 {specs.weightKg ? (
                   <tr>
                     <th scope="row">{copy.weight}</th>
-                    <td>{specs.weightKg} kg</td>
+                    <td>{specs.weightKg.toLocaleString(locale)} kg</td>
                   </tr>
                 ) : null}
                 {specs.standard ? (
@@ -159,7 +159,7 @@ export default async function ProductPage({
                 ) : null}
                 <tr>
                   <th scope="row">{copy.unit}</th>
-                  <td>{product.unit ?? "pcs"}</td>
+                  <td>{unitLabel(product.unit, copy)}</td>
                 </tr>
               </tbody>
             </table>

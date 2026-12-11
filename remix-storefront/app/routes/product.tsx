@@ -9,7 +9,7 @@ import { skuCode } from "../components/shop/ui/image-placeholder";
 import { localePath } from "../lib/locale-path";
 import { shopRouteLocale } from "../lib/locale";
 import { productOutOfStock } from "../lib/variants";
-import { copyFor } from "../lib/shop-copy";
+import { copyFor, unitLabel } from "../lib/shop-copy";
 import { loadCategories, loadProductBySlug } from "../services/catalog";
 import type { Route } from "./+types/product";
 
@@ -129,7 +129,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
                 {specs.weightKg ? (
                   <tr>
                     <th scope="row">{copy.weight}</th>
-                    <td>{specs.weightKg} kg</td>
+                    <td>{specs.weightKg.toLocaleString(locale)} kg</td>
                   </tr>
                 ) : null}
                 {specs.standard ? (
@@ -146,7 +146,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
                 ) : null}
                 <tr>
                   <th scope="row">{copy.unit}</th>
-                  <td>{product.unit ?? "pcs"}</td>
+                  <td>{unitLabel(product.unit, copy)}</td>
                 </tr>
               </tbody>
             </table>

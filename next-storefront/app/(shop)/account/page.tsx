@@ -57,7 +57,7 @@ export default async function AccountPage({
         />
       ) : null}
       {profile ? <AccountSettings profile={profile} /> : null}
-      <TradeChannels copy={copy} href={href} />
+      <TradeChannels copy={copy} href={href} locale={locale} />
     </>
   );
 }

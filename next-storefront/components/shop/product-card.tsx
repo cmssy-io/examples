@@ -16,6 +16,7 @@ import { ProductImage } from "./ui/product-image";
 import { buttonClass } from "./ui/button";
 import { AddToCartButton } from "./add-to-cart-button";
 import { useLocalePath, useMoney, useShopCopy } from "./locale-ui";
+import { unitLabel } from "@/lib/shop-copy";
 import styles from "./catalog.module.css";
 
 const STOCK_VARIANT: Record<ReturnType<typeof stockState>, BadgeVariant> = {
@@ -127,7 +128,7 @@ export function ProductCard({ product }: { product: Product }) {
                 {money(product.fromPrice)}
               </div>
               <div className={styles.cardPer}>
-                {perUnitLabel(pricing, copy)} {product.unit ?? "pcs"}
+                {perUnitLabel(pricing, copy)} {unitLabel(product.unit, copy)}
               </div>
             </div>
           )}

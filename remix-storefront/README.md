@@ -43,9 +43,9 @@ Needs Node 22.22 or newer - react-router 8 says so itself.
   lists every published page and the catalogue (`/c/*`, `/p/*`), once per enabled language
   with `hreflang` alternates, and drops drafts and the workspace's 404 page.
 - **Locale prefix routing** - every shop route is mounted twice, at its own path and under
-  `:locale/`. `/no/cart` is the Norwegian cart; `/xx/cart` is a 404 with the chrome still
+  `:locale/`. `/pl/cart` is the Polish cart; `/xx/cart` is a 404 with the chrome still
   around it, because only a language the workspace enables (and is not the default) is a
-  prefix. CI asserts exactly those two; `/no/c/all` works the same way but renders the
+  prefix. CI asserts exactly those two; `/pl/c/all` works the same way but renders the
   catalogue, the most expensive page against the delivery rate limit.
 
 ### Storefront

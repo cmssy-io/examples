@@ -23,6 +23,7 @@ import { TaxTreatmentNotice } from "./tax-treatment-notice";
 import { Badge } from "./ui/badge";
 import { badgeLabel, type PriceBadge } from "@/lib/price-overlay";
 import styles from "./cart.module.css";
+import { useProductName } from "./product-names";
 
 const ADDRESS_FIELDS = new Set([
   "name",
@@ -82,6 +83,7 @@ export function CartView({
   const localePath = useLocalePath();
   const { locale, defaultLocale } = useShopLocale();
   const copy = useShopCopy();
+  const productName = useProductName();
   const {
     cart,
     loading,
@@ -222,7 +224,9 @@ export function CartView({
                 className={`${styles.line} ${flagged ? styles.lineFlagged : ""}`}
               >
                 <div className={styles.lineInfo}>
-                  <span className={styles.lineName}>{snapshot.name}</span>
+                  <span className={styles.lineName}>
+                    {productName(item.recordId, snapshot.name)}
+                  </span>
                   {snapshot.sku ? (
                     <span className={styles.lineSku}>{snapshot.sku}</span>
                   ) : null}
@@ -236,7 +240,8 @@ export function CartView({
                     {discounted && !gross ? (
                       <span className={styles.lineWas}>{money(listPrice)}</span>
                     ) : null}
-                    {money(shownUnit)} {showsVat ? copy.inclVatEach : copy.netEach}
+                    {money(shownUnit)}{" "}
+                    {showsVat ? copy.inclVatEach : copy.netEach}
                   </span>
                   {tier ? (
                     <span className={styles.lineTier}>
@@ -266,7 +271,9 @@ export function CartView({
                     min={1}
                     max={999}
                     defaultValue={item.quantity}
-                    aria-label={fill(copy.quantityFor, { name: snapshot.name })}
+                    aria-label={fill(copy.quantityFor, {
+                      name: productName(item.recordId, snapshot.name),
+                    })}
                     onBlur={(event) => {
                       const quantity = Math.max(
                         1,

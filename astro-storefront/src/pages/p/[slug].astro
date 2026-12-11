@@ -9,7 +9,7 @@ import ShopLayout from "../../layouts/shop-layout.astro";
 import { BuyBoxIsland } from "../../islands/buy-box";
 import { localePath } from "../../lib/locale-path";
 import { productOutOfStock } from "../../lib/variants";
-import { copyFor } from "../../lib/shop-copy";
+import { copyFor, unitLabel } from "../../lib/shop-copy";
 import { loadCategories, loadProductBySlug } from "../../services/catalog";
 import { shopPageState } from "../../shop/page-state";
 
@@ -105,7 +105,7 @@ const title = product
                   <tr><th scope="row">{copy.dimensions}</th><td>{specs.dimensions}</td></tr>
                 ) : null}
                 {specs.weightKg ? (
-                  <tr><th scope="row">{copy.weight}</th><td>{specs.weightKg} kg</td></tr>
+                  <tr><th scope="row">{copy.weight}</th><td>{specs.weightKg.toLocaleString(locale)} kg</td></tr>
                 ) : null}
                 {specs.standard ? (
                   <tr><th scope="row">{copy.standard}</th><td>{specs.standard}</td></tr>
@@ -113,7 +113,7 @@ const title = product
                 {specs.operatingTemp ? (
                   <tr><th scope="row">{copy.operatingTemperature}</th><td>{specs.operatingTemp}</td></tr>
                 ) : null}
-                <tr><th scope="row">{copy.unit}</th><td>{product.unit ?? "pcs"}</td></tr>
+                <tr><th scope="row">{copy.unit}</th><td>{unitLabel(product.unit, copy)}</td></tr>
               </tbody>
             </table>
           </section>
