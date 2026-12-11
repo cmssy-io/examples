@@ -63,7 +63,7 @@ export type CategoryRecord = CmssyRecordOf<CategoryData>;
 /**
  * Product
  *
- * Industrial parts catalog for the MACHTEC demo shop. Prices are net, in NOK major units.
+ * Industrial parts catalog for the MACHTEC demo shop. Prices are net, in PLN major units.
  *
  * Model slug: `product`
  * Display field: `title`
@@ -81,14 +81,14 @@ export interface ProductData {
   brand?: string;
   /** Description */
   description?: CmssyLocalized;
-  /** Price net (NOK) - Net unit price in NOK, e.g. 1139 = NOK 1 139 */
+  /** Price net (PLN) - Net unit price in PLN, e.g. 129 = 129,00 zł */
   price: number;
   /** Tax rate - VAT percent, e.g. 23 */
   taxRate?: number;
   /** Unit */
   unit?: "pcs" | "set" | "m" | "kg" | "pair";
   /** Packaging - e.g. box of 10 */
-  packaging?: string;
+  packaging?: CmssyLocalized;
   /** Inventory */
   inventory?: number;
   /** Image */
@@ -98,20 +98,20 @@ export interface ProductData {
   /** Specs */
   specs?: {
     /** Material */
-    material?: string;
+    material?: CmssyLocalized;
     /** Dimensions */
-    dimensions?: string;
+    dimensions?: CmssyLocalized;
     /** Weight (kg) */
     weightKg?: number;
     /** Standard */
     standard?: string;
     /** Operating temperature */
-    operatingTemp?: string;
+    operatingTemp?: CmssyLocalized;
   };
   /** Datasheet URL */
   datasheetUrl?: string;
   /** Tax rate - Cart tax rate id; empty means the cart's default rate */
-  taxRateId?: "mva25" | "mva15" | "zero";
+  taxRateId?: "vat23" | "vat8" | "zero";
   /** Documents - Datasheets, manuals and certificates (PDF) */
   documents?: CmssyMedia[];
   /** Video - Product clip shown on the product page */

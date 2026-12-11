@@ -6,6 +6,7 @@ import { selectionLabel } from "@/lib/variants";
 import { useCartUi } from "./cart-ui";
 import { useLocalePath, useMoney, useShopCopy } from "./locale-ui";
 import styles from "./cart-drawer.module.css";
+import { useProductName } from "./product-names";
 
 function CartIcon() {
   return (
@@ -30,6 +31,7 @@ function CartIcon() {
 export function CartDrawer() {
   const localePath = useLocalePath();
   const copy = useShopCopy();
+  const productName = useProductName();
   const { cart, itemCount } = useCart();
   const { drawerOpen, toastName, closeDrawer, dismissToast } = useCartUi();
   const money = useMoney(cart?.currency);
@@ -92,7 +94,9 @@ export function CartDrawer() {
                     {item.snapshot.sku?.slice(0, 4) ?? "—"}
                   </span>
                   <div className={styles.body}>
-                    <div className={styles.name}>{item.snapshot.name}</div>
+                    <div className={styles.name}>
+                      {productName(item.recordId, item.snapshot.name)}
+                    </div>
                     {item.snapshot.sku ? (
                       <div className={styles.sku}>{item.snapshot.sku}</div>
                     ) : null}

@@ -3,6 +3,7 @@ import type { Product } from "../../services/catalog";
 import { AddToCartButton } from "./add-to-cart-button";
 import styles from "./catalog.module.css";
 import { useLocalePath, useMoney, useShopCopy } from "./locale-ui";
+import { unitLabel } from "../../lib/shop-copy";
 import { Badge, type BadgeVariant } from "./ui/badge";
 import { buttonClass } from "./ui/button";
 import { skuCode } from "./ui/image-placeholder";
@@ -91,7 +92,7 @@ export function ProductCard({
               {money(product.fromPrice)}
             </div>
             <div className={styles.cardPer}>
-              {copy.netPer} {product.unit ?? "pcs"}
+              {copy.netPer} {unitLabel(product.unit, copy)}
             </div>
           </div>
           {quickAdd ? (

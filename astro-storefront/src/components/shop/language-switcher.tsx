@@ -5,6 +5,7 @@ import { useShopLocation, useShopPathname } from "./locale-ui";
 const LABELS: Record<string, string> = {
   en: "EN",
   no: "NO",
+  pl: "PL",
 };
 
 export function LanguageSwitcher() {

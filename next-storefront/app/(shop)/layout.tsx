@@ -16,11 +16,14 @@ import { CartDrawer } from "@/components/shop/cart-drawer";
 import { ChannelBanner } from "@/components/shop/channel-banner";
 import { DraftBanner } from "@/components/shop/draft-banner";
 import { activeChannel } from "@/services/channel";
+import { channelName } from "@/lib/channel";
 import { CartUiProvider } from "@/components/shop/cart-ui";
 import { CartProvider } from "@/components/shop/cart-provider";
 import { UserProvider } from "@/components/shop/user-provider";
 import { CurrencyProvider } from "@/components/shop/locale-ui";
 import { fetchShopSettings } from "@/services/site";
+import { loadAllProducts } from "@/lib/catalog";
+import { ProductNamesProvider } from "@/components/shop/product-names";
 import "@/styles/shop.css";
 
 const inter = Inter({
@@ -41,15 +44,26 @@ export default async function ShopLayout({
     memberAccessToken(),
     activeChannel(),
   ]);
-  const [initialCart, initialUser, { locale }, editMode, { currency }, draft] =
-    await Promise.all([
-      cartToken || accessToken ? getCart().catch(() => null) : null,
-      currentUser(),
-      shopLocale(),
-      isCmssyEditMode(),
-      fetchShopSettings(),
-      draftMode(),
-    ]);
+  const [
+    initialCart,
+    initialUser,
+    { locale, defaultLocale },
+    editMode,
+    { currency },
+    draft,
+  ] = await Promise.all([
+    cartToken || accessToken ? getCart().catch(() => null) : null,
+    currentUser(),
+    shopLocale(),
+    isCmssyEditMode(),
+    fetchShopSettings(),
+    draftMode(),
+  ]);
+
+  const productNames =
+    locale !== defaultLocale && initialCart?.items.length
+      ? await localizedProductNames(locale)
+      : {};
 
   // No `path` here - a route-group layout has no params - so the language is
   // resolved from the header the proxy set and passed in. That read, and the
@@ -75,25 +89,39 @@ export default async function ShopLayout({
     >
       <UserProvider initialUser={initialUser}>
         <CartProvider initialCart={initialCart}>
-          <CartUiProvider>
-            <div className={`shop-scope ${inter.variable}`}>
-              {draft.isEnabled && !editMode ? <DraftBanner /> : null}
-              <ChannelBanner
-                channel={
-                  channel
-                    ? { name: channel.name, priceAccess: channel.priceAccess }
-                    : null
-                }
-                gone={gone}
-              />
-              {slot("header")}
-              <main className="shop-main">{children}</main>
-              {slot("footer")}
-              <CartDrawer />
-            </div>
-          </CartUiProvider>
+          <ProductNamesProvider names={productNames}>
+            <CartUiProvider>
+              <div className={`shop-scope ${inter.variable}`}>
+                {draft.isEnabled && !editMode ? <DraftBanner /> : null}
+                <ChannelBanner
+                  channel={
+                    channel
+                      ? {
+                          name: channelName(channel, locale),
+                          priceAccess: channel.priceAccess,
+                        }
+                      : null
+                  }
+                  gone={gone}
+                />
+                {slot("header")}
+                <main className="shop-main">{children}</main>
+                {slot("footer")}
+                <CartDrawer />
+              </div>
+            </CartUiProvider>
+          </ProductNamesProvider>
         </CartProvider>
       </UserProvider>
     </CurrencyProvider>
+  );
+}
+
+async function localizedProductNames(
+  locale: string,
+): Promise<Record<string, string>> {
+  const products = await loadAllProducts(locale).catch(() => []);
+  return Object.fromEntries(
+    products.map((product) => [product.id, product.title]),
   );
 }

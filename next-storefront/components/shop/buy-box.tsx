@@ -10,7 +10,7 @@ import { PriceBadge, StockBadge } from "./product-card";
 import { perUnitLabel, withheldLabel } from "@/lib/price-overlay";
 import { Button } from "./ui/button";
 import { useLocalePath, useMoney, useShopCopy } from "./locale-ui";
-import { fill } from "@/lib/shop-copy";
+import { fill, unitLabel } from "@/lib/shop-copy";
 import {
   axisLabel,
   findVariant,
@@ -117,7 +117,7 @@ export function BuyBox({
             ) : null}
           </div>
           <span className={styles.per}>
-            {perUnitLabel(pricing, copy)} {product.unit ?? "pcs"}
+            {perUnitLabel(pricing, copy)} {unitLabel(product.unit, copy)}
             {activeTier
               ? ` - ${copy.contractDiscount} -${savingsPercent(basePrice, activeTier.price)}%`
               : ""}

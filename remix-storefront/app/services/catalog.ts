@@ -42,8 +42,14 @@ export type Category = {
   sortOrder: number | null;
 };
 
-/** The `specs` object as the `product` model declares it. */
-export type ProductSpecs = NonNullable<ProductData["specs"]>;
+/** The `specs` object as the `product` model declares it, translatable fields resolved. */
+export type ProductSpecs = {
+  material?: string;
+  dimensions?: string;
+  weightKg?: number;
+  standard?: string;
+  operatingTemp?: string;
+};
 
 export type PriceTier = { minQty: number; price: number };
 
@@ -206,10 +212,10 @@ function toProduct(
       shop.tax,
     ),
     unit: data.unit ?? null,
-    packaging: blank(data.packaging),
+    packaging: blank(text(data.packaging)),
     available: item.available,
     lowStockThreshold: shop.lowStockThreshold,
-    specs: data.specs ?? null,
+    specs: resolveSpecs(data.specs),
     datasheetUrl: blank(data.datasheetUrl),
     tiers: [...(item.priceTiers ?? [])].sort(byMinQty),
     image: mediaUrl(data.image),
@@ -468,4 +474,15 @@ export function loadStockFacets(
     );
     return counts.filter((facet) => facet.count > 0);
   });
+}
+
+function resolveSpecs(specs: ProductData["specs"]): ProductSpecs | null {
+  if (!specs) return null;
+  return {
+    material: text(specs.material) || undefined,
+    dimensions: text(specs.dimensions) || undefined,
+    weightKg: specs.weightKg,
+    standard: specs.standard,
+    operatingTemp: text(specs.operatingTemp) || undefined,
+  };
 }
