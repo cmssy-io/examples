@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import sanitizeHtml from "sanitize-html";
+import { CmssyRecordPreview } from "@cmssy/react/client";
 import { loadCategories, loadProductBySlug } from "@/lib/catalog-cached";
 import { BuyBox } from "@/components/shop/buy-box";
 import { ProductDocuments } from "@/components/shop/product-documents";
@@ -65,6 +66,7 @@ export default async function ProductPage({
 
   return (
     <>
+      <CmssyRecordPreview />
       <nav className={styles.crumbs} aria-label={copy.breadcrumbAria}>
         <Link href={href("/")}>{copy.shop}</Link> /{" "}
         {category ? (
