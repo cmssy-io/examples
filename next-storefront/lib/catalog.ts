@@ -488,6 +488,7 @@ export async function loadProductSlugs(locale?: string): Promise<string[]> {
 export async function loadProductBySlug(
   slug: string,
   locale?: string,
+  overlay?: (record: ProductRecord) => Promise<ProductRecord>,
 ): Promise<Product | null> {
   const secret = await previewSecret();
   const [data, shop, roles, brands] = await Promise.all([
@@ -524,9 +525,10 @@ export async function loadProductBySlug(
     };
   });
   if (!read) return null;
+  const shown = overlay ? await overlay(record) : record;
   return toProduct(
     {
-      ...record,
+      ...shown,
       ...read.head,
       variantCount: read.variants.length,
       variants: read.variants,
