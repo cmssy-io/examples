@@ -1,3 +1,4 @@
+import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import sanitizeHtml from "sanitize-html";
@@ -66,12 +67,13 @@ export default async function ProductPage({
   const category = categories.find((item) => item.id === product.categoryId);
   const specs = product.specs;
   const outOfStock = productOutOfStock(product);
+  const editorOrigin = (await draftMode()).isEnabled
+    ? resolveEditorOrigin(cmssy.editorOrigin)
+    : undefined;
 
   return (
     <>
-      <CmssyRecordDraftPreview
-        editorOrigin={resolveEditorOrigin(cmssy.editorOrigin)}
-      />
+      <CmssyRecordDraftPreview editorOrigin={editorOrigin} />
       <nav className={styles.crumbs} aria-label={copy.breadcrumbAria}>
         <Link href={href("/")}>{copy.shop}</Link> /{" "}
         {category ? (

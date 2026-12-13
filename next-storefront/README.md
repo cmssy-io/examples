@@ -372,6 +372,12 @@ styles/                  plain CSS - cmssy does not control styling (no Tailwind
   and see unpublished content. In draft mode the product page, listings, search and facets also
   read unpublished products and brands (`lib/cmssy/preview-secret.ts`), past the shared catalog
   cache, so a draft never reaches a visitor. The secret stays on the server.
+- **Unsaved text in the record editor** - while an editor types in a product's record, the
+  framed product page shows the text before it is saved: `lib/catalog-product.ts` lays it over
+  the fetched product with `applyCmssyRecordDraft`, only in draft mode and only for a payload
+  signed with the draft secret, and the page renders `CmssyRecordDraftPreview`, which tells the
+  editor what was applied. Nothing overlaid is cached. That loader is a file of its own because
+  `@cmssy/next/server` cannot be imported where a client bundle can reach it.
 - **Server loaders** - a block's `loader` runs only on the server (never in the browser or the
   editor), so dependencies like `sanitize-html` and the delivery client stay out of the client
   bundle. See `blocks/prose` and `blocks/product-grid`.
