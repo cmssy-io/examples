@@ -15,6 +15,7 @@ const PRODUCT: Product = {
   id: "p1",
   title: "Anchor bolt",
   slug: "anchor-bolt",
+  path: "/catalog/fasteners/anchor-bolt",
   sku: "AB-1",
   brand: null,
   categoryId: null,

@@ -20,6 +20,7 @@ function product(overrides: Partial<Product> = {}): Product {
     id: "p1",
     title: "Bearing",
     slug: "bearing",
+    path: "/catalog/bearing",
     sku: "B-1",
     brand: null,
     categoryId: null,

@@ -36,12 +36,24 @@ const STORED = {
     sku: "V-52",
     price: 10,
     packaging: null,
+    category: "c-valves",
   },
   variantCount: 0,
   variantPriceRange: null,
   available: 5,
   variants: [],
 };
+
+const CATEGORIES = [
+  { id: "c-parts", data: { name: "Parts", slug: "parts" } },
+  { id: "c-valves", data: { name: "Valves", slug: "valves", parent: "c-parts" } },
+  { id: "c-seals", data: { name: "Seals", slug: "seals" } },
+];
+
+function rowsOf(modelSlug: string) {
+  if (modelSlug === "product") return [STORED];
+  return modelSlug === "category" ? CATEGORIES : [];
+}
 
 async function send(
   values: Record<string, string>,
@@ -60,7 +72,7 @@ beforeEach(() => {
     public: {
       model: {
         records: {
-          items: vars.modelSlug === "product" ? [STORED] : [],
+          items: rowsOf(vars.modelSlug),
           total: 1,
           hasMore: false,
         },
@@ -79,6 +91,15 @@ describe("the product page and the editor's unsaved values", () => {
     expect(product?.packaging).toBe("Box of 4");
     expect(product?.price).toBe(1000);
     expect(product?.sku).toBe("V-52");
+  });
+
+  it("keeps the saved record's address while a slug or a category is unsaved", async () => {
+    await send({ title: "Valve 52 unsaved", slug: "valve-53", category: "c-seals" });
+
+    const product = await loadProductBySlug("valve-52", "en");
+
+    expect(product?.title).toBe("Valve 52 unsaved");
+    expect(product?.path).toBe("/catalog/parts/valves/valve-52");
   });
 
   it("shows the stored product to a visitor who sends the same header", async () => {
