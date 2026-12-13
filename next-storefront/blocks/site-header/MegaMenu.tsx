@@ -63,7 +63,7 @@ export function MegaMenu({
             {active.lines.map((line) => (
               <Link
                 key={line.slug}
-                href={localePath(`/p/${line.slug}`)}
+                href={localePath(line.path)}
                 className={styles.megaLine}
                 onClick={onClose}
               >
@@ -107,7 +107,7 @@ export function MegaMenu({
                 {fill(copy.featuredBlurb, { name: active.name })}
               </span>
               <Link
-                href={localePath(`/p/${active.featured.slug}`)}
+                href={localePath(active.featured.path)}
                 className={styles.megaFeaturedButton}
                 onClick={onClose}
               >

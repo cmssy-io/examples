@@ -6,10 +6,12 @@ import {
   loadBrandFacets,
   loadBrands,
   loadStockFacets,
+  type CategoryScope,
   type ProductQuery,
   type StockState,
 } from "@/lib/catalog";
 import { loadCategories } from "@/lib/catalog-cached";
+import { categoryWithDescendants, leafCategories } from "@/lib/category-tree";
 import { ProductCard } from "@/components/shop/product-card";
 import { localePath, shopLocale } from "@/lib/locale";
 import { copyFor, fill, type ShopCopy } from "@/lib/shop-copy";
@@ -79,14 +81,14 @@ async function ResultCount({
 }
 
 async function RefineFacets({
-  categoryId,
+  category,
   brandId,
   locale,
   base,
   current,
   copy,
 }: {
-  categoryId: string | undefined;
+  category: CategoryScope;
   brandId: string | undefined;
   locale: string;
   base: string;
@@ -94,8 +96,8 @@ async function RefineFacets({
   copy: ShopCopy;
 }) {
   const [brands, stockFacets] = await Promise.all([
-    loadBrandFacets(categoryId, locale),
-    loadStockFacets(categoryId, brandId, locale),
+    loadBrandFacets(category, locale),
+    loadStockFacets(category, brandId, locale),
   ]);
   const stockLabels = stockLabelsFor(copy);
   return (
@@ -320,10 +322,17 @@ export default async function CategoryPage({
     ? (brands.find((item) => item.slug === query.brand) ?? null)
     : null;
 
+  // A category with others below it lists what its whole branch sells.
+  const branch = category
+    ? categoryWithDescendants(categories, category.id)
+    : [];
+  const scope: CategoryScope = branch.length > 1 ? branch : category?.id;
+
   const stockState = toStockState(query.stock);
   const term = query.q?.trim() || undefined;
   const productsKey = JSON.stringify({
-    categoryId: category?.id,
+    categoryId: branch.length > 1 ? undefined : category?.id,
+    categoryIds: branch.length > 1 ? branch : undefined,
     brandId: brand?.id,
     search: term,
     sort: query.sort,
@@ -348,7 +357,7 @@ export default async function CategoryPage({
     q: term,
     stock: stockState,
   };
-  const facetsKey = JSON.stringify([slug, brand?.id, locale]);
+  const facetsKey = JSON.stringify([slug, branch, brand?.id, locale]);
 
   const activeFilters = [
     brand
@@ -413,7 +422,7 @@ export default async function CategoryPage({
             >
               {copy.allProducts}
             </Link>
-            {categories.map((item) => (
+            {leafCategories(categories).map((item) => (
               <Link
                 key={item.id}
                 href={href(`/c/${item.slug}`)}
@@ -428,7 +437,7 @@ export default async function CategoryPage({
 
           <Suspense key={facetsKey} fallback={<FacetsSkeleton />}>
             <RefineFacets
-              categoryId={category?.id}
+              category={scope}
               brandId={brand?.id}
               locale={locale}
               base={base}

@@ -7,7 +7,12 @@ export const categoryGridBlock = defineBlock({
   component: CategoryGrid,
   props: categoryGridProps,
   loader: async ({ context }) => {
-    const { loadCategories } = await import("@/lib/catalog-cached");
-    return { items: await loadCategories(context?.locale.current) };
+    const [{ loadCategories }, { leafCategories }] = await Promise.all([
+      import("@/lib/catalog-cached"),
+      import("@/lib/category-tree"),
+    ]);
+    return {
+      items: leafCategories(await loadCategories(context?.locale.current)),
+    };
   },
 });

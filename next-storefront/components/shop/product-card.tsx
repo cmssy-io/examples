@@ -59,7 +59,7 @@ export function ProductCard({ product }: { product: Product }) {
   const pricing = product.pricing;
   const money = useMoney(pricing?.kind === "priced" ? pricing.currency : null);
   const bestTier = product.tiers.at(-1);
-  const href = localePath(`/p/${product.slug}`);
+  const href = localePath(product.path);
 
   return (
     <article className={`sf-card ${styles.card}`}>

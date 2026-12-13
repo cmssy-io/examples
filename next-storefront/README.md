@@ -48,7 +48,10 @@ so every read and write here is this app's own typed GraphQL:
   into an httpOnly cookie, `proxy.ts` refreshes it, and the access token never reaches
   client JS.
 - **Products** - `lib/catalog.ts` reads the `product` and `category` models (server-rendered,
-  filtered by category, brand and stock state).
+  filtered by category, brand and stock state). A product lives at
+  `/catalog/<category slugs, root first>/<product slug>`; a category may name another one as its
+  `parent`, and `/c/<slug>` of a category with others below it lists the whole branch, while the
+  header, the mega menu and the category lists show only the categories with nothing below them.
 - **Cart + checkout** - Server Actions in `lib/actions/`, optimistic UI with `useOptimistic`,
   cart bound to a random cart token, minted on the first write and merged into the member's cart on sign-in.
 - **Order history** - `/account` and `/order/[id]`, read through `services/orders.ts`.
@@ -65,8 +68,8 @@ so every read and write here is this app's own typed GraphQL:
   account; `/verify-email`, `/reset-password`, `/forgot-password` and `/confirm-login-change`
   host the links this app emails (see [Member account emails](#member-account-emails)).
 
-The storefront routes (`/c`, `/p`, `/cart`, `/account`, `/order`, `/quick-order` and the account
-pages above) are plain
+The storefront routes (`/c`, `/catalog`, `/p`, `/cart`, `/account`, `/order`, `/quick-order` and
+the account pages above) are plain
 app routes, not CMS pages, so they don't consume the workspace's page quota. The catalogue
 lives in the `product` data model.
 
@@ -334,7 +337,9 @@ app/(shop)/
   [...path]/page.tsx     catch-all: every other cmssy page
   cmssy-edit/            dedicated dynamic route for verified editor requests
   layout.tsx             header/footer layout blocks + cart/user providers
-  c/[slug]/ p/[slug]/    category and product pages (model records, not CMS pages)
+  c/[slug]/              category pages (model records, not CMS pages)
+  catalog/[...path]/     the product page: /catalog/<category slugs>/<product slug>
+  p/[slug]/              permanent redirect to the product's /catalog/... address
   cart/ account/ order/  cart, sign-in, order history and receipts
 app/api/draft/route.ts   draft/preview mode entry (createDraftRoute)
 app/api/stripe/webhook/  verifies Stripe's signature, records the payment on the order
@@ -372,11 +377,23 @@ styles/                  plain CSS - cmssy does not control styling (no Tailwind
   and see unpublished content. In draft mode the product page, listings, search and facets also
   read unpublished products and brands (`lib/cmssy/preview-secret.ts`), past the shared catalog
   cache, so a draft never reaches a visitor. The secret stays on the server.
+- **Product addresses** - the product page is `app/(shop)/catalog/[...path]/page.tsx`. Its
+  address is `/catalog/<root category slug>/.../<the product's category slug>/<product slug>`,
+  unprefixed in the default language and under `/<locale>` in the others; a product without a
+  category is `/catalog/<product slug>`. `lib/category-tree.ts` builds it by following
+  `category.parent` (a relation of the `category` model to itself), at most 10 categories deep;
+  a chain that loops, names a missing parent or runs deeper falls back to the product's own
+  category. Set the `product` model's `urlPattern` in cmssy to
+  `/{locale?}/catalog/{category.parent*.slug}/{slug}` and the record editor frames a product at
+  exactly that address. The last segment alone finds the product, so any other `/catalog/...`
+  path that ends in its slug, and the short `/p/<slug>`, answer with a permanent redirect to the
+  canonical address, the query string kept; an unknown slug is a 404.
 - **Unsaved text in the record editor** - while an editor types in a product's record, the
   framed product page shows the text before it is saved: `lib/catalog-product.ts` lays it over
   the fetched product with `applyCmssyRecordDraft`, only in draft mode and only for a payload
   signed with the draft secret, and the page renders `CmssyRecordDraftPreview`, which tells the
-  editor what was applied. Nothing overlaid is cached. That loader is a file of its own because
+  editor what was applied. The address stays the saved record's, so an unsaved slug or category
+  never redirects the frame. Nothing overlaid is cached. That loader is a file of its own because
   `@cmssy/next/server` cannot be imported where a client bundle can reach it.
 - **Server loaders** - a block's `loader` runs only on the server (never in the browser or the
   editor), so dependencies like `sanitize-html` and the delivery client stay out of the client

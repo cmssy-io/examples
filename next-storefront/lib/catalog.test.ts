@@ -15,6 +15,7 @@ function product(id: string, title: string): Product {
     id,
     title,
     slug: id,
+    path: `/catalog/${id}`,
     sku: id,
     brand: null,
     categoryId: null,

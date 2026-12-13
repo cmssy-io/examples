@@ -5,6 +5,7 @@ import {
   type Product,
 } from "@/lib/catalog";
 import { loadCategories } from "@/lib/catalog-cached";
+import { leafCategories } from "@/lib/category-tree";
 import { ttlCache } from "@/lib/ttl-cache";
 
 export interface MegaCategory {
@@ -13,9 +14,9 @@ export interface MegaCategory {
   slug: string;
   code: string;
   count: number;
-  lines: Array<{ slug: string; title: string }>;
+  lines: Array<{ slug: string; path: string; title: string }>;
   brands: BrandRef[];
-  featured: { slug: string; title: string } | null;
+  featured: { path: string; title: string } | null;
 }
 
 const LINES_PER_CATEGORY = 8;
@@ -36,7 +37,7 @@ async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
     byCategory.set(product.categoryId, list);
   }
 
-  return categories.map((category) => {
+  return leafCategories(categories).map((category) => {
     const all = byCategory.get(category.id) ?? [];
     const items = all.slice(0, LINES_PER_CATEGORY);
 
@@ -56,11 +57,12 @@ async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
       count: all.length,
       lines: items.map((product) => ({
         slug: product.slug,
+        path: product.path,
         title: product.title,
       })),
       brands: brands.slice(0, MAX_BRANDS),
       featured: items[0]
-        ? { slug: items[0].slug, title: items[0].title }
+        ? { path: items[0].path, title: items[0].title }
         : null,
     };
   });
