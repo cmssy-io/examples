@@ -3,6 +3,7 @@ import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import sanitizeHtml from "sanitize-html";
+import type { CmssyRecordDraftResult } from "@cmssy/core";
 import { resolveEditorOrigin } from "@cmssy/next";
 import { CmssyRecordDraftPreview } from "@cmssy/next/server";
 import { cmssy } from "@/cmssy.config";
@@ -38,8 +39,10 @@ export async function productMetadata(slug: string) {
 
 export async function ProductView({
   product: catalogProduct,
+  applied,
 }: {
   product: Product;
+  applied?: CmssyRecordDraftResult;
 }) {
   const { locale, defaultLocale } = await shopLocale();
   const categories = await loadCategories(locale);
@@ -64,7 +67,7 @@ export async function ProductView({
 
   return (
     <>
-      <CmssyRecordDraftPreview editorOrigin={editorOrigin} />
+      <CmssyRecordDraftPreview editorOrigin={editorOrigin} applied={applied} />
       <nav className={styles.crumbs} aria-label={copy.breadcrumbAria}>
         <Link href={href("/")}>{copy.shop}</Link> /{" "}
         {trail.map((item) => (

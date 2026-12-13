@@ -36,5 +36,10 @@ export const proxy = createCmssyProxy(cmssy, {
 });
 
 export const config = {
-  matcher: ["/((?!_next/|api/|.*\\..*).*)"],
+  // cmssyProxyMatcher from @cmssy/next/middleware, written out because Next reads
+  // this value statically. It lets a path with a dot (/catalog/kettle-1.5l)
+  // reach the proxy and skips only file extensions.
+  matcher: [
+    "/((?!_next/|api/|\\.well-known/|.*\\.(?:avif|bmp|css|csv|eot|gif|gz|ico|jpeg|jpg|js|json|map|mjs|mp3|mp4|ogg|otf|pdf|png|svg|ttf|txt|wasm|wav|webm|webmanifest|webp|woff|woff2|xml|zip)$).*)",
+  ],
 };

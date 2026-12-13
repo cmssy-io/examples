@@ -392,9 +392,11 @@ styles/                  plain CSS - cmssy does not control styling (no Tailwind
   canonical address, the query string kept; an unknown slug is a 404.
 - **Unsaved text in the record editor** - while an editor types in a product's record, the
   framed product page shows the text before it is saved: `lib/catalog-product.ts` lays it over
-  the fetched product with `applyCmssyRecordDraft`, only in draft mode and only for a payload
-  signed with the draft secret, and the page renders `CmssyRecordDraftPreview`, which tells the
-  editor what was applied. The address stays the saved record's, so an unsaved slug or category
+  the fetched product with `withCmssyRecordDraft`, only in draft mode and only for a payload
+  signed with the draft secret, and the page hands its `applied` to `CmssyRecordDraftPreview`,
+  which tells the editor what was applied. With a piece of the wiring missing the page shows a
+  change after the save and says which piece in development - the server console, or the framed
+  page's browser console when `proxy.ts` did not handle the request. The address stays the saved record's, so an unsaved slug or category
   never redirects the frame. Nothing overlaid is cached. That loader is a file of its own because
   `@cmssy/next/server` cannot be imported where a client bundle can reach it.
 - **Server loaders** - a block's `loader` runs only on the server (never in the browser or the

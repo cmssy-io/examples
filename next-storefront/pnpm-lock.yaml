@@ -9,14 +9,14 @@ importers:
   .:
     dependencies:
       '@cmssy/core':
-        specifier: ^19.42.0
-        version: 19.42.0
+        specifier: ^19.43.0
+        version: 19.43.0
       '@cmssy/next':
-        specifier: ^19.42.0
-        version: 19.42.0(@cmssy/react@19.42.0(react@19.2.8))(next@16.3.1(@babel/core@7.29.7)(@types/node@26.2.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: ^19.43.0
+        version: 19.43.0(@cmssy/react@19.43.0(react@19.2.8))(next@16.3.1(@babel/core@7.29.7)(@types/node@26.2.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@cmssy/react':
-        specifier: ^19.42.0
-        version: 19.42.0(react@19.2.8)
+        specifier: ^19.43.0
+        version: 19.43.0(react@19.2.8)
       '@graphql-typed-document-node/core':
         specifier: 3.2.0
         version: 3.2.0(graphql@17.0.2)
@@ -40,11 +40,11 @@ importers:
         version: 23.0.0(@types/node@26.2.0)
     devDependencies:
       '@cmssy/cli':
-        specifier: ^19.42.0
-        version: 19.42.0
+        specifier: ^19.43.0
+        version: 19.43.0
       '@cmssy/eslint-plugin':
-        specifier: ^19.42.0
-        version: 19.42.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+        specifier: ^19.43.0
+        version: 19.43.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
       '@graphql-codegen/cli':
         specifier: ^7.2.0
         version: 7.2.0(@types/node@26.2.0)(graphql@17.0.2)(typescript@5.9.3)
@@ -166,32 +166,32 @@ packages:
     resolution: {integrity: sha512-4zBIxpPzowiZpusoFkyGVwakdRJUyuH5PxQ/PrqghfdFWWasvnCdPfQXHrenDai+gyLARulZjZowCOj6fjT4pA==}
     engines: {node: '>=6.9.0'}
 
-  '@cmssy/cli@19.42.0':
-    resolution: {integrity: sha512-TrCF++veV+l6679+djZIHcZoU+2ZmJM3HkuSJXUiL2XWyl44P4Td7J9Uy5MzwRGG4BbJYXHFQzy9cl4mvsmh/A==}
+  '@cmssy/cli@19.43.0':
+    resolution: {integrity: sha512-bb3G9K5VWGkJFawjPj824ucaAvuoM2JA5eLUvTu/ja1G9/umZJ9iSPxbrCBV+uKRjP9Hk/xSyoyL4SlAP2jajg==}
     engines: {node: '>=20'}
     hasBin: true
 
-  '@cmssy/core@19.42.0':
-    resolution: {integrity: sha512-Fs1Crz0DuG9o5FOHGOe6wGw0P0iEK0mImJ40cEpbnhrJozLZtolF7YoUFt12GXkrSOf7MFZHHjBuao61hvrWxw==}
+  '@cmssy/core@19.43.0':
+    resolution: {integrity: sha512-yyAJlIfA4s9ZjPWoMopj6NSeMUb0mSUElWXuX5vnTST7GKcSwbioeX6+noZByb6UYMt+RYgWVLBYy77OsTTEhw==}
     engines: {node: '>=20'}
 
-  '@cmssy/eslint-plugin@19.42.0':
-    resolution: {integrity: sha512-50zypRetzb+jPsQxYCFhD9SY+wK1AEL+oh92/NkebyPkGfQjPC07B0odl+opu/w7exbz6H+ZaIuqoQK9Tg86Fg==}
+  '@cmssy/eslint-plugin@19.43.0':
+    resolution: {integrity: sha512-WygGTX2SPtyKxlfGCcw8kkvLyZl59RMmAy6CCIYV0EXBNYC3qWq8XoymuUlqjVv9nvBPpl24tH7GdD2xWmMLlA==}
     engines: {node: '>=20'}
     peerDependencies:
       eslint: '>=8'
 
-  '@cmssy/next@19.42.0':
-    resolution: {integrity: sha512-7EqIkz1j4/lIC8WNHvk+4ta5freVzEWJt5lMEegzXZac5ekcpqV4wBYbKe5oTF7U6lr9hhKmBWJAStrATyijMw==}
+  '@cmssy/next@19.43.0':
+    resolution: {integrity: sha512-VHl8ApmzEQHRaFs06vCc6GL+v4LPslE1jROtsgZfTu2Lk+1bm2rV+30XwcdHXAquKaz6u86J63LVleIdN9qC8A==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@cmssy/react': ^19.42.0
+      '@cmssy/react': ^19.43.0
       next: '>=15'
       react: ^18.2.0 || ^19.0.0
       react-dom: ^18.2.0 || ^19.0.0
 
-  '@cmssy/react@19.42.0':
-    resolution: {integrity: sha512-fNMjdrkAYI/AEFU86TjNsVx25U/XGa+vvzbpv59mspglK4pdxV9qRbgI+cj/tmG5xSFYCAutaEmesvokgIiiCA==}
+  '@cmssy/react@19.43.0':
+    resolution: {integrity: sha512-odUXpkPrHr5wHt+h/LC+qm0+yMUWBLmVc5BRZqwOAEVUhTimG5LUNCgrypkEeNncLL0ugahAwtQJei2ONq+q7w==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^18.2.0 || ^19.0.0
@@ -3487,17 +3487,17 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@cmssy/cli@19.42.0':
+  '@cmssy/cli@19.43.0':
     dependencies:
-      '@cmssy/core': 19.42.0
+      '@cmssy/core': 19.43.0
       esbuild: 0.27.7
 
-  '@cmssy/core@19.42.0':
+  '@cmssy/core@19.43.0':
     dependencies:
       '@cmssy/types': 0.78.0
       jose: 6.2.9
 
-  '@cmssy/eslint-plugin@19.42.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)':
+  '@cmssy/eslint-plugin@19.43.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)':
     dependencies:
       '@typescript-eslint/parser': 8.63.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
       eslint: 9.39.5(jiti@2.7.0)
@@ -3505,19 +3505,19 @@ snapshots:
       - supports-color
       - typescript
 
-  '@cmssy/next@19.42.0(@cmssy/react@19.42.0(react@19.2.8))(next@16.3.1(@babel/core@7.29.7)(@types/node@26.2.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@cmssy/next@19.43.0(@cmssy/react@19.43.0(react@19.2.8))(next@16.3.1(@babel/core@7.29.7)(@types/node@26.2.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
-      '@cmssy/core': 19.42.0
-      '@cmssy/react': 19.42.0(react@19.2.8)
+      '@cmssy/core': 19.43.0
+      '@cmssy/react': 19.43.0(react@19.2.8)
       '@cmssy/types': 0.78.0
       next: 16.3.1(@babel/core@7.29.7)(@types/node@26.2.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
       server-only: 0.0.1
 
-  '@cmssy/react@19.42.0(react@19.2.8)':
+  '@cmssy/react@19.43.0(react@19.2.8)':
     dependencies:
-      '@cmssy/core': 19.42.0
+      '@cmssy/core': 19.43.0
       '@cmssy/types': 0.78.0
       react: 19.2.8
 
