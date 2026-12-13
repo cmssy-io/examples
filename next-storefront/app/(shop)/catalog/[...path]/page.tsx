@@ -1,6 +1,6 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import { ProductView, productMetadata } from "@/components/shop/product-view";
-import { loadProductBySlug } from "@/lib/catalog-product";
+import { loadProductWithDraft } from "@/lib/catalog-product";
 import { shopLocale } from "@/lib/locale";
 import {
   productRedirect,
@@ -28,8 +28,9 @@ export default async function ProductPage({
 }) {
   const [{ path }, query] = await Promise.all([params, searchParams]);
   const { locale, defaultLocale } = await shopLocale();
-  const product = await loadProductBySlug(requestedProductSlug(path), locale);
-  if (!product) notFound();
+  const loaded = await loadProductWithDraft(requestedProductSlug(path), locale);
+  if (!loaded) notFound();
+  const { product, applied } = loaded;
 
   const target = productRedirect({
     segments: path,
@@ -40,5 +41,5 @@ export default async function ProductPage({
   });
   if (target) permanentRedirect(target);
 
-  return <ProductView product={product} />;
+  return <ProductView product={product} applied={applied} />;
 }

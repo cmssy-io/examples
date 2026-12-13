@@ -26,7 +26,9 @@ vi.mock("@/services/site", () => ({
   fetchProductRoles: async () => null,
 }));
 
-const { loadProductBySlug } = await import("./catalog-product");
+const { loadProductBySlug, loadProductWithDraft } = await import(
+  "./catalog-product"
+);
 
 const STORED = {
   id: "p-1",
@@ -120,5 +122,29 @@ describe("the product page and the editor's unsaved values", () => {
 
     await send({ title: "Forged" }, { secret: "x".repeat(32) });
     expect((await loadProductBySlug("valve-52", "en"))?.title).toBe("Valve 52");
+  });
+
+  it("hands the page what the render applied, for the editor's report", async () => {
+    await send({ title: "Valve 52 unsaved", packaging: "Box of 4" });
+
+    const loaded = await loadProductWithDraft("valve-52", "en");
+
+    expect(loaded?.applied?.digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(loaded?.applied?.fields.sort()).toEqual(["packaging", "title"]);
+    expect(loaded?.applied?.reason).toBeUndefined();
+  });
+
+  it("says why a draft was refused, and that a request missed the proxy", async () => {
+    await send({ title: "Zawor 52" }, { locale: "pl" });
+    expect((await loadProductWithDraft("valve-52", "en"))?.applied).toEqual({
+      digest: null,
+      fields: [],
+      reason: "other-locale",
+    });
+
+    sent = new Headers();
+    expect(
+      (await loadProductWithDraft("valve-52", "en"))?.applied?.reason,
+    ).toBe("no-proxy");
   });
 });
