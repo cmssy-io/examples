@@ -385,7 +385,9 @@ styles/                  plain CSS - cmssy does not control styling (no Tailwind
   a chain that loops, names a missing parent or runs deeper falls back to the product's own
   category. Set the `product` model's `urlPattern` in cmssy to
   `/{locale?}/catalog/{category.parent*.slug}/{slug}` and the record editor frames a product at
-  exactly that address. The last segment alone finds the product, so any other `/catalog/...`
+  exactly that address. cmssy gives no address at all for a product without a category or with
+  such a broken chain, so those two fallbacks serve the shop's own links only: the record has no
+  **View on site** link and no frame until its category is set. The last segment alone finds the product, so any other `/catalog/...`
   path that ends in its slug, and the short `/p/<slug>`, answer with a permanent redirect to the
   canonical address, the query string kept; an unknown slug is a 404.
 - **Unsaved text in the record editor** - while an editor types in a product's record, the

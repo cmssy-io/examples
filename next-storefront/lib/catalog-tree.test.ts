@@ -106,6 +106,44 @@ describe("a category's parent", () => {
   });
 });
 
+describe("a category list longer than one page", () => {
+  it("is read to the end, so a late category keeps its place in the tree", async () => {
+    const many: Row[] = Array.from({ length: 60 }, (_, index) => ({
+      id: `c-${index}`,
+      data: {
+        name: `Category ${index}`,
+        slug: `category-${index}`,
+        ...(index === 59 ? { parent: "c-0" } : {}),
+      },
+    }));
+    queryScoped.mockImplementation(async (_doc, vars: Vars) => {
+      const { offset = 0, limit = 50 } = vars as {
+        offset?: number;
+        limit?: number;
+      };
+      const items = many.slice(offset, offset + limit);
+      return {
+        public: {
+          model: {
+            records: {
+              items,
+              total: many.length,
+              hasMore: offset + items.length < many.length,
+            },
+          },
+        },
+      };
+    });
+
+    const loaded = await loadCategories("en");
+
+    expect(loaded).toHaveLength(60);
+    expect(loaded.find((category) => category.id === "c-59")?.parentId).toBe(
+      "c-0",
+    );
+  });
+});
+
 describe("a product's address before any category has a parent", () => {
   it("is /catalog/<category slug>/<slug>, on the page and in a listing", async () => {
     expect((await loadProductBySlug("ball", "en"))?.path).toBe(

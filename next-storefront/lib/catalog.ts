@@ -238,20 +238,26 @@ export async function loadBrandBySlug(
 }
 
 export async function loadCategories(locale?: string): Promise<Category[]> {
-  const data = await client.queryScoped(
-    PublicModelRecordsDocument,
-    {
-      modelSlug: CATEGORY_MODEL,
-      locale: locale ?? null,
-      limit: API_PAGE_SIZE,
-      offset: 0,
-      sort: "sortOrder_asc",
-    },
-    { retry: retryMode() },
-  );
+  const categories: Category[] = [];
+  for (let guard = 0; guard < 100; guard += 1) {
+    const data = await client.queryScoped(
+      PublicModelRecordsDocument,
+      {
+        modelSlug: CATEGORY_MODEL,
+        locale: locale ?? null,
+        limit: API_PAGE_SIZE,
+        offset: categories.length,
+        sort: "sortOrder_asc",
+      },
+      { retry: retryMode() },
+    );
+    const records = data?.public?.model?.records;
+    const items = records?.items ?? [];
+    categories.push(...items.map(toCategory));
+    if (!records?.hasMore || items.length === 0) break;
+  }
 
-  const items = data?.public?.model?.records?.items ?? [];
-  return items.map(toCategory).sort((a, b) => {
+  return categories.sort((a, b) => {
     const left = a.sortOrder ?? Number.MAX_SAFE_INTEGER;
     const right = b.sortOrder ?? Number.MAX_SAFE_INTEGER;
     return left - right;
