@@ -1,0 +1,103 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  CMSSY_RECORD_DRAFT_HEADER,
+  encodeCmssyRecordDraft,
+  mintCmssyRecordDraftToken,
+} from "@cmssy/core";
+
+const SECRET = "s".repeat(32);
+const queryScoped = vi.fn();
+const draft = { isEnabled: false };
+let sent = new Headers();
+
+vi.mock("next/headers", () => ({
+  draftMode: async () => draft,
+  headers: async () => sent,
+}));
+vi.mock("@/cmssy.config", () => ({
+  cmssy: { org: "acme", workspaceSlug: "shop", draftSecret: SECRET },
+}));
+vi.mock("@cmssy/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@cmssy/core")>()),
+  createCmssyClient: () => ({ queryScoped }),
+}));
+vi.mock("@/services/site", () => ({
+  fetchShopSettings: async () => ({ tax: null, lowStockThreshold: null }),
+  fetchProductRoles: async () => null,
+}));
+
+const { loadProductBySlug } = await import("./catalog-product");
+
+const STORED = {
+  id: "p-1",
+  data: {
+    title: "Valve 52",
+    slug: "valve-52",
+    sku: "V-52",
+    price: 10,
+    packaging: null,
+  },
+  variantCount: 0,
+  variantPriceRange: null,
+  available: 5,
+  variants: [],
+};
+
+async function send(
+  values: Record<string, string>,
+  { recordId = "p-1", locale = "en", secret = SECRET } = {},
+) {
+  const payload = encodeCmssyRecordDraft({ recordId, locale, values });
+  const token = await mintCmssyRecordDraftToken(secret, payload);
+  sent = new Headers({ [CMSSY_RECORD_DRAFT_HEADER]: `${token} ${payload}` });
+}
+
+beforeEach(() => {
+  draft.isEnabled = true;
+  sent = new Headers();
+  queryScoped.mockReset();
+  queryScoped.mockImplementation(async (_doc, vars: { modelSlug: string }) => ({
+    public: {
+      model: {
+        records: {
+          items: vars.modelSlug === "product" ? [STORED] : [],
+          total: 1,
+          hasMore: false,
+        },
+      },
+    },
+  }));
+});
+
+describe("the product page and the editor's unsaved values", () => {
+  it("shows the unsaved text over the stored product, and leaves the price alone", async () => {
+    await send({ title: "Valve 52 unsaved", packaging: "Box of 4", price: "1" });
+
+    const product = await loadProductBySlug("valve-52", "en");
+
+    expect(product?.title).toBe("Valve 52 unsaved");
+    expect(product?.packaging).toBe("Box of 4");
+    expect(product?.price).toBe(1000);
+    expect(product?.sku).toBe("V-52");
+  });
+
+  it("shows the stored product to a visitor who sends the same header", async () => {
+    await send({ title: "Valve 52 unsaved" });
+    draft.isEnabled = false;
+
+    const product = await loadProductBySlug("valve-52", "en");
+
+    expect(product?.title).toBe("Valve 52");
+  });
+
+  it("ignores values typed in another language, for another record or signed with another secret", async () => {
+    await send({ title: "Zawor 52" }, { locale: "pl" });
+    expect((await loadProductBySlug("valve-52", "en"))?.title).toBe("Valve 52");
+
+    await send({ title: "Other" }, { recordId: "p-2" });
+    expect((await loadProductBySlug("valve-52", "en"))?.title).toBe("Valve 52");
+
+    await send({ title: "Forged" }, { secret: "x".repeat(32) });
+    expect((await loadProductBySlug("valve-52", "en"))?.title).toBe("Valve 52");
+  });
+});

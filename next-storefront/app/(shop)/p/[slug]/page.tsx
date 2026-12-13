@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import sanitizeHtml from "sanitize-html";
-import { CmssyRecordPreview } from "@cmssy/next/client";
-import { loadCategories, loadProductBySlug } from "@/lib/catalog-cached";
+import { resolveEditorOrigin } from "@cmssy/next";
+import { CmssyRecordDraftPreview } from "@cmssy/next/server";
+import { cmssy } from "@/cmssy.config";
+import { loadCategories } from "@/lib/catalog-cached";
+import { loadProductBySlug } from "@/lib/catalog-product";
 import { BuyBox } from "@/components/shop/buy-box";
 import { ProductDocuments } from "@/components/shop/product-documents";
 import { ProductGallery } from "@/components/shop/product-gallery";
@@ -66,7 +69,9 @@ export default async function ProductPage({
 
   return (
     <>
-      <CmssyRecordPreview />
+      <CmssyRecordDraftPreview
+        editorOrigin={resolveEditorOrigin(cmssy.editorOrigin)}
+      />
       <nav className={styles.crumbs} aria-label={copy.breadcrumbAria}>
         <Link href={href("/")}>{copy.shop}</Link> /{" "}
         {category ? (
