@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@cmssy/core':
-        specifier: ^19.44.0
-        version: 19.44.0
+        specifier: ^19.46.0
+        version: 19.46.0
       '@cmssy/react':
-        specifier: ^19.44.0
-        version: 19.44.0(react@19.3.0)
+        specifier: ^19.46.0
+        version: 19.46.0(react@19.3.0)
       react:
         specifier: ^19.2.8
         version: 19.3.0
@@ -45,12 +45,12 @@ importers:
 
 packages:
 
-  '@cmssy/core@19.44.0':
-    resolution: {integrity: sha512-hs8an6ruQ+wtu8awwG5SHYnr0lB/Q089ZKffH2z5tRMNpI4pp+yI91JdNLDY7GcpHIYbWtNRSW774dl4jtLjDA==}
+  '@cmssy/core@19.46.0':
+    resolution: {integrity: sha512-xsUzpxT2snbh6DuvoFY0TLgXkPA/fD40e0ywnm+1br8hzN1YhI7X8hPJjAERr2GiE6SMVIvBCSGT+dPIi2zktA==}
     engines: {node: '>=20'}
 
-  '@cmssy/react@19.44.0':
-    resolution: {integrity: sha512-zr7dGzOTyaAS3HJm8T9Bkj3MWrWeFs2E9BOMSJDS7N9bDGVuS3K8dCg8uPHs/v3BbqceBggBHFdGxcUqR0lbww==}
+  '@cmssy/react@19.46.0':
+    resolution: {integrity: sha512-N9HXbQ7PKUN+H6gnpcfd2WxTD9RDIt5TgREaREwFovfX++fCsrLWl8SiZEKeFwWfUDza2fiIiVg8POxLKma4NQ==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^18.2.0 || ^19.0.0
@@ -449,14 +449,14 @@ packages:
 
 snapshots:
 
-  '@cmssy/core@19.44.0':
+  '@cmssy/core@19.46.0':
     dependencies:
       '@cmssy/types': 0.78.0
       jose: 6.2.12
 
-  '@cmssy/react@19.44.0(react@19.3.0)':
+  '@cmssy/react@19.46.0(react@19.3.0)':
     dependencies:
-      '@cmssy/core': 19.44.0
+      '@cmssy/core': 19.46.0
       '@cmssy/types': 0.78.0
       react: 19.3.0
 

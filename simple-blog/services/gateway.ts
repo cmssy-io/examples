@@ -7,7 +7,7 @@ import { cmssy } from "@/cmssy.config";
 export const client = createCmssyClient(cmssy);
 
 /**
- * Every public read goes through here.
+ * App-specific public operations go through here.
  *
  * `public` routes the request to the org-scoped delivery path. Without it the
  * request lands on the base endpoint, where the workspace is looked up by slug
@@ -34,19 +34,6 @@ export const SITE_CONFIG_QUERY = `query PublicSiteConfig($workspaceSlug: String!
       enabledLanguages
       notFoundPageId
       branding { brandName logoUrl faviconUrl ogImageUrl }
-    }
-  }
-}`;
-
-export const PAGE_LIST_QUERY = `query PublicPages($workspaceSlug: String!) {
-  public {
-    page {
-      list(workspaceSlug: $workspaceSlug) {
-        id
-        slug
-        updatedAt
-        publishedAt
-      }
     }
   }
 }`;

@@ -1,15 +1,8 @@
+import { fetchAllCmssyPageSummaries, type CmssyPageSummary } from "@cmssy/core";
 import { cmssy } from "../../cmssy.config";
-import {
-  PublicPagesDocument,
-  type PublicPagesQuery,
-} from "../graphql/generated/graphql";
-import { publicRequest } from "./gateway";
+import { retryMode } from "../lib/cmssy/retry-mode";
 
-export type PublicPage = PublicPagesQuery["public"]["page"]["list"][number];
-
-export async function listPublicPages(): Promise<PublicPage[]> {
-  const data = await publicRequest(PublicPagesDocument, {
-    workspaceSlug: cmssy.workspaceSlug,
-  });
-  return data.public?.page?.list ?? [];
+// A broken continuation must fail the read before a partial sitemap can be cached.
+export function listPublicPages(): Promise<CmssyPageSummary[]> {
+  return fetchAllCmssyPageSummaries(cmssy, { verifyRoutes: true, retry: retryMode() });
 }

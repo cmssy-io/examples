@@ -23,19 +23,6 @@ export const SITE_CONFIG_QUERY = `query PublicSiteConfig($workspaceSlug: String!
   }
 }`;
 
-export const PAGE_LIST_QUERY = `query PublicPages($workspaceSlug: String!) {
-  public {
-    page {
-      list(workspaceSlug: $workspaceSlug) {
-        id
-        slug
-        updatedAt
-        publishedAt
-      }
-    }
-  }
-}`;
-
 export const PAGE_META_QUERY = `query PublicPageMeta($workspaceSlug: String!, $slug: String!) {
   public {
     page {
