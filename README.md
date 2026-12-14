@@ -69,8 +69,9 @@ All apps run on the latest Node 22. The `-floor` jobs also check 22.13.0 for Ast
 simple-blog, and 22.22.0 for Remix and Vite. The separate catalog-import job runs
 type checks and tests on 22.13.0 and the latest Node 22.
 
-The apps share the demo workspace's delivery budget and local preview ports, so n8n
-runs these jobs one at a time. Server-rendered apps use `CMSSY_RETRY_MODE=build`
+n8n runs one job at a time per PR. Different PRs can run concurrently on separate
+preview ports and share the demo workspace's delivery budget.
+Server-rendered apps use `CMSSY_RETRY_MODE=build`
 during the render check so delivery requests can wait for `Retry-After`.
 A weekly n8n job checks for SDK updates and builds the updated apps before opening a PR.
 
