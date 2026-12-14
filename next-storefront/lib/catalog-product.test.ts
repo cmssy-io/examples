@@ -101,8 +101,28 @@ beforeEach(() => {
 });
 
 describe("the product page and the editor's unsaved values", () => {
+  it("previews canonical prices and leaves the public price unchanged", async () => {
+    stockItem = { ...STORED, data: { ...STORED.data, price: 669 } };
+    await send({ price: "299.99" });
+    const preview = await loadProductWithDraft("valve-52", "en");
+    expect(preview?.product.price).toBe(29999);
+    expect(preview?.product.fromPrice).toBe(29999);
+    expect(visibleDraft(preview!.product, preview!.applied)?.fields).toEqual(["price"]);
+    draft.isEnabled = false;
+    expect((await loadProductBySlug("valve-52", "en"))?.price).toBe(66900);
+    draft.isEnabled = true;
+    await send({ price: "-1" });
+    const invalid = await loadProductWithDraft("valve-52", "en");
+    expect(invalid?.product.price).toBe(66900);
+    expect(invalid?.applied?.fields).toEqual([]);
+    await send({ price: "12.50", title: "Test" });
+    const mixed = await loadProductWithDraft("valve-52", "en");
+    expect(mixed?.product).toMatchObject({ title: "Test", fromPrice: 66900 });
+    expect(mixed?.applied?.fields).toEqual(["title"]);
+  });
+
   it("previews signed product values without changing stored availability", async () => {
-    await send({ inventory: "26", unit: "pcs", taxRate: "8", price: "12.50" });
+    await send({ inventory: "26", unit: "pcs", taxRate: "8", price: "12.5" });
     const loaded = await loadProductWithDraft("valve-52", "en");
     expect(loaded?.product).toMatchObject({
       available: 26,
