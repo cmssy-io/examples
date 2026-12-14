@@ -182,6 +182,14 @@ export function repriceProduct(
   };
 }
 
+export function showsGrossLine(pricing: ProductPricing | undefined): boolean {
+  return !pricing || (
+    pricing.kind === "priced" &&
+    pricing.displayMode === "net" &&
+    pricing.taxTreatmentKind === "standard"
+  );
+}
+
 export function perUnitLabel(
   pricing: ProductPricing | undefined,
   copy: ShopCopy,

@@ -8,6 +8,8 @@ import {
 const SECRET = "s".repeat(32);
 const queryScoped = vi.fn();
 const draft = { isEnabled: false };
+let taxKey = "taxRate";
+let stockItem: Record<string, unknown>;
 let sent = new Headers();
 
 vi.mock("next/headers", () => ({
@@ -22,13 +24,21 @@ vi.mock("@cmssy/core", async (importOriginal) => ({
   createCmssyClient: () => ({ queryScoped }),
 }));
 vi.mock("@/services/site", () => ({
-  fetchShopSettings: async () => ({ tax: null, lowStockThreshold: null }),
-  fetchProductRoles: async () => null,
+  fetchShopSettings: async () => ({
+    tax: {
+      rates: new Map([
+        ["reduced", 8],
+        ["2", 8],
+        ["vat8", 8],
+      ]),
+    },
+    lowStockThreshold: null,
+  }),
+  fetchProductRoles: async () => ({ taxRate: taxKey }),
 }));
 
-const { loadProductBySlug, loadProductWithDraft } = await import(
-  "./catalog-product"
-);
+const { loadProductBySlug, loadProductWithDraft, visibleDraft } =
+  await import("./catalog-product");
 
 const STORED = {
   id: "p-1",
@@ -37,6 +47,8 @@ const STORED = {
     slug: "valve-52",
     sku: "V-52",
     price: 10,
+    inventory: 5,
+    taxRate: 23,
     packaging: null,
     category: "c-valves",
   },
@@ -48,12 +60,15 @@ const STORED = {
 
 const CATEGORIES = [
   { id: "c-parts", data: { name: "Parts", slug: "parts" } },
-  { id: "c-valves", data: { name: "Valves", slug: "valves", parent: "c-parts" } },
+  {
+    id: "c-valves",
+    data: { name: "Valves", slug: "valves", parent: "c-parts" },
+  },
   { id: "c-seals", data: { name: "Seals", slug: "seals" } },
 ];
 
 function rowsOf(modelSlug: string) {
-  if (modelSlug === "product") return [STORED];
+  if (modelSlug === "product") return [stockItem];
   return modelSlug === "category" ? CATEGORIES : [];
 }
 
@@ -68,6 +83,8 @@ async function send(
 
 beforeEach(() => {
   draft.isEnabled = true;
+  stockItem = STORED;
+  taxKey = "taxRate";
   sent = new Headers();
   queryScoped.mockReset();
   queryScoped.mockImplementation(async (_doc, vars: { modelSlug: string }) => ({
@@ -84,8 +101,107 @@ beforeEach(() => {
 });
 
 describe("the product page and the editor's unsaved values", () => {
-  it("shows the unsaved text over the stored product, and leaves the price alone", async () => {
-    await send({ title: "Valve 52 unsaved", packaging: "Box of 4", price: "1" });
+  it("previews signed product values without changing stored availability", async () => {
+    await send({ inventory: "26", unit: "pcs", taxRate: "8", price: "12.50" });
+    const loaded = await loadProductWithDraft("valve-52", "en");
+    expect(loaded?.product).toMatchObject({
+      available: 26,
+      unit: "pcs",
+      taxRate: 8,
+      price: 1250,
+    });
+    expect(loaded?.applied?.fields).toContain("inventory");
+    expect(STORED.available).toBe(5);
+    await send({ inventory: "0" });
+    expect((await loadProductBySlug("valve-52", "en"))?.available).toBe(0);
+    draft.isEnabled = false;
+    expect((await loadProductBySlug("valve-52", "en"))?.available).toBe(5);
+  });
+
+  it("distinguishes cleared inventory from zero and supports fractional stock", async () => {
+    await send({ inventory: "" });
+    expect((await loadProductBySlug("valve-52", "en"))?.available).toBeNull();
+    await send({ inventory: "0.5" });
+    expect((await loadProductBySlug("valve-52", "en"))?.available).toBe(0.5);
+  });
+
+  it("uses the demo tax role even when a legacy numeric rate is present", async () => {
+    taxKey = "taxRateId";
+    await send({ taxRateId: "vat8" });
+    expect((await loadProductBySlug("valve-52", "en"))?.taxRate).toBe(8);
+  });
+
+  it("resolves numeric-looking rate IDs when the original rate is unset", async () => {
+    stockItem = { ...STORED, data: { ...STORED.data, taxRate: null } };
+    await send({ taxRate: "2" });
+    expect((await loadProductBySlug("valve-52", "en"))?.taxRate).toBe(8);
+  });
+
+  it("applies inventory when tracking was previously disabled", async () => {
+    stockItem = {
+      ...STORED,
+      available: null,
+      data: { ...STORED.data, inventory: null },
+    };
+    await send({ inventory: "27" });
+    expect((await loadProductBySlug("valve-52", "en"))?.available).toBe(27);
+  });
+
+  it("reports only displayed edits when variants set price and stock", async () => {
+    stockItem = {
+      ...STORED,
+      variantCount: 1,
+      variantPriceRange: { min: 1100 },
+      variants: [
+        { id: "v", price: 1100, inventory: 5, selectedOptions: [], tiers: [] },
+      ],
+    };
+    await send({ title: "New", inventory: "27", price: "15" });
+    const loaded = await loadProductWithDraft("valve-52", "en");
+    expect(loaded?.product).toMatchObject({
+      title: "New",
+      available: 5,
+      fromPrice: 1100,
+    });
+    expect(visibleDraft(loaded!.product, loaded!.applied)?.fields).toEqual([
+      "title",
+    ]);
+  });
+
+  it("does not confirm a price overridden by the buyer price list", async () => {
+    taxKey = "taxRateId";
+    await send({ inventory: "27", price: "15", taxRateId: "vat8" });
+    const loaded = await loadProductWithDraft("valve-52", "en");
+    const priced = {
+      ...loaded!.product,
+      pricing: {
+        kind: "priced" as const,
+        badge: "member" as const,
+        currency: "PLN",
+        displayMode: "net" as const,
+        taxTreatmentKind: "standard" as const,
+      },
+    };
+    expect(visibleDraft(priced, loaded!.applied)?.fields).toEqual([
+      "inventory",
+      "taxRateId",
+    ]);
+    const gross = {
+      ...priced,
+      pricing: { ...priced.pricing, displayMode: "gross" as const },
+    };
+    expect(visibleDraft(gross, loaded!.applied)?.fields).toEqual(["inventory"]);
+    const withheld = {
+      ...priced,
+      pricing: { kind: "withheld" as const, reason: "MEMBERS_ONLY" as const },
+    };
+    expect(visibleDraft(withheld, loaded!.applied)?.fields).toEqual([
+      "inventory",
+    ]);
+  });
+
+  it("shows the unsaved text over the stored product", async () => {
+    await send({ title: "Valve 52 unsaved", packaging: "Box of 4" });
 
     const product = await loadProductBySlug("valve-52", "en");
 
@@ -96,7 +212,11 @@ describe("the product page and the editor's unsaved values", () => {
   });
 
   it("keeps the saved record's address while a slug or a category is unsaved", async () => {
-    await send({ title: "Valve 52 unsaved", slug: "valve-53", category: "c-seals" });
+    await send({
+      title: "Valve 52 unsaved",
+      slug: "valve-53",
+      category: "c-seals",
+    });
 
     const product = await loadProductBySlug("valve-52", "en");
 

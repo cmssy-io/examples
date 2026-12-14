@@ -9,7 +9,7 @@ import { CmssyRecordDraftPreview } from "@cmssy/next/server";
 import { cmssy } from "@/cmssy.config";
 import type { Product } from "@/lib/catalog";
 import { loadCategories } from "@/lib/catalog-cached";
-import { loadProductBySlug } from "@/lib/catalog-product";
+import { loadProductBySlug, visibleDraft } from "@/lib/catalog-product";
 import { categoryChain } from "@/lib/category-tree";
 import { BuyBox } from "@/components/shop/buy-box";
 import { ProductDocuments } from "@/components/shop/product-documents";
@@ -67,7 +67,10 @@ export async function ProductView({
 
   return (
     <>
-      <CmssyRecordDraftPreview editorOrigin={editorOrigin} applied={applied} />
+      <CmssyRecordDraftPreview
+        editorOrigin={editorOrigin}
+        applied={visibleDraft(product, applied)}
+      />
       <nav className={styles.crumbs} aria-label={copy.breadcrumbAria}>
         <Link href={href("/")}>{copy.shop}</Link> /{" "}
         {trail.map((item) => (
