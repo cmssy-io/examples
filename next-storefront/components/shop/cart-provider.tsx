@@ -90,6 +90,7 @@ export interface AddToCartOptions {
 }
 
 export interface CartContextValue {
+  preview: boolean;
   cart: Cart | null;
   itemCount: number;
   loading: boolean;
@@ -133,9 +134,11 @@ const CartContext = createContext<CartContextValue | null>(null);
 export function CartProvider({
   children,
   initialCart,
+  preview = false,
 }: {
   children: ReactNode;
   initialCart: Cart | null;
+  preview?: boolean;
 }) {
   const [cart, setCart] = useState(initialCart);
   const [optimisticCart, applyOptimistic] = useOptimistic(cart, cartReducer);
@@ -165,6 +168,7 @@ export function CartProvider({
       optimistic: CartAction | null,
       action: () => Promise<CartResult>,
     ): Promise<boolean> => {
+      if (preview) return Promise.resolve(false);
       let settle: (accepted: boolean) => void = () => {};
       const done = new Promise<boolean>((resolve) => {
         settle = resolve;
@@ -212,6 +216,7 @@ export function CartProvider({
     };
 
     return {
+      preview,
       cart: optimisticCart,
       itemCount: optimisticCart ? optimisticCart.itemCount : pendingAdds,
       loading: isPending,
@@ -248,6 +253,7 @@ export function CartProvider({
         run(null, () => setShippingAddressAction(shippingAddress)),
       merge: () => run(null, () => mergeCartAction()),
       checkout: async (input) => {
+        if (preview) throw new Error("Checkout disabled in preview");
         let result: Awaited<ReturnType<typeof checkoutAction>>;
         try {
           result = await checkoutAction(input);
@@ -268,6 +274,7 @@ export function CartProvider({
       refresh,
     };
   }, [
+    preview,
     optimisticCart,
     pendingAdds,
     isPending,

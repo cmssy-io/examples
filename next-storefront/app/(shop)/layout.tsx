@@ -88,7 +88,7 @@ export default async function ShopLayout({
       currency={(probe?.known ? probe.currency : null) ?? currency}
     >
       <UserProvider initialUser={initialUser}>
-        <CartProvider initialCart={initialCart}>
+        <CartProvider initialCart={initialCart} preview={draft.isEnabled}>
           <ProductNamesProvider names={productNames}>
             <CartUiProvider>
               <div className={`shop-scope ${inter.variable}`}>

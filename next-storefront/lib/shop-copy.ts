@@ -158,6 +158,7 @@ const en = {
   redirectingToPayment: "Redirecting to payment...",
   paymentConfirming:
     "Payment received - the order updates as soon as Stripe confirms it. Refresh in a moment.",
+  previewReadOnly: "Purchases are disabled in preview.",
   checkoutFailed: "Checkout failed",
 
   tradeAccount: "Trade account",
@@ -539,6 +540,7 @@ const no: ShopCopy = {
   redirectingToPayment: "Sender deg til betaling...",
   paymentConfirming:
     "Betalingen er mottatt - bestillingen oppdateres så snart Stripe bekrefter den. Oppdater siden om et øyeblikk.",
+  previewReadOnly: "Kjøp er deaktivert i forhåndsvisning.",
   checkoutFailed: "Bestillingen mislyktes",
 
   tradeAccount: "Bedriftskonto",
@@ -914,6 +916,7 @@ const pl: ShopCopy = {
   redirectingToPayment: "Przekierowuję do płatności...",
   paymentConfirming:
     "Płatność otrzymana - zamówienie zaktualizuje się, gdy Stripe ją potwierdzi. Odśwież za chwilę.",
+  previewReadOnly: "Zakupy są wyłączone w podglądzie.",
   checkoutFailed: "Nie udało się złożyć zamówienia",
   tradeAccount: "Konto firmowe",
   tradeSignIn: "Logowanie dla firm",

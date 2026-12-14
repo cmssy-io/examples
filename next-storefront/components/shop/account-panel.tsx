@@ -15,7 +15,7 @@ export function AccountPanel({ brandName }: { brandName: string }) {
   const localePath = useLocalePath();
   const router = useRouter();
   const { user, signIn, register, signOut, loading } = useCmssyUser();
-  const { merge, refresh } = useCart();
+  const { merge, refresh, preview } = useCart();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [error, setError] = useState<string | null>(null);
 
@@ -54,7 +54,8 @@ export function AccountPanel({ brandName }: { brandName: string }) {
       }
     }
 
-    await merge();
+    if (preview) await refresh();
+    else await merge();
 
     router.refresh();
   }

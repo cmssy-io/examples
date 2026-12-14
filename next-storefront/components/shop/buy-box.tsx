@@ -7,7 +7,11 @@ import { useCartUi } from "./cart-ui";
 import type { Product } from "@/lib/catalog";
 import { savingsPercent, unitPriceFor } from "@/lib/money";
 import { PriceBadge, StockBadge } from "./product-card";
-import { perUnitLabel, showsGrossLine, withheldLabel } from "@/lib/price-overlay";
+import {
+  perUnitLabel,
+  showsGrossLine,
+  withheldLabel,
+} from "@/lib/price-overlay";
 import { Button } from "./ui/button";
 import { useLocalePath, useMoney, useShopCopy } from "./locale-ui";
 import { fill, unitLabel } from "@/lib/shop-copy";
@@ -38,7 +42,7 @@ export function BuyBox({
   const money = useMoney(
     product.pricing?.kind === "priced" ? product.pricing.currency : null,
   );
-  const { addToCart, error, signInRequired } = useCart();
+  const { preview, addToCart, error, signInRequired } = useCart();
   const { announceAdded } = useCartUi();
   const [quantity, setQuantity] = useState(1);
   const [selection, setSelection] = useState<VariantSelection>({});
@@ -284,7 +288,8 @@ export function BuyBox({
           size="lg"
           style={{ flex: 1 }}
           onClick={handleAdd}
-          disabled={adding || blocked}
+          title={preview ? copy.previewReadOnly : undefined}
+          disabled={preview || adding || blocked}
         >
           {adding
             ? copy.adding
@@ -301,6 +306,8 @@ export function BuyBox({
                       })}
         </Button>
       </div>
+
+      {preview ? <p>{copy.previewReadOnly}</p> : null}
 
       {outOfStock && categorySlug ? (
         <Link
