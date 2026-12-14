@@ -6,6 +6,7 @@ import { CurrencyProvider, LocaleProvider } from "./locale-ui";
 import { CartView } from "./cart-view";
 
 const cartState = vi.hoisted(() => ({
+  preview: false,
   cart: null as unknown,
   unavailableItemId: null as string | null,
 }));
@@ -19,6 +20,7 @@ vi.mock("@/components/shop/user-provider", () => ({
 }));
 vi.mock("@/components/shop/cart-provider", () => ({
   useCart: () => ({
+    preview: cartState.preview,
     cart: cartState.cart,
     loading: false,
     error: null,
@@ -93,8 +95,15 @@ function cartWith(items: CartItem[]): Cart {
   } as Cart;
 }
 
-function render(items: CartItem[], unavailableItemId: string | null = null) {
-  cartState.cart = cartWith(items);
+function render(
+  items: CartItem[],
+  unavailableItemId: string | null = null,
+  preview = false,
+) {
+  cartState.preview = preview;
+  cartState.cart = preview
+    ? { ...cartWith(items), shippingMethod: { id: "delivery" } }
+    : cartWith(items);
   cartState.unavailableItemId = unavailableItemId;
   return renderToStaticMarkup(
     <LocaleProvider
@@ -116,6 +125,15 @@ function quantityInputs(html: string): string[] {
     ),
   ].map((m) => m[1] ?? m[2]);
 }
+
+it("keeps the preview cart readable while disabling its controls", () => {
+  const html = render([line("a", "Anchor bolt", 1000)], null, true);
+  expect(html).toContain("<fieldset disabled");
+  expect(html).toContain(copy.previewReadOnly);
+  expect(html).toContain("Anchor bolt");
+  expect(html).not.toContain(" inert");
+  expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
+});
 
 describe("CartView with a line that is no longer available", () => {
   it("notes the unavailable line, keeps Remove and hides its quantity", () => {

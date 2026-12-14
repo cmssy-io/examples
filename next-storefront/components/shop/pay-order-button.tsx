@@ -1,5 +1,7 @@
 "use client";
 
+import { useCart } from "./cart-provider";
+
 import { useState } from "react";
 import { payMyOrderAction, payOrderAction } from "@/lib/actions/cart";
 import { actionErrorMessage } from "@/lib/action-errors";
@@ -13,6 +15,7 @@ export function PayOrderButton({
   token?: string;
 }) {
   const copy = useShopCopy();
+  const { preview } = useCart();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +39,8 @@ export function PayOrderButton({
       <button
         type="button"
         className="shop-btn shop-btn-primary"
-        disabled={pending}
+        title={preview ? copy.previewReadOnly : undefined}
+        disabled={preview || pending}
         onClick={pay}
       >
         {pending ? copy.redirectingToPayment : copy.payNow}

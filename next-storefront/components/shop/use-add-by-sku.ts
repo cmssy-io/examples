@@ -21,9 +21,10 @@ export function useAddBySku() {
   const localePath = useLocalePath();
   const copy = useShopCopy();
   const { locale, defaultLocale } = useShopLocale();
-  const { refresh } = useCart();
+  const { refresh, preview } = useCart();
 
   async function addLine(line: SkuLine): Promise<SkuLineResult> {
+    if (preview) return { ...line, ok: false, reason: copy.previewReadOnly };
     const lookup = await findBySkuAction(PRODUCT_MODEL, line.sku, locale);
     if ("error" in lookup) return { ...line, ok: false, reason: lookup.error };
     if (lookup.matches.length === 0) {

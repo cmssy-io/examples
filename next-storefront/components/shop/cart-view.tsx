@@ -95,6 +95,7 @@ export function CartView({
     setShippingMethod,
     setShippingAddress,
     checkout,
+    preview,
     signInRequired,
     unavailableItemId,
   } = useCart();
@@ -127,6 +128,7 @@ export function CartView({
 
   async function handleCheckout(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (preview) return;
     const shippingAddress = readAddress(event.currentTarget);
     if (!isComplete(shippingAddress)) {
       setCheckoutError(copy.addressIncomplete);
@@ -174,6 +176,7 @@ export function CartView({
     event:
       React.FocusEvent<HTMLFormElement> | React.ChangeEvent<HTMLFormElement>,
   ) {
+    if (preview) return;
     const field = event.target;
     if (
       !(field instanceof HTMLInputElement) &&
@@ -195,7 +198,7 @@ export function CartView({
     });
   }
 
-  return (
+  const form = (
     <form
       className={styles.layout}
       onSubmit={handleCheckout}
@@ -558,7 +561,8 @@ export function CartView({
         <button
           type="submit"
           className="shop-btn shop-btn-primary"
-          disabled={submitting || loading || !cart.shippingMethod}
+          title={preview ? copy.previewReadOnly : undefined}
+          disabled={preview || submitting || loading || !cart.shippingMethod}
         >
           {submitting
             ? copy.placingOrder
@@ -590,4 +594,10 @@ export function CartView({
       </aside>
     </form>
   );
+  return preview ? (
+    <fieldset disabled style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+      <legend>{copy.previewReadOnly}</legend>
+      {form}
+    </fieldset>
+  ) : form;
 }

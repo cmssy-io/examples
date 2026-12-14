@@ -1,5 +1,6 @@
 "use server";
 
+import { draftMode } from "next/headers";
 import type { ShippingAddressInput } from "@/graphql/generated/graphql";
 import type { Cart, CheckoutOrder, SkuMatch } from "@/graphql/types";
 import * as cart from "@/services/cart";
@@ -22,9 +23,17 @@ async function failure(err: unknown): Promise<CartFailure> {
   return result;
 }
 
-async function settle(work: Promise<Cart>): Promise<CartResult> {
+async function previewRefusal() {
+  if (!(await draftMode()).isEnabled) return null;
+  const { locale } = await shopLocale();
+  return { error: copyFor(locale).previewReadOnly };
+}
+
+async function settle(work: () => Promise<Cart>): Promise<CartResult> {
+  const refusal = await previewRefusal();
+  if (refusal) return refusal;
   try {
-    return { cart: await work };
+    return { cart: await work() };
   } catch (err) {
     return failure(err);
   }
@@ -39,43 +48,43 @@ export async function addItemAction(input: {
   quantity: number;
   variantSelections?: Record<string, string>;
 }): Promise<CartResult> {
-  return settle(cart.addToCart(input));
+  return settle(() => cart.addToCart(input));
 }
 
 export async function updateItemAction(input: {
   itemId: string;
   quantity: number;
 }): Promise<CartResult> {
-  return settle(cart.updateItem(input));
+  return settle(() => cart.updateItem(input));
 }
 
 export async function removeItemAction(itemId: string): Promise<CartResult> {
-  return settle(cart.removeItem(itemId));
+  return settle(() => cart.removeItem(itemId));
 }
 
 export async function clearCartAction(): Promise<CartResult> {
-  return settle(cart.clearCart());
+  return settle(() => cart.clearCart());
 }
 
 export async function applyDiscountAction(code: string): Promise<CartResult> {
-  return settle(cart.applyDiscount(code));
+  return settle(() => cart.applyDiscount(code));
 }
 
 export async function removeDiscountAction(): Promise<CartResult> {
-  return settle(cart.removeDiscount());
+  return settle(() => cart.removeDiscount());
 }
 
 export async function setShippingAction(
   shippingMethodId: string | null,
 ): Promise<CartResult> {
-  return settle(cart.setShippingMethod(shippingMethodId));
+  return settle(() => cart.setShippingMethod(shippingMethodId));
 }
 
 export async function setShippingAddressAction(
   shippingAddress: ShippingAddressInput,
 ): Promise<CartResult> {
   try {
-    return settle(
+    return settle(() =>
       cart.setShippingAddress(parseShippingAddress(shippingAddress)),
     );
   } catch (err) {
@@ -84,7 +93,7 @@ export async function setShippingAddressAction(
 }
 
 export async function mergeCartAction(): Promise<CartResult> {
-  return settle(cart.mergeCart());
+  return settle(() => cart.mergeCart());
 }
 
 export type FindBySkuResult = { matches: SkuMatch[] } | { error: string };
@@ -102,8 +111,7 @@ export async function findBySkuAction(
 }
 
 export type CheckoutResult =
-  | { order: CheckoutOrder; paymentUrl: string | null }
-  | CartFailure;
+  { order: CheckoutOrder; paymentUrl: string | null } | CartFailure;
 
 async function confirmationUrl(
   orderId: string,
@@ -144,6 +152,8 @@ export async function checkoutAction(input: {
   shippingAddress: ShippingAddressInput | null;
   expectedTotal: number;
 }): Promise<CheckoutResult> {
+  const refusal = await previewRefusal();
+  if (refusal) return refusal;
   try {
     const order = await cart.checkout({
       customerEmail: input.customerEmail,
@@ -206,6 +216,8 @@ export async function payOrderAction(
   orderId: string,
   accessToken: string,
 ): Promise<PayOrderResult> {
+  const refusal = await previewRefusal();
+  if (refusal) return refusal;
   try {
     const order = await fetchOrderByToken(orderId, accessToken);
     return await payExistingOrder(order, accessToken);
@@ -217,6 +229,8 @@ export async function payOrderAction(
 export async function payMyOrderAction(
   orderId: string,
 ): Promise<PayOrderResult> {
+  const refusal = await previewRefusal();
+  if (refusal) return refusal;
   try {
     const order = await getMyOrder(orderId);
     return await payExistingOrder(order, null);

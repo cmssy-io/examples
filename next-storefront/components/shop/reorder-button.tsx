@@ -1,5 +1,7 @@
 "use client";
 
+import { useCart } from "./cart-provider";
+
 import { useState } from "react";
 import Link from "next/link";
 import type { Order } from "@/graphql/types";
@@ -14,6 +16,7 @@ import styles from "./order.module.css";
 export function ReorderButton({ items }: { items: Order["items"] }) {
   const localePath = useLocalePath();
   const copy = useShopCopy();
+  const { preview } = useCart();
   const addLines = useAddBySku();
   const [results, setResults] = useState<SkuLineResult[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,7 +39,11 @@ export function ReorderButton({ items }: { items: Order["items"] }) {
   return (
     <div className={styles.reorder}>
       <div className={styles.actions}>
-        <Button onClick={reorder} disabled={busy}>
+        <Button
+          onClick={reorder}
+          title={preview ? copy.previewReadOnly : undefined}
+          disabled={preview || busy}
+        >
           {busy ? copy.addingLines : copy.orderAgain}
         </Button>
         {added > 0 ? (

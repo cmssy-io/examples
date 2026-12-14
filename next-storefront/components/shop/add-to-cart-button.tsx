@@ -16,7 +16,7 @@ export function AddToCartButton({
   label?: string;
 }) {
   const copy = useShopCopy();
-  const { addToCart } = useCart();
+  const { preview, addToCart } = useCart();
   const { announceAdded } = useCartUi();
 
   const [adding, setAdding] = useState(false);
@@ -25,7 +25,8 @@ export function AddToCartButton({
     <Button
       variant="outline"
       size="sm"
-      disabled={adding}
+      title={preview ? copy.previewReadOnly : undefined}
+      disabled={preview || adding}
       onClick={async () => {
         setAdding(true);
         try {

@@ -1,5 +1,7 @@
 "use client";
 
+import { useCart } from "./cart-provider";
+
 import { useState } from "react";
 import Link from "next/link";
 import { fill } from "@/lib/shop-copy";
@@ -31,6 +33,7 @@ function parseLines(input: string): SkuLine[] {
 export function QuickOrder() {
   const localePath = useLocalePath();
   const copy = useShopCopy();
+  const { preview } = useCart();
   const addLines = useAddBySku();
   const [input, setInput] = useState("");
   const [results, setResults] = useState<SkuLineResult[] | null>(null);
@@ -72,7 +75,11 @@ export function QuickOrder() {
       />
 
       <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
-        <Button type="submit" disabled={busy || !input.trim()}>
+        <Button
+          type="submit"
+          title={preview ? copy.previewReadOnly : undefined}
+          disabled={preview || busy || !input.trim()}
+        >
           {busy ? copy.addingLines : copy.addAllToCart}
         </Button>
         {added > 0 ? (
