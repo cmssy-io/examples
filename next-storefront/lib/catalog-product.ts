@@ -36,18 +36,18 @@ export const loadProductWithDraft = cache(
       slug,
       locale,
       async (record, tax) => {
-        // The signed draft protocol overlays strings. Expose only the numeric
-        // product roles as strings during verification, then restore their types.
+        // Inventory can be cleared and legacy tax roles can be select IDs.
+        // Leave price numeric so the SDK verifies its canonical amount.
         const stored = record.data as Record<string, unknown>;
         const input = { ...stored };
-        const numeric = ["inventory", "price", "taxRate"];
+        const numeric = ["inventory", "taxRate"];
         for (const key of numeric) {
           if (typeof input[key] === "number") input[key] = String(input[key]);
         }
         const draft = await withCmssyRecordDraft(
           cmssy,
           { ...record, data: input },
-          { locale },
+          { locale, numericFields: ["price"] },
         );
         applied = draft.applied;
         if (!applied?.fields.length) return record;
