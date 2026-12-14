@@ -6,11 +6,27 @@ import {
   loadProductBySlug as loadProductBySlugOnce,
   type Product,
 } from "./catalog";
+import { showsGrossLine } from "./price-overlay";
 import { loadCategories } from "./catalog-cached";
 
 export interface ProductWithDraft {
   product: Product;
   applied: CmssyRecordDraftResult | undefined;
+}
+
+export function visibleDraft(
+  product: Product,
+  applied?: CmssyRecordDraftResult,
+): CmssyRecordDraftResult | undefined {
+  if (!applied) return;
+  const fields = applied.fields.filter((key) => {
+    if (key === "inventory") return !product.hasVariants;
+    if (key === "taxRate" || key === "taxRateId")
+      return showsGrossLine(product.pricing);
+    if (key === "price") return !product.hasVariants && !product.pricing;
+    return true;
+  });
+  return { ...applied, fields };
 }
 
 export const loadProductWithDraft = cache(
@@ -19,7 +35,7 @@ export const loadProductWithDraft = cache(
     const product = await loadProductBySlugOnce(
       slug,
       locale,
-      async (record) => {
+      async (record, tax) => {
         // The signed draft protocol overlays strings. Expose only the numeric
         // product roles as strings during verification, then restore their types.
         const stored = record.data as Record<string, unknown>;
@@ -41,15 +57,27 @@ export const loadProductWithDraft = cache(
             if (key in stored) data[key] = stored[key];
             continue;
           }
+          if (key === "inventory" && data[key] === "") {
+            data[key] = null;
+            continue;
+          }
           // A select stores a tax rate id, older models store a percentage.
           const value = Number(data[key]);
-          if (key === "taxRate" && (typeof stored[key] === "string" || !Number.isFinite(value))) continue;
+          if (
+            key === "taxRate" &&
+            (typeof stored[key] === "string" ||
+              (stored[key] == null && tax?.rates.has(String(data[key]))) ||
+              !Number.isFinite(value))
+          )
+            continue;
           data[key] = value;
         }
         // The API already deducted reservations before signing the preview.
         const available =
           !record.variantCount && applied.fields.includes("inventory")
-            ? Number(data.inventory)
+            ? typeof data.inventory === "number"
+              ? data.inventory
+              : null
             : record.available;
         return { ...record, data, available };
       },

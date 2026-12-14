@@ -525,7 +525,7 @@ export async function loadProductPaths(locale?: string): Promise<string[]> {
 export async function loadProductBySlug(
   slug: string,
   locale?: string,
-  overlay?: (record: ProductRecord) => Promise<ProductRecord>,
+  overlay?: (record: ProductRecord, tax: SiteTaxRates | null) => Promise<ProductRecord>,
   readCategories: (locale?: string) => Promise<Category[]> = loadCategories,
 ): Promise<Product | null> {
   const secret = await previewSecret();
@@ -564,7 +564,7 @@ export async function loadProductBySlug(
     };
   });
   if (!read) return null;
-  const shown = overlay ? await overlay(record) : record;
+  const shown = overlay ? await overlay(record, shop.tax) : record;
   const product = toProduct(
     {
       ...shown,

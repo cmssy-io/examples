@@ -7,7 +7,7 @@ import { useCartUi } from "./cart-ui";
 import type { Product } from "@/lib/catalog";
 import { savingsPercent, unitPriceFor } from "@/lib/money";
 import { PriceBadge, StockBadge } from "./product-card";
-import { perUnitLabel, withheldLabel } from "@/lib/price-overlay";
+import { perUnitLabel, showsGrossLine, withheldLabel } from "@/lib/price-overlay";
 import { Button } from "./ui/button";
 import { useLocalePath, useMoney, useShopCopy } from "./locale-ui";
 import { fill, unitLabel } from "@/lib/shop-copy";
@@ -78,9 +78,6 @@ export function BuyBox({
   const withheld = pricing?.kind === "withheld" ? pricing : null;
   const shownGross =
     pricing?.kind === "priced" && pricing.displayMode === "gross";
-  const showsGrossLine =
-    pricing?.kind !== "priced" ||
-    (pricing.displayMode === "net" && pricing.taxTreatmentKind === "standard");
 
   const blocked = needsVariant || (hasVariants && outOfStock) || !!withheld;
 
@@ -122,7 +119,7 @@ export function BuyBox({
               ? ` - ${copy.contractDiscount} -${savingsPercent(basePrice, activeTier.price)}%`
               : ""}
           </span>
-          {showsGrossLine ? (
+          {showsGrossLine(pricing) ? (
             <span className={styles.gross}>
               {money(grossUnit)} {fill(copy.inclVat, { rate: taxRate })}
             </span>
