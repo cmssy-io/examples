@@ -209,12 +209,16 @@ export type PublicPageByIdQueryVariables = Exact<{
 
 export type PublicPageByIdQuery = { public: { page: { getById: { id: string, slug: string, pageType: string, publishedBlocks: Array<{ id: string, type: string, content: unknown, style: unknown, advanced: unknown }> } | null } } };
 
-export type PublicPagesQueryVariables = Exact<{
+export type PublicPageSummariesQueryVariables = Exact<{
   workspaceSlug: string;
+  limit?: number | null | undefined;
+  offset?: number | null | undefined;
+  after?: string | null | undefined;
+  includeTotal: boolean;
 }>;
 
 
-export type PublicPagesQuery = { public: { page: { list: Array<{ id: string, slug: string, updatedAt: string, publishedAt: string | null }> } } };
+export type PublicPageSummariesQuery = { public: { page: { listPage: { total?: number, hasMore: boolean, nextCursor: string | null, items: Array<{ id: string, slug: string, updatedAt: string, publishedAt: string | null, order: number }> } } } };
 
 export type PublicPageMetaQueryVariables = Exact<{
   workspaceSlug: string;
@@ -683,20 +687,31 @@ export const PublicPageByIdDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<PublicPageByIdQuery, PublicPageByIdQueryVariables>;
-export const PublicPagesDocument = new TypedDocumentString(`
-    query PublicPages($workspaceSlug: String!) {
+export const PublicPageSummariesDocument = new TypedDocumentString(`
+    query PublicPageSummaries($workspaceSlug: String!, $limit: Int, $offset: Int, $after: String, $includeTotal: Boolean!) {
   public {
     page {
-      list(workspaceSlug: $workspaceSlug) {
-        id
-        slug
-        updatedAt
-        publishedAt
+      listPage(
+        workspaceSlug: $workspaceSlug
+        limit: $limit
+        offset: $offset
+        after: $after
+      ) {
+        items {
+          id
+          slug
+          updatedAt
+          publishedAt
+          order
+        }
+        total @include(if: $includeTotal)
+        hasMore
+        nextCursor
       }
     }
   }
 }
-    `) as unknown as TypedDocumentString<PublicPagesQuery, PublicPagesQueryVariables>;
+    `) as unknown as TypedDocumentString<PublicPageSummariesQuery, PublicPageSummariesQueryVariables>;
 export const PublicPageMetaDocument = new TypedDocumentString(`
     query PublicPageMeta($workspaceSlug: String!, $slug: String!) {
   public {

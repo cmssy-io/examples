@@ -57,15 +57,21 @@ query PublicPageById($workspaceSlug: String!, $pageId: ID!) {
   }
 }
 
-# The published page list - sitemaps, and static params.
-query PublicPages($workspaceSlug: String!) {
+# Published pages for sitemaps and static paths. Follow nextCursor while hasMore.
+query PublicPageSummaries(
+  $workspaceSlug: String!
+  $limit: Int
+  $offset: Int
+  $after: String
+  $includeTotal: Boolean!
+) {
   public {
     page {
-      list(workspaceSlug: $workspaceSlug) {
-        id
-        slug
-        updatedAt
-        publishedAt
+      listPage(workspaceSlug: $workspaceSlug, limit: $limit, offset: $offset, after: $after) {
+        items { id slug updatedAt publishedAt order }
+        total @include(if: $includeTotal)
+        hasMore
+        nextCursor
       }
     }
   }

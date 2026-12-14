@@ -56,6 +56,8 @@ export interface CategoryData {
   image?: CmssyMedia | null;
   /** Sort order */
   sortOrder?: number;
+  /** Parent category - Record id(s) from `category`. */
+  parent?: string;
 }
 
 export type CategoryRecord = CmssyRecordOf<CategoryData>;
