@@ -22,7 +22,10 @@ vi.mock("@cmssy/core", async (importOriginal) => ({
   createCmssyClient: () => ({ queryScoped }),
 }));
 vi.mock("@/services/site", () => ({
-  fetchShopSettings: async () => ({ tax: null, lowStockThreshold: null }),
+  fetchShopSettings: async () => ({
+    tax: { rates: new Map([["reduced", 8]]) },
+    lowStockThreshold: null,
+  }),
   fetchProductRoles: async () => null,
 }));
 
@@ -103,6 +106,11 @@ describe("the product page and the editor's unsaved values", () => {
     expect((await loadProductBySlug("valve-52", "en"))?.available).toBe(0);
     draft.isEnabled = false;
     expect((await loadProductBySlug("valve-52", "en"))?.available).toBe(5);
+  });
+
+  it("resolves a signed tax choice using the shop rates", async () => {
+    await send({ taxRate: "reduced" });
+    expect((await loadProductBySlug("valve-52", "en"))?.taxRate).toBe(8);
   });
 
   it("shows the unsaved text over the stored product", async () => {

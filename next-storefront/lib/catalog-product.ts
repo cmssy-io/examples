@@ -37,8 +37,14 @@ export const loadProductWithDraft = cache(
         if (!applied?.fields.length) return record;
         const data = { ...draft.record.data };
         for (const key of numeric) {
-          if (applied.fields.includes(key)) data[key] = Number(data[key]);
-          else if (key in stored) data[key] = stored[key];
+          if (!applied.fields.includes(key)) {
+            if (key in stored) data[key] = stored[key];
+            continue;
+          }
+          // A select stores a tax rate id, older models store a percentage.
+          const value = Number(data[key]);
+          if (key === "taxRate" && (typeof stored[key] === "string" || !Number.isFinite(value))) continue;
+          data[key] = value;
         }
         // The API already deducted reservations before signing the preview.
         const available =
