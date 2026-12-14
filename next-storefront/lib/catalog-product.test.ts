@@ -26,9 +26,8 @@ vi.mock("@/services/site", () => ({
   fetchProductRoles: async () => null,
 }));
 
-const { loadProductBySlug, loadProductWithDraft } = await import(
-  "./catalog-product"
-);
+const { loadProductBySlug, loadProductWithDraft } =
+  await import("./catalog-product");
 
 const STORED = {
   id: "p-1",
@@ -37,6 +36,8 @@ const STORED = {
     slug: "valve-52",
     sku: "V-52",
     price: 10,
+    inventory: 5,
+    taxRate: 23,
     packaging: null,
     category: "c-valves",
   },
@@ -48,7 +49,10 @@ const STORED = {
 
 const CATEGORIES = [
   { id: "c-parts", data: { name: "Parts", slug: "parts" } },
-  { id: "c-valves", data: { name: "Valves", slug: "valves", parent: "c-parts" } },
+  {
+    id: "c-valves",
+    data: { name: "Valves", slug: "valves", parent: "c-parts" },
+  },
   { id: "c-seals", data: { name: "Seals", slug: "seals" } },
 ];
 
@@ -84,8 +88,25 @@ beforeEach(() => {
 });
 
 describe("the product page and the editor's unsaved values", () => {
-  it("shows the unsaved text over the stored product, and leaves the price alone", async () => {
-    await send({ title: "Valve 52 unsaved", packaging: "Box of 4", price: "1" });
+  it("previews signed product values without changing stored availability", async () => {
+    await send({ inventory: "26", unit: "pcs", taxRate: "8", price: "12.50" });
+    const loaded = await loadProductWithDraft("valve-52", "en");
+    expect(loaded?.product).toMatchObject({
+      available: 26,
+      unit: "pcs",
+      taxRate: 8,
+      price: 1250,
+    });
+    expect(loaded?.applied?.fields).toContain("inventory");
+    expect(STORED.available).toBe(5);
+    await send({ inventory: "0" });
+    expect((await loadProductBySlug("valve-52", "en"))?.available).toBe(0);
+    draft.isEnabled = false;
+    expect((await loadProductBySlug("valve-52", "en"))?.available).toBe(5);
+  });
+
+  it("shows the unsaved text over the stored product", async () => {
+    await send({ title: "Valve 52 unsaved", packaging: "Box of 4" });
 
     const product = await loadProductBySlug("valve-52", "en");
 
@@ -96,7 +117,11 @@ describe("the product page and the editor's unsaved values", () => {
   });
 
   it("keeps the saved record's address while a slug or a category is unsaved", async () => {
-    await send({ title: "Valve 52 unsaved", slug: "valve-53", category: "c-seals" });
+    await send({
+      title: "Valve 52 unsaved",
+      slug: "valve-53",
+      category: "c-seals",
+    });
 
     const product = await loadProductBySlug("valve-52", "en");
 

@@ -2,7 +2,10 @@ import { cache } from "react";
 import type { CmssyRecordDraftResult } from "@cmssy/core";
 import { withCmssyRecordDraft } from "@cmssy/next/server";
 import { cmssy } from "@/cmssy.config";
-import { loadProductBySlug as loadProductBySlugOnce, type Product } from "./catalog";
+import {
+  loadProductBySlug as loadProductBySlugOnce,
+  type Product,
+} from "./catalog";
 import { loadCategories } from "./catalog-cached";
 
 export interface ProductWithDraft {
@@ -17,9 +20,32 @@ export const loadProductWithDraft = cache(
       slug,
       locale,
       async (record) => {
-        const draft = await withCmssyRecordDraft(cmssy, record, { locale });
+        // The signed draft protocol overlays strings. Expose only the numeric
+        // product roles as strings during verification, then restore their types.
+        const stored = record.data as Record<string, unknown>;
+        const input = { ...stored };
+        const numeric = ["inventory", "price", "taxRate"];
+        for (const key of numeric) {
+          if (typeof input[key] === "number") input[key] = String(input[key]);
+        }
+        const draft = await withCmssyRecordDraft(
+          cmssy,
+          { ...record, data: input },
+          { locale },
+        );
         applied = draft.applied;
-        return draft.record;
+        if (!applied?.fields.length) return record;
+        const data = { ...draft.record.data };
+        for (const key of numeric) {
+          if (applied.fields.includes(key)) data[key] = Number(data[key]);
+          else if (key in stored) data[key] = stored[key];
+        }
+        // The API already deducted reservations before signing the preview.
+        const available =
+          !record.variantCount && applied.fields.includes("inventory")
+            ? Number(data.inventory)
+            : record.available;
+        return { ...record, data, available };
       },
       loadCategories,
     );
