@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [locales, pages, config] = await Promise.all([
     resolveSiteLocales(),
-    listPublicPages(),
+    // This route is dynamic. On delivery failure serve no URLs and retry on the next request.
+    listPublicPages().catch(() => []),
     fetchSiteConfig(),
   ]);
   const { defaultLocale } = locales;

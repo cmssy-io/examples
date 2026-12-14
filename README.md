@@ -60,19 +60,19 @@ a post. Every example carries `assertRender` targets in `examples.json` and none
 Example code that nobody builds rots. Tutorials on cmssy.com once taught SDK APIs that had never
 existed, because prose has no compiler.
 
-So every example here is built in CI and asserted to **render**, not merely to compile, and a
-change that breaks one turns its pull request red. Each has its own workflow - `pnpm install
---frozen-lockfile`, `pnpm typecheck`, `pnpm build`, then `node scripts/serve-and-assert.mjs <dir>`,
-which serves the build and asks `scripts/assert-render.mjs` whether the `assertRender` targets
-actually render. They run on pull requests and on pushes to `main`, paths-filtered on the example
-plus `examples.json` and `scripts/**`, across both ends of the Node range in `engines.node`.
+On pull requests to `main`, n8n checks each changed app in a fresh checkout with
+`pnpm install --frozen-lockfile`. After the app's checks, `node scripts/serve-and-assert.mjs <dir>`
+builds and serves it, then verifies the `assertRender` targets from `examples.json`.
+Changes to the manifest or `scripts/**` run all five web apps.
 
-Every example reads the same demo workspace, whose delivery API budgets requests per workspace
-and per caller. The render step therefore serves each app with `CMSSY_RETRY_MODE=build`: every delivery
-request the apps make reads that variable into the SDK's retry option, so a 429 waits out its
-`Retry-After` instead of failing the job - nobody is waiting on a CI render. Without the variable the apps keep the short
-interactive budget a visitor expects. The matrices run one Node version at a time for the same
-reason, and a change to `examples.json` or `scripts/**` still starts every workflow at once.
+All apps run on the latest Node 22. The `-floor` jobs also check 22.13.0 for Astro and
+simple-blog, and 22.22.0 for Remix and Vite. The separate catalog-import job runs
+type checks and tests on 22.13.0 and the latest Node 22.
+
+The apps share the demo workspace's delivery budget and local preview ports, so n8n
+runs these jobs one at a time. Server-rendered apps use `CMSSY_RETRY_MODE=build`
+during the render check so delivery requests can wait for `Retry-After`.
+A weekly n8n job checks for SDK updates and builds the updated apps before opening a PR.
 
 Each app installs the SDK from the registry, so what CI exercises is the published artifact rather
 than a symlink into a monorepo. It is not the **packed tarball** of an unreleased SDK, which is the
