@@ -1,6 +1,5 @@
 import { shopActionPath } from "../lib/locale-path";
 import { useShopLocale } from "../components/shop/locale-ui";
-("use client");
 
 import { CmssyLink as Link } from "../components/cmssy-link";
 import { BrandMark } from "../components/shop/ui/icons";
