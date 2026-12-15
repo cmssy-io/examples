@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { loadCatalog, loadProducts } from "./catalog";
+import { loadCatalog, loadProducts, loadProductBySlug } from "./catalog";
 
 const queryScoped = vi.hoisted(() => vi.fn());
 vi.mock("../../cmssy.config", () => ({ cmssy: {} }));
@@ -53,6 +53,11 @@ it("refreshes the index when a later listing references a new brand", async () =
     (await loadProducts({ locale: "pl", categoryId: "empty" })).items,
   ).toEqual([]);
   expect((await loadCatalog("pl")).items[0]?.brand?.name).toBe("SKF");
+  queryScoped.mockResolvedValueOnce(
+    page({ ...part, variantCount: 0, variants: [] }),
+  );
+  expect((await loadProductBySlug("part", "pl"))?.brand?.name).toBe("SKF");
+  expect(queryScoped).toHaveBeenCalledTimes(5);
 });
 
 it("rejects missing responses and caches a genuinely empty catalog", async () => {
@@ -64,4 +69,38 @@ it("rejects missing responses and caches a genuinely empty catalog", async () =>
   expect(await loadCatalog("no")).toEqual({ items: [], brandsAvailable: true });
   await loadCatalog("no");
   expect(queryScoped).toHaveBeenCalledTimes(2);
+});
+
+it("refreshes a missing brand for a detail page and shares it with the list", async () => {
+  queryScoped
+    .mockReset()
+    .mockResolvedValueOnce(page({ ...part, data: { title: "Other" } }))
+    .mockResolvedValueOnce(page())
+    .mockResolvedValueOnce(page({ ...part, variantCount: 0, variants: [] }))
+    .mockResolvedValueOnce(page(brand))
+    .mockResolvedValueOnce(page(part));
+  await loadProducts({ locale: "de", categoryId: "other" });
+  expect((await loadProductBySlug("part", "de"))?.brand?.name).toBe("SKF");
+  expect((await loadCatalog("de")).items[0]?.brand?.name).toBe("SKF");
+  expect(queryScoped).toHaveBeenCalledTimes(5);
+});
+
+it("shares one refresh for concurrent listings with a new brand", async () => {
+  queryScoped
+    .mockReset()
+    .mockResolvedValueOnce(page())
+    .mockResolvedValueOnce(page());
+  await loadProducts({ locale: "fr", categoryId: "empty" });
+  queryScoped
+    .mockReset()
+    .mockImplementation(async (_, { modelSlug }) =>
+      page(modelSlug === "brand" ? brand : part),
+    );
+  const results = await Promise.all(
+    ["a", "b"].map((categoryId) => loadProducts({ locale: "fr", categoryId })),
+  );
+  expect(results.map((x) => x.items[0]?.brand?.name)).toEqual(["SKF", "SKF"]);
+  expect(
+    queryScoped.mock.calls.filter((call) => call[1].modelSlug === "brand"),
+  ).toHaveLength(1);
 });

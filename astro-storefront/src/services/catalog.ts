@@ -211,22 +211,41 @@ type ProductRecord = {
   variants?: ProductVariant[];
 };
 
-// A newer product list can reference brands missing from an older index.
-const brandCache = ttlCache<Map<string, Brand>>(SCAN_TTL_MS);
-function loadBrandIndex(locale?: string, products: ProductRecord[] = []) {
-  const ids = new Set(
-    products.map((row) => (row.data as ProductData).brand).filter(Boolean),
-  );
-  const key = JSON.stringify([locale, [...ids].sort()]);
-  return brandCache(key, async () => {
+// Lists and details share one index per locale. A newly published product
+// can reference a brand the previous scan did not know about.
+const brandCache = ttlCache<{
+  index: Map<string, Brand>;
+  checked: Set<string>;
+}>(SCAN_TTL_MS);
+async function loadBrandIndex(
+  locale: string | undefined,
+  products: ProductRecord[],
+) {
+  const key = locale ?? "";
+  const ids = new Set<string>();
+  for (const row of products) {
+    const id = (row.data as ProductData).brand;
+    if (id) ids.add(id);
+  }
+  async function build() {
     const index = new Map<string, Brand>();
-
     for (const { id, data } of await modelRows("brand", "name_asc", locale)) {
       const { name, slug } = data as BrandData;
       if (name?.trim() && slug?.trim()) index.set(id, { id, name, slug });
     }
-    return index;
-  }).catch(() => null);
+    // Avoid refetching on every request for an unpublished relation.
+    return { index, checked: ids };
+  }
+  const read = brandCache(key, build);
+  const cached = await read.catch(() => null);
+  if (!cached) return null;
+  for (const id of ids) {
+    if (!cached.index.has(id) && !cached.checked.has(id)) {
+      const refreshed = await brandCache(key, build, read).catch(() => null);
+      return refreshed?.index ?? null;
+    }
+  }
+  return cached.index;
 }
 
 function toProduct(
@@ -412,11 +431,10 @@ export async function loadProductBySlug(
   slug: string,
   locale?: string,
 ): Promise<Product | null> {
-  const [data, shop, roles, brands] = await Promise.all([
+  const [data, shop, roles] = await Promise.all([
     queryProduct(slug, locale),
     fetchShopSettings(),
     fetchProductRoles(PRODUCT_MODEL),
-    loadBrandIndex(locale),
   ]);
   const record = data?.public?.model?.records?.items[0];
   if (!record) return null;
@@ -445,6 +463,7 @@ export async function loadProductBySlug(
     };
   });
   if (!read) return null;
+  const brands = await loadBrandIndex(locale, [record]);
   return toProduct(
     {
       ...record,
