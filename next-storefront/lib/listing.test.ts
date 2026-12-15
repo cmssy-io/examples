@@ -1,12 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
-  canPageLocally,
+  canReuseListing,
   channelPrice,
   filterListing,
   listingProduct,
   listingQuery,
   priceInput,
   toggle,
+  updateListing,
   type ListingProduct,
 } from "./listing";
 import type { Product } from "./catalog";
@@ -53,11 +54,42 @@ describe("product listing", () => {
   it("stops paging from memory at the price change boundary", () => {
     const change = "2026-12-15T10:00:00Z";
     const now = Date.parse(change);
-    expect(canPageLocally(null, now)).toBe(true);
-    expect(canPageLocally(change, now - 1)).toBe(true);
-    expect(canPageLocally(change, now)).toBe(false);
-    expect(canPageLocally(change, now + 1)).toBe(false);
-    expect(canPageLocally("invalid", now)).toBe(false);
+    expect(canReuseListing(null, now)).toBe(true);
+    expect(canReuseListing(change, now - 1)).toBe(true);
+    expect(canReuseListing(change, now)).toBe(false);
+    expect(canReuseListing(change, now + 1)).toBe(false);
+    expect(canReuseListing("invalid", now)).toBe(false);
+  });
+
+  it("reloads expired prices for pagination, filters, sorting and search", () => {
+    const location = {
+      pathname: "/pl/c/all",
+      search: "?page=2&brand=skf",
+      assign: vi.fn(),
+      replace: vi.fn(),
+    };
+    vi.stubGlobal("window", { location });
+    vi.stubGlobal("document", {
+      getElementById: () => ({
+        dataset: { priceChangeAt: "2000-01-01T10:00:00Z" },
+      }),
+    });
+    try {
+      updateListing({ page: "3" });
+      updateListing({ max: "12" }, true);
+      updateListing({ sort: "price" });
+      updateListing({ q: "6204" }, true);
+      expect(location.assign.mock.calls).toEqual([
+        ["/pl/c/all?brand=skf&page=3"],
+        ["/pl/c/all?brand=skf&sort=price"],
+      ]);
+      expect(location.replace.mock.calls).toEqual([
+        ["/pl/c/all?brand=skf&max=12"],
+        ["/pl/c/all?brand=skf&q=6204"],
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("counts possible alternatives using the other active filters", () => {

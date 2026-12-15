@@ -11,7 +11,6 @@ import {
 } from "./locale-ui";
 import { fill } from "@/lib/shop-copy";
 import {
-  canPageLocally,
   channelPrice,
   filterListing,
   listingQuery,
@@ -145,8 +144,6 @@ export function Catalog({
         aria-label={label}
         prefetch={false}
         onNavigate={(event) => {
-          // Let Next reload this dynamic route once the price list expires.
-          if (!canPageLocally(nextChangeAt, Date.now())) return;
           event.preventDefault();
           updateListing(patch);
         }}
@@ -158,7 +155,11 @@ export function Catalog({
 
   return (
     <>
-      <div id="listing-start" className={bar.start} />
+      <div
+        id="listing-start"
+        className={bar.start}
+        data-price-change-at={nextChangeAt}
+      />
       <div className={bar.toolbar}>
         <div className={bar.row}>
           <CatalogFilters

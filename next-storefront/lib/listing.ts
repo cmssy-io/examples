@@ -59,7 +59,7 @@ export function listingQuery(current: string, patch: Patch): string {
   return params.toString();
 }
 
-export function canPageLocally(nextChangeAt: string | null, now: number) {
+export function canReuseListing(nextChangeAt: string | null, now: number) {
   return nextChangeAt === null || now < Date.parse(nextChangeAt);
 }
 
@@ -67,11 +67,17 @@ export function updateListing(patch: Patch, replace = false) {
   const { pathname, search } = window.location;
   const query = listingQuery(search, patch);
   const href = query ? pathname + "?" + query : pathname;
+  const start = document.getElementById("listing-start");
+  // Every refinement shares the same price snapshot, including header search.
+  if (!canReuseListing(start?.dataset.priceChangeAt ?? null, Date.now())) {
+    if (replace) window.location.replace(href);
+    else window.location.assign(href);
+    return;
+  }
   if (href === pathname + search) return;
   if (replace) window.history.replaceState(null, "", href);
   else window.history.pushState(null, "", href);
   // Keep the filters under the pointer when the sticky toolbar is pinned.
-  const start = document.getElementById("listing-start");
   if (start && start.getBoundingClientRect().top < 0) start.scrollIntoView();
 }
 
