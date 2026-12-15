@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  categoryPath,
   channelPrice,
   filterListing,
   listingProduct,
@@ -196,6 +197,30 @@ describe("product listing", () => {
     expect(data.matches).toEqual([item]);
     expect(data.priceVisible).toBe(false);
     expect(data.prices).toEqual([]);
+  });
+
+  it("clears every dependent filter on category change but keeps display preferences", () => {
+    const search =
+      "q=bolt&brand=skf&brand=fag&min=12.50&max=95&stock=in&stock=low&page=3&sort=-price&view=list";
+    expect(categoryPath("valves", "bearings", search)).toBe(
+      "/c/valves?sort=-price&view=list",
+    );
+    expect(categoryPath("all", "bearings", search)).toBe(
+      "/c/all?sort=-price&view=list",
+    );
+    expect(categoryPath("bearings", "bearings", search)).toBe(
+      "/c/bearings?" + search,
+    );
+    expect(categoryPath("valves", "all", "brand=skf&stock=in")).toBe(
+      "/c/valves",
+    );
+  });
+
+  it("leaves a brand page without injecting its brand into a new category", () => {
+    expect(categoryPath("all", null, "min=12&page=2")).toBe("/c/all");
+    expect(categoryPath("valves", null, "brand=skf&stock=in&sort=price")).toBe(
+      "/c/valves?sort=price",
+    );
   });
 
   it("preserves other filters and drops stale pagination when refining", () => {

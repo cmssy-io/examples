@@ -12,7 +12,9 @@ import {
 } from "./locale-ui";
 import { fill } from "@/lib/shop-copy";
 import {
+  categoryPath,
   channelPrice,
+  clearListingFilters,
   filterListing,
   listingQuery,
   schedulePriceRefresh,
@@ -36,6 +38,7 @@ export function Catalog({
   products,
   categories,
   categorySlug,
+  categoryName,
   brandSlug,
   pageSize,
   priceNotice,
@@ -45,6 +48,7 @@ export function Catalog({
   products: ListingProduct[];
   categories: CategoryOption[];
   categorySlug: string;
+  categoryName?: string;
   brandSlug?: string;
   pageSize: number;
   priceNotice: string | null;
@@ -105,9 +109,18 @@ export function Catalog({
       brand ? [[brand.slug, brand.name] as const] : [],
     ),
   );
-  const reset = () =>
-    updateListing({ q: "", brand: [], stock: [], min: "", max: "" });
+  const categoryHref = (slug: string) =>
+    path(
+      categoryPath(slug, brandSlug ? null : categorySlug, params.toString()),
+    );
+  const reset = () => {
+    if (categorySlug !== "all") router.push(categoryHref("all"));
+    else updateListing(clearListingFilters);
+  };
   const chips = [
+    ...(categorySlug !== "all"
+      ? [{ id: "category", label: categoryName ?? categorySlug, remove: reset }]
+      : []),
     ...(q
       ? [{ id: "q", label: `“${q}”`, remove: () => updateListing({ q: "" }) }]
       : []),
@@ -137,12 +150,6 @@ export function Catalog({
       : []),
   ];
 
-  const categoryQuery = listingQuery(params.toString(), {
-    page: "",
-    ...(brandSlug ? { brand: brandSlug } : {}),
-  });
-  const categoryHref = (slug: string) =>
-    path(`/c/${slug}${categoryQuery ? "?" + categoryQuery : ""}`);
   const sortNames: Record<string, string> = {
     title: copy.sortName,
     price: copy.sortPriceAsc,
@@ -177,19 +184,18 @@ export function Catalog({
     <>
       <div id="listing-start" className={bar.start} />
       <div className={bar.toolbar}>
-        <div className={bar.row}>
-          <CatalogFilters
-            categories={categories}
-            categorySlug={categorySlug}
-            categoryHref={categoryHref}
-            products={products}
-            listing={listing}
-            brands={brandSlug ? new Map() : names}
-            stockNames={stockNames}
-            factor={factor}
-            currency={shown}
-            reset={reset}
-          />
+        <CatalogFilters
+          categories={categories}
+          categorySlug={brandSlug ? null : categorySlug}
+          categoryHref={categoryHref}
+          products={products}
+          listing={listing}
+          brands={brandSlug ? new Map() : names}
+          stockNames={stockNames}
+          factor={factor}
+          currency={shown}
+          reset={reset}
+        >
           <span role="status" className={bar.count}>
             {fill(
               count === 1 ? copy.productsCountOne : copy.productsCountMany,
@@ -235,7 +241,7 @@ export function Catalog({
               <ListIcon />
             </button>
           </div>
-        </div>
+        </CatalogFilters>
 
         {!!chips.length && (
           <div
@@ -254,8 +260,14 @@ export function Catalog({
                 <CloseIcon />
               </button>
             ))}
-            <button type="button" className={bar.clear} onClick={reset}>
-              {copy.reset}
+            <button
+              type="button"
+              className={bar.clear}
+              onClick={reset}
+              aria-label={copy.clearAllFilters}
+            >
+              <span>{copy.clearAllFilters}</span>
+              <span>{copy.reset}</span>
             </button>
           </div>
         )}
@@ -279,8 +291,8 @@ export function Catalog({
               {copy.clearAllFilters}
             </button>
           )}
-          {(categorySlug !== "all" || brandSlug) && (
-            <Link className="shop-btn" href={path("/c/all")}>
+          {brandSlug && (
+            <Link className="shop-btn" href={categoryHref("all")}>
               {copy.allProducts}
             </Link>
           )}
