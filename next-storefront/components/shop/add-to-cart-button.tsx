@@ -18,7 +18,7 @@ export function AddToCartButton({
 }) {
   const copy = useShopCopy();
   const { preview, addToCart } = useCart();
-  const { announceAdded } = useCartUi();
+  const { announceAdded, openDrawer } = useCartUi();
 
   const [adding, setAdding] = useState(false);
 
@@ -32,7 +32,8 @@ export function AddToCartButton({
       onClick={async () => {
         setAdding(true);
         try {
-          if (await addToCart(recordId, 1)) announceAdded(name);
+          if (await addToCart(recordId, 1)) announceAdded(recordId, name);
+          else openDrawer();
         } finally {
           setAdding(false);
         }

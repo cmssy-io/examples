@@ -2,10 +2,16 @@ import { Suspense } from "react";
 import { loadMegaMenu } from "@/blocks/site-header/load-mega";
 import { Catalog } from "@/components/shop/catalog";
 import styles from "@/components/shop/catalog.module.css";
-import { PAGE_SIZE, type Brand, type Category } from "@/lib/catalog";
+import {
+  CATALOG_MAX_PAGES,
+  CATALOG_PAGE_SIZE,
+  PAGE_SIZE,
+  type Brand,
+  type Category,
+} from "@/lib/catalog";
 import { loadCategories } from "@/lib/catalog-cached";
 import { categoryWithDescendants } from "@/lib/category-tree";
-import { listingProduct } from "@/lib/listing";
+import { channelPrice, listingProduct } from "@/lib/listing";
 import { priceChangeDate } from "@/lib/price-overlay";
 import { copyFor, fill } from "@/lib/shop-copy";
 import { loadPricedProducts } from "@/services/prices";
@@ -49,13 +55,15 @@ async function Results({ category, brand, locale }: Props) {
       categoryIds: branch.length > 1 ? branch : undefined,
       brandId: brand?.id,
       locale,
-      limit: Number.MAX_SAFE_INTEGER,
+      limit: CATALOG_MAX_PAGES * CATALOG_PAGE_SIZE,
     }),
   ]);
   const visible = new Set(result.items.map((item) => item.categoryId));
-  const changesOn = result.items
-    .map((item) => priceChangeDate(item.pricing, result.nextChangeAt, locale))
-    .find(Boolean);
+  const changesOn = priceChangeDate(
+    channelPrice(result.items),
+    result.nextChangeAt,
+    locale,
+  );
   return (
     <Catalog
       key={category?.id ?? brand?.id ?? "all"}

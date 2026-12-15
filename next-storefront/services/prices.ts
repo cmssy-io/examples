@@ -12,6 +12,8 @@ import {
 } from "@cmssy/core";
 import { cmssy } from "@/cmssy.config";
 import {
+  CATALOG_PAGE_SIZE,
+  CATALOG_MAX_PAGES,
   PRODUCT_MODEL,
   loadProducts,
   productFilter,
@@ -35,8 +37,7 @@ import { activeChannel } from "@/services/channel";
 
 const client = createCmssyClient(cmssy);
 
-const CATALOG_PAGE_SIZE = 50;
-const CATALOG_MAX_PAGES = 40;
+const PRICE_PAGE_CONCURRENCY = 8;
 
 export interface Viewer {
   workspaceId: string;
@@ -266,13 +267,17 @@ export async function loadCatalogOverlay(
       Math.ceil(first.total / CATALOG_PAGE_SIZE),
       CATALOG_MAX_PAGES,
     );
-    const rest = await Promise.all(
-      Array.from({ length: Math.max(pageCount - 1, 0) }, (_, index) =>
-        readPage((index + 1) * CATALOG_PAGE_SIZE),
-      ),
+    const offsets = Array.from(
+      { length: Math.max(pageCount - 1, 0) },
+      (_, index) => (index + 1) * CATALOG_PAGE_SIZE,
     );
+    const rows = [...first.rows];
+    for (const batch of chunks(offsets, PRICE_PAGE_CONCURRENCY)) {
+      const pages = await Promise.all(batch.map(readPage));
+      for (const page of pages) rows.push(...page.rows);
+    }
     return {
-      rows: indexRows([first, ...rest].flatMap((page) => page.rows)),
+      rows: indexRows(rows),
       withheld: first.withheld,
       nextChangeAt: first.nextChangeAt,
       channelCurrency: viewer.channelCurrency,

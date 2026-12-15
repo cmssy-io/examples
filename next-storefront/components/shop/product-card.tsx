@@ -73,12 +73,7 @@ export function ProductCard({
 
   return (
     <article className={styles.card}>
-      <Link
-        href={href}
-        prefetch={false}
-        className={styles.thumbLink}
-        tabIndex={-1}
-      >
+      <div className={styles.thumbLink}>
         {stock && product.available !== null && (
           <span className={styles.stock} data-stock={stock}>
             {
@@ -89,14 +84,22 @@ export function ProductCard({
             {product.available > 0 && ` (${product.available})`}
           </span>
         )}
-        <ProductImage
-          src={product.image ?? product.gallery[0]}
-          code={skuCode(product.sku)}
-          alt={product.title}
-          eager={eager}
-          className={styles.thumb}
-        />
-      </Link>
+        <Link
+          href={href}
+          prefetch={false}
+          aria-hidden
+          tabIndex={-1}
+          aria-label={product.title}
+        >
+          <ProductImage
+            src={product.image ?? product.gallery[0]}
+            code={skuCode(product.sku)}
+            alt={product.title}
+            eager={eager}
+            className={styles.thumb}
+          />
+        </Link>
+      </div>
 
       <div className={styles.cardBody}>
         <div className={styles.meta}>

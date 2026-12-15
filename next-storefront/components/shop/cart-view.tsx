@@ -279,6 +279,7 @@ export function CartView({
                   <span />
                 ) : (
                   <input
+                    key={item.quantity}
                     className={`shop-input ${styles.qtyInput}`}
                     type="number"
                     min={1}
@@ -287,11 +288,23 @@ export function CartView({
                     aria-label={fill(copy.quantityFor, {
                       name: productName(item.recordId, snapshot.name),
                     })}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        event.currentTarget.blur();
+                      }
+                    }}
                     onBlur={(event) => {
-                      const quantity = Math.max(
-                        1,
-                        Number(event.target.value) || 1,
-                      );
+                      const field = event.currentTarget;
+                      const quantity = field.valueAsNumber;
+                      // The provider owns both optimistic counts and rollbacks.
+                      field.value = String(item.quantity);
+                      if (
+                        !Number.isInteger(quantity) ||
+                        quantity < 1 ||
+                        quantity > 999
+                      )
+                        return;
                       if (quantity !== item.quantity) {
                         void updateItem(item.id, quantity);
                       }
@@ -605,9 +618,14 @@ export function CartView({
     </form>
   );
   return preview ? (
-    <fieldset disabled style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+    <fieldset
+      disabled
+      style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+    >
       <legend>{copy.previewReadOnly}</legend>
       {form}
     </fieldset>
-  ) : form;
+  ) : (
+    form
+  );
 }

@@ -1,11 +1,14 @@
+import { cache } from "react";
 import {
-  loadAllProducts,
-  sortProducts,
+  CATALOG_PAGE_SIZE,
+  CATALOG_MAX_PAGES,
+  loadProducts,
   type BrandRef,
   type Product,
 } from "@/lib/catalog";
 import { loadCategories } from "@/lib/catalog-cached";
 import { leafCategories } from "@/lib/category-tree";
+import { previewSecret } from "@/lib/cmssy/preview-secret";
 import { ttlCache } from "@/lib/ttl-cache";
 
 export interface MegaCategory {
@@ -27,11 +30,11 @@ const cachedMenu = ttlCache<MegaCategory[]>(60_000);
 async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
   const [categories, products] = await Promise.all([
     loadCategories(locale),
-    loadAllProducts(locale),
+    loadProducts({ locale, limit: CATALOG_PAGE_SIZE * CATALOG_MAX_PAGES }),
   ]);
 
   const byCategory = new Map<string, Product[]>();
-  for (const product of sortProducts(products, "title")) {
+  for (const product of products.items) {
     if (!product.categoryId) continue;
     const list = byCategory.get(product.categoryId) ?? [];
     list.push(product);
@@ -72,6 +75,10 @@ async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
     });
 }
 
-export function loadMegaMenu(locale?: string): Promise<MegaCategory[]> {
-  return cachedMenu(locale ?? "", () => buildMegaMenu(locale));
-}
+export const loadMegaMenu = cache(
+  async (locale?: string): Promise<MegaCategory[]> => {
+    // Drafts can supply the only product in a category. Keep them request-local.
+    if (await previewSecret()) return buildMegaMenu(locale);
+    return cachedMenu(locale ?? "", () => buildMegaMenu(locale));
+  },
+);

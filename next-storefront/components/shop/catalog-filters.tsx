@@ -12,7 +12,7 @@ import {
   updateListing,
   type ListingProduct,
 } from "@/lib/listing";
-import { useShopCopy } from "./locale-ui";
+import { useShopCopy, useShopLocale } from "./locale-ui";
 import { ChevronIcon, CloseIcon, FilterIcon } from "./ui/icons";
 import styles from "./catalog-filters.module.css";
 
@@ -36,6 +36,10 @@ function PriceFilter({
 }) {
   const copy = useShopCopy();
   const { min, max, prices } = listing;
+  const [draft, setDraft] = useState<{
+    field: "min" | "max";
+    value: string;
+  } | null>(null);
   const from = min ?? 0;
   const to = max ?? ceiling;
   const bins: number[] = Array(30).fill(0);
@@ -77,7 +81,7 @@ function PriceFilter({
           value={from}
           aria-label={copy.minPrice}
           aria-valuetext={`${format(from)} ${currency ?? ""}`}
-          style={{ zIndex: from >= ceiling ? 2 : 1 }}
+          style={{ zIndex: from >= ceiling ? 2 : 0 }}
           onChange={(event) => {
             const value = Math.min(to, event.target.valueAsNumber);
             updateListing({ min: value ? format(value) : "" }, true);
@@ -89,6 +93,7 @@ function PriceFilter({
           max={ceiling}
           step={ceiling > 100 * factor ? factor : 1}
           value={to}
+          style={{ zIndex: 1 }}
           aria-label={copy.maxPrice}
           aria-valuetext={`${format(to)} ${currency ?? ""}`}
           onChange={(event) => {
@@ -101,21 +106,29 @@ function PriceFilter({
         {(["min", "max"] as const).map((field) => (
           <label key={field}>
             <input
-              type="number"
-              min="0"
-              step={1 / factor}
+              type="text"
               inputMode="decimal"
               aria-label={field === "min" ? copy.minPrice : copy.maxPrice}
               placeholder={field === "min" ? "0" : format(ceiling)}
-              value={format(listing[field])}
+              value={
+                draft?.field === field ? draft.value : format(listing[field])
+              }
               onBlur={() => {
+                setDraft(null);
                 if (min !== null && max !== null && min > max) {
                   updateListing({ min: format(max), max: format(min) }, true);
                 }
               }}
-              onChange={(event) =>
-                updateListing({ [field]: event.target.value }, true)
-              }
+              onChange={(event) => {
+                const value = event.target.value;
+                if (!/^\d*([.,]\d*)?$/.test(value)) return;
+                setDraft({ field, value });
+                const normalized = value
+                  .replace(",", ".")
+                  .replace(/^\./, "0.")
+                  .replace(/\.$/, "");
+                updateListing({ [field]: normalized }, true);
+              }}
             />
             {currency}
           </label>
@@ -149,6 +162,7 @@ export function CatalogFilters({
   reset: () => void;
 }) {
   const copy = useShopCopy();
+  const { locale } = useShopLocale();
   const [open, setOpen] = useState<string | null>(null);
   const [brandTerm, setBrandTerm] = useState("");
   const ref = useRef<HTMLDivElement>(null);
@@ -167,7 +181,7 @@ export function CatalogFilters({
     .filter(([, name]) =>
       name.toLowerCase().includes(brandTerm.trim().toLowerCase()),
     )
-    .sort((a, b) => a[1].localeCompare(b[1]));
+    .sort((a, b) => a[1].localeCompare(b[1], locale));
   const ceiling =
     Math.ceil(Math.max(1, ...products.map((p) => p.fromPrice)) / factor) *
     factor;

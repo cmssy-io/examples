@@ -17,6 +17,7 @@ vi.mock("@/services/site", () => ({
   fetchProductRoles: async () => null,
 }));
 
+const { loadMegaMenu } = await import("../blocks/site-header/load-mega");
 const { loadProductBySlug, loadProducts } = await import("./catalog");
 
 type Vars = {
@@ -72,6 +73,27 @@ beforeEach(() => {
 });
 
 describe("a draft product in Next draft mode", () => {
+  it("keeps a category with only a draft product in preview and out of the public menu", async () => {
+    queryScoped.mockImplementation(async (_doc, vars: Vars) => {
+      if (vars.modelSlug === "category")
+        return page([{ id: "c1", data: { name: "Valves", slug: "valves" } }]);
+      if (vars.modelSlug === "product" && vars.previewSecret === SECRET) {
+        return page([
+          product({ ...DRAFT, data: { ...DRAFT.data, category: "c1" } }),
+        ]);
+      }
+      return page([]);
+    });
+    const locale = "no";
+    expect(await loadMegaMenu(locale)).toEqual([]);
+    draft.isEnabled = true;
+    expect(await loadMegaMenu(locale)).toMatchObject([
+      { slug: "valves", count: 1 },
+    ]);
+    draft.isEnabled = false;
+    expect(await loadMegaMenu(locale)).toEqual([]);
+  });
+
   it("reads the product and its brand with the draft secret", async () => {
     draft.isEnabled = true;
 

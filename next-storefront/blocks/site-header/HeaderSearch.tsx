@@ -24,7 +24,7 @@ export function HeaderSearch({
   const pathname = useShopPathname();
   const copy = useShopCopy();
   const input = useRef<HTMLInputElement>(null);
-  const inCatalog = pathname.startsWith("/c/") || pathname.startsWith("/b/");
+  const hasListing = () => document.getElementById("listing-start") !== null;
   const term = params.get("q") ?? "";
 
   useEffect(() => {
@@ -47,11 +47,11 @@ export function HeaderSearch({
     <form
       className={styles.search}
       role="search"
-      action={localePath(inCatalog ? pathname : "/c/all")}
+      action={localePath("/c/all")}
       onSubmit={(event) => {
         event.preventDefault();
         const q = input.current?.value.trim() ?? "";
-        if (inCatalog) {
+        if (hasListing()) {
           updateListing({ q }, true);
           input.current?.blur();
         } else {
@@ -79,12 +79,14 @@ export function HeaderSearch({
         aria-label={copy.searchAria}
         onFocus={onFocus}
         onChange={(event) => {
-          if (inCatalog) updateListing({ q: event.target.value }, true);
+          if (hasListing()) updateListing({ q: event.target.value }, true);
         }}
       />
-      <span className={styles.shortHint} aria-hidden>
-        {copy.searchPlaceholder}
-      </span>
+      {placeholder && placeholder.length > 32 && (
+        <span className={styles.shortHint} aria-hidden>
+          {copy.searchPlaceholder}
+        </span>
+      )}
       <kbd aria-hidden>⌘ K</kbd>
     </form>
   );

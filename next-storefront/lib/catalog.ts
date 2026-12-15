@@ -34,7 +34,9 @@ import { previewSecret } from "@/lib/cmssy/preview-secret";
 import { retryMode } from "@/lib/cmssy/retry-mode";
 import { readAllVariants, variantStates } from "@/lib/variants";
 export const PAGE_SIZE = 20;
-const API_PAGE_SIZE = 50;
+// Category scans and price overlays must cover the same range before filtering.
+export const CATALOG_PAGE_SIZE = 50;
+export const CATALOG_MAX_PAGES = 100;
 const SCAN_TTL_MS = 60_000;
 
 export type Category = {
@@ -188,13 +190,13 @@ async function fetchBrands(
   secret?: string,
 ): Promise<Brand[]> {
   const brands: Brand[] = [];
-  for (let guard = 0; guard < 100; guard += 1) {
+  for (let guard = 0; guard < CATALOG_MAX_PAGES; guard += 1) {
     const data = await client.queryScoped(
       PublicModelRecordsDocument,
       {
         modelSlug: BRAND_MODEL,
         locale: locale ?? null,
-        limit: API_PAGE_SIZE,
+        limit: CATALOG_PAGE_SIZE,
         offset: brands.length,
         sort: "name_asc",
         previewSecret: secret ?? null,
@@ -239,13 +241,13 @@ export async function loadBrandBySlug(
 
 export async function loadCategories(locale?: string): Promise<Category[]> {
   const categories: Category[] = [];
-  for (let guard = 0; guard < 100; guard += 1) {
+  for (let guard = 0; guard < CATALOG_MAX_PAGES; guard += 1) {
     const data = await client.queryScoped(
       PublicModelRecordsDocument,
       {
         modelSlug: CATEGORY_MODEL,
         locale: locale ?? null,
-        limit: API_PAGE_SIZE,
+        limit: CATALOG_PAGE_SIZE,
         offset: categories.length,
         sort: "sortOrder_asc",
       },
@@ -381,7 +383,7 @@ async function queryProducts(vars: {
       filter: vars.filter ?? {},
       stockState: vars.stockState ?? null,
       locale: vars.locale ?? null,
-      limit: vars.limit ?? API_PAGE_SIZE,
+      limit: vars.limit ?? CATALOG_PAGE_SIZE,
       offset: vars.offset ?? 0,
       previewSecret: vars.previewSecret ?? null,
     },
@@ -409,12 +411,12 @@ async function fetchAllProducts(
     loadCategories(locale),
   ]);
   let offset = 0;
-  for (let guard = 0; guard < 100; guard += 1) {
+  for (let guard = 0; guard < CATALOG_MAX_PAGES; guard += 1) {
     const result = await queryProducts({
       filter,
       stockState,
       locale,
-      limit: API_PAGE_SIZE,
+      limit: CATALOG_PAGE_SIZE,
       offset,
       previewSecret: secret,
     });

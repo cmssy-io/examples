@@ -93,7 +93,7 @@ export function BuyBox({
         quantity,
         variant ? { variantSelections: selectionsOf(variant) } : undefined,
       );
-      if (added) announceAdded(product.title);
+      if (added) announceAdded(product.id, product.title);
     } finally {
       setAdding(false);
     }

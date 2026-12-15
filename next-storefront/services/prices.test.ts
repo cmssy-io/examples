@@ -17,8 +17,9 @@ const { getBuyerCatalogPrices, getBuyerPrices } = await import("@cmssy/core");
 const { memberAccessToken } = await import("@/lib/cmssy/member-token");
 const { activeChannel } = await import("@/services/channel");
 const { previewSecret } = await import("@/lib/cmssy/preview-secret");
-const { loadCatalogOverlay, loadPriceOverlay, settleOverlay } =
-  await import("./prices");
+const { loadCatalogOverlay, loadPriceOverlay, settleOverlay } = await import(
+  "./prices"
+);
 type Viewer = import("./prices").Viewer;
 
 const viewer = (channelCurrency: string | null): Viewer => ({
@@ -79,6 +80,31 @@ describe("a signed-in member's prices in draft mode", () => {
     signedIn("draft-secret");
     await loadCatalogOverlay({});
     expect(sentSecret(vi.mocked(getBuyerCatalogPrices))).toBe("draft-secret");
+  });
+
+  it("reads prices beyond row 2000 for filters that span the whole catalogue", async () => {
+    signedIn(undefined);
+    const read = vi.mocked(getBuyerCatalogPrices);
+    read.mockResolvedValueOnce({
+      items: [],
+      total: 2001,
+      hasMore: true,
+      currency: "EUR",
+      displayMode: "net",
+      taxTreatment: {
+        kind: "standard",
+        legalNote: null,
+        buyerVatId: null,
+        buyerVatCountry: null,
+        sellerCountry: null,
+        shipToCountry: null,
+      },
+    });
+    await loadCatalogOverlay({});
+    expect(read.mock.calls.at(-1)?.[1]).toMatchObject({
+      offset: 2000,
+      limit: 50,
+    });
   });
 
   it("sends no secret outside draft mode", async () => {

@@ -74,6 +74,15 @@
   color: var(--foreground);
 }
 
+.notice {
+  padding: 14px 24px;
+  background: var(--destructive-subtle);
+  overflow-wrap: anywhere;
+}
+.notice a {
+  display: block;
+  text-decoration: underline;
+}
 .lines {
   flex: 1;
   overflow: auto;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  channelPrice,
   filterListing,
   listingProduct,
   listingQuery,
@@ -68,6 +69,27 @@ describe("product listing", () => {
     ).toEqual(["6204", "6205"]);
     expect(query("min=bad&max=Infinity").matches).toHaveLength(4);
     expect(query("max=0").matches).toHaveLength(0);
+  });
+
+  it("only flags channel price changes on a page with a channel-priced item", () => {
+    const channel = {
+      kind: "priced",
+      badge: "channel",
+      currency: "EUR",
+      displayMode: "net",
+      taxTreatmentKind: "standard",
+    } as const;
+    const items: ListingProduct[] = [
+      { ...parts[0], pricing: { ...channel, badge: "company" } },
+      { ...parts[1], pricing: channel },
+    ];
+    expect(channelPrice(items)).toEqual(channel);
+    expect(channelPrice(items.slice(0, 1))).toBeUndefined();
+    expect(channelPrice([])).toBeUndefined();
+  });
+
+  it("retains a zero after the decimal separator", () => {
+    expect(query("min=1.05&max=12,01")).toMatchObject({ min: 105, max: 1201 });
   });
 
   it("keeps withheld prices out of the index and price controls", () => {

@@ -16,7 +16,7 @@ export function CartDrawer() {
   const localePath = useLocalePath();
   const copy = useShopCopy();
   const productName = useProductName();
-  const { cart, itemCount } = useCart();
+  const { cart, itemCount, error, signInRequired } = useCart();
   const { drawerOpen, toastName, closeDrawer, dismissToast } = useCartUi();
   const money = useMoney(cart?.currency);
 
@@ -57,6 +57,16 @@ export function CartDrawer() {
           </button>
         </div>
 
+        {error && !toastName && (
+          <div className={`shop-error ${styles.notice}`} role="alert">
+            {error}
+            {signInRequired && (
+              <Link href={localePath("/account")} onClick={closeDrawer}>
+                {copy.signIn}
+              </Link>
+            )}
+          </div>
+        )}
         {toastName ? (
           <div className={styles.toast} role="status">
             <svg

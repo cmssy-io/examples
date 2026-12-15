@@ -111,10 +111,10 @@
   display: none;
 }
 @container (max-width: 424px) {
-  .searchInput::placeholder {
+  .searchInput:not(:focus):has(+ .shortHint)::placeholder {
     opacity: 0;
   }
-  .searchInput:placeholder-shown + .shortHint {
+  .searchInput:placeholder-shown:not(:focus) + .shortHint {
     display: block;
     position: absolute;
     left: 43px;

@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { ProductNamesProvider } from "./product-names";
+
 const TOAST_MS = 5000;
 
 interface CartUi {
@@ -17,13 +19,24 @@ interface CartUi {
   toastName: string | null;
   openDrawer: () => void;
   closeDrawer: () => void;
-  announceAdded: (name: string) => void;
+  announceAdded: (recordId: string, name: string) => void;
   dismissToast: () => void;
 }
 
 const CartUiContext = createContext<CartUi | null>(null);
 
-export function CartUiProvider({ children }: { children: ReactNode }) {
+export function CartUiProvider({
+  children,
+  productNames,
+}: {
+  children: ReactNode;
+  productNames: Record<string, string>;
+}) {
+  const [addedNames, setAddedNames] = useState<Record<string, string>>({});
+  const names = useMemo(
+    () => ({ ...productNames, ...addedNames }),
+    [productNames, addedNames],
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [toastName, setToastName] = useState<string | null>(null);
 
@@ -34,7 +47,9 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
   const openDrawer = useCallback(() => setDrawerOpen(true), []);
   const dismissToast = useCallback(() => setToastName(null), []);
 
-  const announceAdded = useCallback((name: string) => {
+  const announceAdded = useCallback((recordId: string, name: string) => {
+    // A cart created during this visit has no localized server snapshot yet.
+    setAddedNames((previous) => ({ ...previous, [recordId]: name }));
     setToastName(name);
     setDrawerOpen(true);
   }, []);
@@ -65,7 +80,9 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <CartUiContext.Provider value={value}>{children}</CartUiContext.Provider>
+    <CartUiContext.Provider value={value}>
+      <ProductNamesProvider names={names}>{children}</ProductNamesProvider>
+    </CartUiContext.Provider>
   );
 }
 

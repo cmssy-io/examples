@@ -91,6 +91,12 @@ function amount(value: string | null, factor: number) {
   return Number.isSafeInteger(minor) ? minor : null;
 }
 
+export function channelPrice(items: ListingProduct[]) {
+  return items.find(
+    ({ pricing }) => pricing?.kind === "priced" && pricing.badge === "channel",
+  )?.pricing;
+}
+
 export const stockStates: StockState[] = ["in", "low", "out"];
 
 export function filterListing(

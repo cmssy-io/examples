@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   useShopCopy,
   useShopCurrency,
@@ -11,6 +11,7 @@ import {
 } from "./locale-ui";
 import { fill } from "@/lib/shop-copy";
 import {
+  channelPrice,
   filterListing,
   listingQuery,
   toggle,
@@ -45,6 +46,7 @@ export function Catalog({
   priceNotice: string | null;
 }) {
   const params = useSearchParams();
+  const pathname = usePathname();
   const copy = useShopCopy();
   const path = useLocalePath();
   const { locale } = useShopLocale();
@@ -69,6 +71,7 @@ export function Catalog({
     pages,
     Math.max(1, Math.trunc(Number(params.get("page"))) || 1),
   );
+  const pageItems = matches.slice((page - 1) * pageSize, page * pageSize);
   const list = params.get("view") === "list";
   const stockNames = {
     in: copy.inStock,
@@ -123,9 +126,30 @@ export function Catalog({
     price: copy.sortPriceAsc,
     "-price": copy.sortPriceDesc,
   };
-  const pageTo = (number: number) => {
-    updateListing({ page: number === 1 ? "" : String(number) });
-  };
+  function pageLink(number: number, label: string) {
+    if (number < 1 || number > pages) {
+      return (
+        <button type="button" disabled aria-label={label}>
+          <ArrowIcon />
+        </button>
+      );
+    }
+    const patch = { page: number === 1 ? "" : String(number) };
+    const query = listingQuery(params.toString(), patch);
+    return (
+      <Link
+        href={query ? `${pathname}?${query}` : pathname}
+        aria-label={label}
+        prefetch={false}
+        onNavigate={(event) => {
+          event.preventDefault();
+          updateListing(patch);
+        }}
+      >
+        <ArrowIcon />
+      </Link>
+    );
+  }
 
   return (
     <>
@@ -215,7 +239,9 @@ export function Catalog({
         )}
       </div>
 
-      {priceNotice && <p className={styles.priceChange}>{priceNotice}</p>}
+      {priceNotice && channelPrice(pageItems) && (
+        <p className={styles.priceChange}>{priceNotice}</p>
+      )}
       {!count ? (
         <div className={styles.empty}>
           <h2>{q ? copy.noProductsFound : copy.noProductsMatch}</h2>
@@ -239,36 +265,16 @@ export function Catalog({
         </div>
       ) : (
         <div className={list ? styles.list : styles.grid}>
-          {matches
-            .slice((page - 1) * pageSize, page * pageSize)
-            .map((product, index) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                eager={index < 4}
-              />
-            ))}
+          {pageItems.map((product, index) => (
+            <ProductCard key={product.id} product={product} eager={index < 4} />
+          ))}
         </div>
       )}
       {pages > 1 && (
         <nav className={styles.pager} aria-label={copy.paginationAria}>
-          <button
-            type="button"
-            aria-label={copy.previous}
-            disabled={page === 1}
-            onClick={() => pageTo(page - 1)}
-          >
-            <ArrowIcon />
-          </button>
+          {pageLink(page - 1, copy.previous)}
           <span>{fill(copy.pageOf, { page, last: pages })}</span>
-          <button
-            type="button"
-            aria-label={copy.next}
-            disabled={page === pages}
-            onClick={() => pageTo(page + 1)}
-          >
-            <ArrowIcon />
-          </button>
+          {pageLink(page + 1, copy.next)}
         </nav>
       )}
     </>
