@@ -154,6 +154,13 @@ function toCategory(row: RecordRow): Category {
 }
 
 function modelRows(modelSlug: string, sort: string, locale?: string) {
+  const retry = retryMode();
+  // Bound optional brand enrichment, including all pages and retries.
+  // Build jobs have a longer delivery retry budget.
+  const signal =
+    modelSlug === "brand"
+      ? AbortSignal.timeout(retry === "build" ? 210_000 : 8_000)
+      : undefined;
   return readRecordPages<RecordRow>(async (offset) => {
     const data = await client.queryScoped(
       PublicModelRecordsDocument,
@@ -164,7 +171,7 @@ function modelRows(modelSlug: string, sort: string, locale?: string) {
         offset,
         sort,
       },
-      { retry: retryMode() },
+      { retry, signal },
     );
     return data?.public?.model?.records;
   });
@@ -204,18 +211,43 @@ type ProductRecord = {
   variants?: ProductVariant[];
 };
 
-// Resolve the relation once per locale for cards, pages, search and navigation.
-const brandCache = ttlCache<Map<string, Brand>>(SCAN_TTL_MS);
-function loadBrandIndex(locale?: string) {
-  return brandCache(locale ?? "", async () => {
+// Lists and details share one index per locale. A newly published product
+// can reference a brand the previous scan did not know about.
+const brandCache = ttlCache<{
+  index: Map<string, Brand>;
+  checked: Set<string>;
+}>(SCAN_TTL_MS);
+async function loadBrandIndex(
+  locale: string | undefined,
+  products: ProductRecord[],
+) {
+  const key = locale ?? "";
+  const ids = new Set<string>();
+  for (const row of products) {
+    const id = (row.data as ProductData).brand;
+    if (id) ids.add(id);
+  }
+  async function build() {
     const index = new Map<string, Brand>();
-
     for (const { id, data } of await modelRows("brand", "name_asc", locale)) {
       const { name, slug } = data as BrandData;
       if (name?.trim() && slug?.trim()) index.set(id, { id, name, slug });
     }
-    return index;
-  }).catch(() => null);
+    // Avoid refetching on every request for an unpublished relation.
+    return { index, checked: ids };
+  }
+  const read = brandCache(key, build);
+  const cached = await read.catch(() => null);
+  if (!cached) return null;
+  for (const id of ids) {
+    if (!cached.index.has(id) && !cached.checked.has(id)) {
+      // Each refresh scans the entire model, including previous misses.
+      for (const known of cached.checked) ids.add(known);
+      const refreshed = await brandCache(key, build, read).catch(() => null);
+      return refreshed?.index ?? null;
+    }
+  }
+  return cached.index;
 }
 
 function toProduct(
@@ -299,7 +331,7 @@ async function queryProducts(vars: {
   locale?: string;
   limit?: number;
   offset?: number;
-}): Promise<{ items: ProductRecord[]; total: number; hasMore: boolean }> {
+}) {
   const data = await client.queryScoped(
     PublicModelProductsDocument,
     {
@@ -312,12 +344,7 @@ async function queryProducts(vars: {
     },
     { retry: retryMode() },
   );
-  const records = data?.public?.model?.records;
-  return {
-    items: records?.items ?? [],
-    total: records?.total ?? 0,
-    hasMore: records?.hasMore ?? false,
-  };
+  return data?.public?.model?.records;
 }
 
 // Cache model rows separately. A temporary brand failure must not poison
@@ -329,7 +356,7 @@ async function scanProducts(
   locale: string | undefined,
 ) {
   const key = JSON.stringify([filter, stockState ?? "", locale ?? ""]);
-  const [items, shop, roles, brands] = await Promise.all([
+  const [items, shop, roles] = await Promise.all([
     scanCache(key, () =>
       readRecordPages<ProductRecord>((offset) =>
         queryProducts({
@@ -343,8 +370,8 @@ async function scanProducts(
     ),
     fetchShopSettings(),
     fetchProductRoles(PRODUCT_MODEL),
-    loadBrandIndex(locale),
   ]);
+  const brands = await loadBrandIndex(locale, items);
   return {
     items: items.map((item) => toProduct(item, shop, roles, brands)),
     brandsAvailable: brands !== null,
@@ -406,11 +433,10 @@ export async function loadProductBySlug(
   slug: string,
   locale?: string,
 ): Promise<Product | null> {
-  const [data, shop, roles, brands] = await Promise.all([
+  const [data, shop, roles] = await Promise.all([
     queryProduct(slug, locale),
     fetchShopSettings(),
     fetchProductRoles(PRODUCT_MODEL),
-    loadBrandIndex(locale),
   ]);
   const record = data?.public?.model?.records?.items[0];
   if (!record) return null;
@@ -439,6 +465,7 @@ export async function loadProductBySlug(
     };
   });
   if (!read) return null;
+  const brands = await loadBrandIndex(locale, [record]);
   return toProduct(
     {
       ...record,

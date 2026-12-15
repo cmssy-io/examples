@@ -53,9 +53,11 @@ export function Catalog({
   const listing = filterListing(products, params, factor);
   const { matches, q, brands, stocks, min, max, sort } = listing;
   const heading = category?.name ?? copy.allProducts;
+  const partialSearch = !brandsAvailable && listing.hasSearchTerms;
   const brandWarning = !brandsAvailable && (
     <div role="alert">
       <p>{copy.brandUnavailable}</p>
+      {partialSearch && !brands.length && <p>{copy.searchWithoutBrands}</p>}
       <button
         className="shop-btn"
         type="button"
@@ -63,7 +65,7 @@ export function Catalog({
       >
         {copy.retryBrands}
       </button>
-      {brands.length > 0 && (
+      {brands.length > 0 ? (
         <button
           className="shop-btn"
           type="button"
@@ -71,7 +73,15 @@ export function Catalog({
         >
           {copy.reset} - {copy.brand}
         </button>
-      )}
+      ) : partialSearch ? (
+        <button
+          className="shop-btn"
+          type="button"
+          onClick={() => updateListing({ q: "" })}
+        >
+          {copy.clearSearch}
+        </button>
+      ) : null}
     </div>
   );
   if (!brandsAvailable && brands.length)
@@ -195,6 +205,7 @@ export function Catalog({
           categoryHref={categoryHref}
           products={products}
           listing={listing}
+          partialSearch={partialSearch}
           brands={names}
           stockNames={stockNames}
           factor={factor}
@@ -202,10 +213,11 @@ export function Catalog({
           reset={reset}
         >
           <span role="status" className={bar.count}>
-            {fill(
-              count === 1 ? copy.productsCountOne : copy.productsCountMany,
-              { count },
-            )}
+            {(!partialSearch || count > 0) &&
+              fill(
+                count === 1 ? copy.productsCountOne : copy.productsCountMany,
+                { count },
+              )}
           </span>
 
           <label className={bar.sort}>
@@ -270,7 +282,11 @@ export function Catalog({
         )}
       </div>
 
-      {!count ? (
+      {!count && partialSearch ? (
+        <p role="status" className={styles.empty}>
+          {copy.noNameOrSku}
+        </p>
+      ) : !count ? (
         <div className={styles.empty}>
           <h2>{q ? copy.noProductsFound : copy.noProductsMatch}</h2>
           <p className="shop-muted">

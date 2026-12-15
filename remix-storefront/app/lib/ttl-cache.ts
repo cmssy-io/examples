@@ -20,10 +20,15 @@ export function ttlCache<T>(ttlMs: number) {
     }
   }
 
-  return (key: string, build: () => Promise<T>): Promise<T> => {
+  // Replace only the exact stale read. Concurrent refreshes share its successor.
+  return (
+    key: string,
+    build: () => Promise<T>,
+    stale?: Promise<T>,
+  ): Promise<T> => {
     const now = Date.now();
     const hit = entries.get(key);
-    if (hit && fresh(hit, now)) return hit.value;
+    if (hit && hit.value !== stale && fresh(hit, now)) return hit.value;
     prune(now);
     const value: Promise<T> = build().then(
       (result) => {

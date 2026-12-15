@@ -36,6 +36,7 @@ async function records(
   locales: Locales,
   extra: Record<string, unknown> = {},
 ): Promise<RecordRow[]> {
+  const signal = modelSlug === "brand" ? AbortSignal.timeout(8_000) : undefined;
   return readRecordPages<RecordRow>(async (offset) => {
     const data = await client.queryScoped<{
       public: {
@@ -47,13 +48,17 @@ async function records(
           } | null;
         } | null;
       } | null;
-    }>(MODEL_RECORDS_QUERY, {
-      modelSlug,
-      locale: locales.current,
-      ...extra,
-      limit: 50,
-      offset,
-    });
+    }>(
+      MODEL_RECORDS_QUERY,
+      {
+        modelSlug,
+        locale: locales.current,
+        ...extra,
+        limit: 50,
+        offset,
+      },
+      { signal, retry: "interactive" },
+    );
     return data?.public?.model?.records;
   });
 }
@@ -99,20 +104,28 @@ async function fetchCategories(locales: Locales): Promise<Category[]> {
 }
 
 // Titles are localized. The delivery API cannot sort those fields, so share
-// one scan of this demo catalog across the hero, product grid and search.
+// cached rows across the hero, product grid and search.
 const productRows = ttlCache<RecordRow[]>(60000);
 const brandRows = ttlCache<RecordRow[]>(60000);
-async function catalog(locales: Locales): Promise<Product[]> {
-  const [items, rows] = await Promise.all([
-    productRows(locales.current, () => records(PRODUCT_MODEL, locales)),
-    brandRows(locales.current, () =>
-      records("brand", locales, { sort: "name_asc" }),
-    ).catch(() => []),
-  ]);
-  const brands = new Map(
-    rows.map(({ id, data }) => [id, text(data.name, locales)]),
+type CatalogOptions = { categoryId?: string; sort?: string; limit?: number };
+
+export async function loadCatalog(
+  locales: Locales,
+  options: CatalogOptions = {},
+) {
+  const items = await productRows(locales.current, () =>
+    records(PRODUCT_MODEL, locales),
   );
-  return items.map((item) => ({
+  // A newer product list can reference brands missing from an older index.
+  const ids = new Set(items.map((row) => row.data.brand).filter(Boolean));
+  const key = JSON.stringify([locales.current, [...ids].sort()]);
+  const rows = await brandRows(key, () =>
+    records("brand", locales, { sort: "name_asc" }),
+  ).catch(() => null);
+  const brands = new Map(
+    rows?.map(({ id, data }) => [id, text(data.name, locales)]),
+  );
+  const products: Product[] = items.map((item) => ({
     id: item.id,
     title: text(item.data.title, locales),
     slug: String(item.data.slug || item.id),
@@ -125,16 +138,23 @@ async function catalog(locales: Locales): Promise<Product[]> {
       .trim(),
     categoryId: item.data.category ? String(item.data.category) : null,
   }));
+  const filtered = products.filter(
+    (p) => !options.categoryId || p.categoryId === options.categoryId,
+  );
+  filtered.sort(compareProducts(locales.current, options.sort));
+  return {
+    items: filtered.slice(0, options.limit),
+    brandsAvailable: rows !== null,
+  };
 }
 
 export async function loadProducts(
   locales: Locales,
-  options: { categoryId?: string; sort?: string; limit?: number } = {},
+  options: CatalogOptions = {},
 ): Promise<Product[]> {
-  const all = await catalog(locales);
-  const items = all.filter(
-    (p) => !options.categoryId || p.categoryId === options.categoryId,
-  );
-  items.sort(compareProducts(locales.current, options.sort));
-  return items.slice(0, options.limit ?? 8);
+  const { items } = await loadCatalog(locales, {
+    ...options,
+    limit: options.limit ?? 8,
+  });
+  return items;
 }

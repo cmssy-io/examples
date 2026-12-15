@@ -164,6 +164,7 @@ export function CatalogFilters({
   categoryHref,
   products,
   listing,
+  partialSearch,
   brands,
   stockNames,
   currency,
@@ -176,6 +177,7 @@ export function CatalogFilters({
   categoryHref: (slug: string) => string;
   products: ListingProduct[];
   listing: Listing;
+  partialSearch: boolean;
   brands: Map<string, string>;
   stockNames: Record<StockState, string>;
   currency: string | null;
@@ -271,7 +273,7 @@ export function CatalogFilters({
               {checked && <CheckIcon />}
             </span>
             {stockNames[state]}
-            <span className={styles.quantity}>{count}</span>
+            {!partialSearch && <span className={styles.quantity}>{count}</span>}
           </button>
         );
       })}
@@ -539,7 +541,8 @@ export function CatalogFilters({
             className="shop-btn shop-btn-primary"
             onClick={() => sheet.current?.close()}
           >
-            {copy.showResults} ({listing.matches.length})
+            {copy.showResults}
+            {!partialSearch && " (" + listing.matches.length + ")"}
           </button>
         </div>
       </dialog>

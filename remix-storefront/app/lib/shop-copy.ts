@@ -13,6 +13,9 @@ const en = {
   search: "Search",
   brandUnavailable: "Brand information is temporarily unavailable.",
   retryBrands: "Reload",
+  searchWithoutBrands: "Search is limited to product names and SKUs.",
+  clearSearch: "Clear search",
+  noNameOrSku: "No matches by name or SKU. Brand results are unavailable.",
   searchSku: "Search by SKU",
   skuHint: "Enter the SKU to find your part in the catalog.",
   searchPlaceholder: "Search the catalog",
@@ -194,6 +197,10 @@ const no: ShopCopy = {
   search: "Søk",
   brandUnavailable: "Merkeinformasjon er midlertidig utilgjengelig.",
   retryBrands: "Last på nytt",
+  searchWithoutBrands: "Søket er begrenset til produktnavn og varenummer.",
+  clearSearch: "Tøm søket",
+  noNameOrSku:
+    "Ingen treff på navn eller varenummer. Merkesøk er utilgjengelig.",
   searchSku: "Søk etter varenummer",
   skuHint: "Skriv inn varenummeret for å finne delen i katalogen.",
   searchPlaceholder: "Søk i katalogen",
@@ -374,6 +381,11 @@ const pl: ShopCopy = {
   search: "Szukaj",
   brandUnavailable: "Dane marek są chwilowo niedostępne.",
   retryBrands: "Odśwież",
+  searchWithoutBrands:
+    "Wyszukiwanie obejmuje teraz tylko nazwy produktów i SKU.",
+  clearSearch: "Wyczyść wyszukiwanie",
+  noNameOrSku:
+    "Brak dopasowań po nazwie lub SKU. Wyniki dla marek są niedostępne.",
   searchSku: "Szukaj po SKU",
   skuHint: "Wpisz kod SKU, aby znaleźć część w katalogu.",
   searchPlaceholder: "Szukaj w katalogu",
