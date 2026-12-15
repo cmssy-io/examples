@@ -1,4 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 vi.mock("@/cmssy.config", () => ({
   cmssy: { org: "acme", workspaceSlug: "shop", draftSecret: "x".repeat(16) },
@@ -209,12 +213,11 @@ describe("catalogue and product pricing", () => {
         async () => {
           if (withheldOffset === null) {
             const log = vi.spyOn(console, "error").mockImplementation(() => {});
-            try {
-              expect(await loadCatalogOverlay({})).toBeNull();
-              expect(log).toHaveBeenCalled();
-            } finally {
-              log.mockRestore();
-            }
+            expect(await loadCatalogOverlay({})).toBeNull();
+            expect(log).toHaveBeenCalledWith(
+              "prices: overlay read failed",
+              expect.objectContaining({ message: "network down" }),
+            );
           } else {
             const overlay = await loadCatalogOverlay({});
             expect(overlay?.withheld).toBe("MEMBERS_ONLY");
