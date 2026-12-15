@@ -301,7 +301,7 @@ export async function loadCatalogOverlay(
 
 export async function loadPricedProducts(
   query: ProductQuery,
-): Promise<ProductPage & { nextChangeAt: string | null }> {
+): Promise<ProductPage & { nextChangeAt: string | null; serverTime: number }> {
   let nextChangeAt: string | null = null;
   const page = await loadProducts(query, async (products) => {
     const overlay = await loadCatalogOverlay(query);
@@ -310,7 +310,7 @@ export async function loadPricedProducts(
       .filter((product) => soldOnChannel(product, overlay))
       .map((product) => repriceProduct(product, overlay));
   });
-  return { ...page, nextChangeAt };
+  return { ...page, nextChangeAt, serverTime: Date.now() };
 }
 
 // The cart prices its own lines; this only names whose list priced each one.

@@ -40,6 +40,7 @@ export function Catalog({
   pageSize,
   priceNotice,
   nextChangeAt,
+  serverTime,
 }: {
   products: ListingProduct[];
   categories: CategoryOption[];
@@ -48,16 +49,23 @@ export function Catalog({
   pageSize: number;
   priceNotice: string | null;
   nextChangeAt: string | null;
+  serverTime: number;
 }) {
   const router = useRouter();
   const refreshed = useRef<string | null>(null);
   useEffect(() => {
-    if (refreshed.current === nextChangeAt) return;
-    return schedulePriceRefresh(nextChangeAt, () => {
+    if (!nextChangeAt) return;
+    // A repeat of the same expired deadline must not trigger a refresh loop.
+    if (
+      refreshed.current === nextChangeAt &&
+      Date.parse(nextChangeAt) <= serverTime
+    )
+      return;
+    return schedulePriceRefresh(nextChangeAt, serverTime, () => {
       refreshed.current = nextChangeAt;
       router.refresh();
     });
-  }, [nextChangeAt, router]);
+  }, [nextChangeAt, serverTime, router]);
 
   const params = useSearchParams();
   const pathname = usePathname();

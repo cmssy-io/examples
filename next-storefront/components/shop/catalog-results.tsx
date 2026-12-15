@@ -69,6 +69,7 @@ async function Results({ category, brand, locale }: Props) {
       categorySlug={category?.slug ?? "all"}
       pageSize={PAGE_SIZE}
       nextChangeAt={result.nextChangeAt}
+      serverTime={result.serverTime}
       priceNotice={
         changesOn
           ? fill(copyFor(locale).priceChangesOn, { date: changesOn })

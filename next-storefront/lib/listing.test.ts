@@ -51,7 +51,7 @@ describe("product listing", () => {
     expect(data.stocks).toEqual(["in", "low"]);
   });
 
-  it("refreshes prices once at the deadline without interrupting an active search", () => {
+  it("refreshes on server time even when the buyer's clock is fast and search is active", () => {
     vi.useFakeTimers();
     const refresh = vi.fn();
     const replaceState = vi.fn();
@@ -61,7 +61,9 @@ describe("product listing", () => {
     });
     vi.stubGlobal("document", { getElementById: () => null });
     try {
-      schedulePriceRefresh(new Date(Date.now() + 1000).toISOString(), refresh);
+      const serverTime = Date.parse("2026-12-15T09:59:59Z");
+      vi.setSystemTime(serverTime + 30_000);
+      schedulePriceRefresh("2026-12-15T10:00:00Z", serverTime, refresh);
       vi.advanceTimersByTime(999);
       expect(refresh).not.toHaveBeenCalled();
       updateListing({ q: "6" }, true);
@@ -87,16 +89,16 @@ describe("product listing", () => {
     try {
       const month = 30 * 24 * 60 * 60 * 1000;
       const at = (ms: number) => new Date(Date.now() + ms).toISOString();
-      schedulePriceRefresh(null, refresh);
-      schedulePriceRefresh("invalid", refresh);
-      const cancel = schedulePriceRefresh(at(500), refresh);
+      schedulePriceRefresh(null, Date.now(), refresh);
+      schedulePriceRefresh("invalid", Date.now(), refresh);
+      const cancel = schedulePriceRefresh(at(500), Date.now(), refresh);
       cancel?.();
-      schedulePriceRefresh(at(month), refresh);
+      schedulePriceRefresh(at(month), Date.now(), refresh);
       vi.advanceTimersByTime(month - 1);
       expect(refresh).not.toHaveBeenCalled();
       vi.advanceTimersByTime(1);
       expect(refresh).toHaveBeenCalledTimes(1);
-      schedulePriceRefresh(at(-500), refresh);
+      schedulePriceRefresh(at(-500), Date.now(), refresh);
       vi.runOnlyPendingTimers();
       expect(refresh).toHaveBeenCalledTimes(2);
     } finally {

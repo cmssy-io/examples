@@ -62,11 +62,14 @@ export function listingQuery(current: string, patch: Patch): string {
 // Refresh the server data in place, independently of typing and filter changes.
 export function schedulePriceRefresh(
   nextChangeAt: string | null,
+  serverTime: number,
   refresh: () => void,
 ) {
   if (!nextChangeAt) return;
-  const deadline = Date.parse(nextChangeAt);
-  if (!Number.isFinite(deadline)) return;
+  // Anchor the remaining interval to the server's clock, not the buyer's.
+  const remaining = Date.parse(nextChangeAt) - serverTime;
+  if (!Number.isFinite(remaining)) return;
+  const deadline = Date.now() + remaining;
   let timer: ReturnType<typeof setTimeout>;
   function schedule() {
     // Browsers cap a single timer at about 24.8 days.
