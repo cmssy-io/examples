@@ -86,3 +86,16 @@ it("still shows SKU matches during an outage and real empty results after recove
     copyFor("en").noProductsFound,
   );
 });
+
+it("keeps price controls mounted when an intermediate maximum hides all SKU matches", () => {
+  const copy = copyFor("en");
+  const limited = renderCatalog(false, "?q=BRG&max=0.1");
+  expect(limited).toContain(copy.noNameOrSku);
+  expect(limited).toContain(copy.price);
+  expect(limited).toContain(copy.filtersToggle);
+  expect(limited).toContain(copy.clearSearch);
+  expect(limited).not.toContain(copy.noProductsFound);
+  expect(limited).not.toContain(copy.showResults + " (0)");
+  expect(limited).not.toContain("Test bearing");
+  expect(renderCatalog(false, "?q=BRG&max=1")).toContain("Test bearing");
+});

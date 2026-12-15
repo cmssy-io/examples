@@ -254,7 +254,13 @@ function CatalogPanel({
               ))}
             </div>
           </>
-        ) : !slug && partial ? null : (
+        ) : !slug && partial ? (
+          <p role="status">
+            {pl
+              ? "Brak dopasowań po nazwie lub SKU. Wyniki dla marek są niedostępne."
+              : "No matches by name or SKU. Brand results are unavailable."}
+          </p>
+        ) : (
           <p role="status">
             {pl ? "Nie znaleziono części." : "No parts found."}
           </p>

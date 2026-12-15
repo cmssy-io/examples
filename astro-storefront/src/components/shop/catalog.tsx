@@ -53,6 +53,7 @@ export function Catalog({
   const listing = filterListing(products, params, factor);
   const { matches, q, brands, stocks, min, max, sort } = listing;
   const heading = category?.name ?? copy.allProducts;
+  const partialSearch = !brandsAvailable && !!q;
   const brandWarning = !brandsAvailable && (
     <div role="alert">
       <p>{copy.brandUnavailable}</p>
@@ -72,7 +73,7 @@ export function Catalog({
         >
           {copy.reset} - {copy.brand}
         </button>
-      ) : q && !matches.length ? (
+      ) : q ? (
         <button
           className="shop-btn"
           type="button"
@@ -83,7 +84,7 @@ export function Catalog({
       ) : null}
     </div>
   );
-  if (!brandsAvailable && (brands.length || (q && !matches.length)))
+  if (!brandsAvailable && brands.length)
     return (
       <>
         <h1>{heading}</h1>
@@ -204,6 +205,7 @@ export function Catalog({
           categoryHref={categoryHref}
           products={products}
           listing={listing}
+          partialSearch={partialSearch}
           brands={names}
           stockNames={stockNames}
           factor={factor}
@@ -211,10 +213,11 @@ export function Catalog({
           reset={reset}
         >
           <span role="status" className={bar.count}>
-            {fill(
-              count === 1 ? copy.productsCountOne : copy.productsCountMany,
-              { count },
-            )}
+            {(!partialSearch || count > 0) &&
+              fill(
+                count === 1 ? copy.productsCountOne : copy.productsCountMany,
+                { count },
+              )}
           </span>
 
           <label className={bar.sort}>
@@ -279,7 +282,11 @@ export function Catalog({
         )}
       </div>
 
-      {!count ? (
+      {!count && partialSearch ? (
+        <p role="status" className={styles.empty}>
+          {copy.noNameOrSku}
+        </p>
+      ) : !count ? (
         <div className={styles.empty}>
           <h2>{q ? copy.noProductsFound : copy.noProductsMatch}</h2>
           <p className="shop-muted">
