@@ -150,28 +150,30 @@ function CatalogPanel({
                 placeholder={placeholder}
               />
             </label>
-            <select
-              value={category}
-              aria-label={pl ? "Kategoria" : "Category"}
-              onChange={(e) => {
-                setSearch("");
-                location.hash = catalogLink(e.target.value);
-              }}
-            >
-              <option value="">
-                {pl ? "Wszystkie kategorie" : "All categories"}
-              </option>
-              {category && !categories.some((c) => c.slug === category) && (
-                <option value={category} disabled>
-                  {pl ? "Kategoria niedostępna" : "Unavailable category"}
+            {items && (
+              <select
+                value={category}
+                aria-label={pl ? "Kategoria" : "Category"}
+                onChange={(e) => {
+                  setSearch("");
+                  location.hash = catalogLink(e.target.value);
+                }}
+              >
+                <option value="">
+                  {pl ? "Wszystkie kategorie" : "All categories"}
                 </option>
-              )}
-              {categories.map((c) => (
-                <option key={c.id} value={c.slug}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+                {category && !categories.some((c) => c.slug === category) && (
+                  <option value={category} disabled>
+                    {pl ? "Kategoria niedostępna" : "Unavailable category"}
+                  </option>
+                )}
+                {categories.map((c) => (
+                  <option key={c.id} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
         )}
         {failed ? (

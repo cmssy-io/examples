@@ -169,8 +169,12 @@ function modelRows(modelSlug: string, sort: string, locale?: string) {
     return data?.public?.model?.records;
   });
 }
+
+const categoryRows = ttlCache<RecordRow[]>(SCAN_TTL_MS);
 export async function loadCategories(locale?: string): Promise<Category[]> {
-  const items = await modelRows(CATEGORY_MODEL, "sortOrder_asc", locale);
+  const items = await categoryRows(locale ?? "", () =>
+    modelRows(CATEGORY_MODEL, "sortOrder_asc", locale),
+  );
   return items.map(toCategory).sort((a, b) => {
     const left = a.sortOrder ?? Number.MAX_SAFE_INTEGER;
     const right = b.sortOrder ?? Number.MAX_SAFE_INTEGER;
