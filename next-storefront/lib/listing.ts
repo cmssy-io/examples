@@ -59,6 +59,25 @@ export function listingQuery(current: string, patch: Patch): string {
   return params.toString();
 }
 
+export const clearListingFilters = {
+  q: "",
+  brand: [],
+  stock: [],
+  min: "",
+  max: "",
+} satisfies Patch;
+
+// Brand pages have no current category. Choosing any category leaves that scope.
+export function categoryPath(
+  slug: string,
+  current: string | null,
+  search: string,
+) {
+  const query =
+    slug === current ? search : listingQuery(search, clearListingFilters);
+  return `/c/${encodeURIComponent(slug)}${query ? "?" + query : ""}`;
+}
+
 // Back/forward navigation can remount a cached server snapshot. Keep its
 // original local arrival time so remounting never restarts the price interval.
 const snapshotArrivals = new Map<number, number>();

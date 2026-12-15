@@ -52,7 +52,6 @@ async function Results({ category, brand, locale }: Props) {
       limit: "all",
     }),
   ]);
-  const visible = new Set(result.items.map((item) => item.categoryId));
   const changesOn = priceChangeDate(
     channelPrice(result.items),
     result.nextChangeAt,
@@ -63,9 +62,12 @@ async function Results({ category, brand, locale }: Props) {
       key={category?.id ?? brand?.id ?? "all"}
       products={result.items.map(listingProduct)}
       brandSlug={brand?.slug}
-      categories={categories
-        .filter((item) => !brand || visible.has(item.id))
-        .map(({ slug, name, image }) => ({ slug, name, image }))}
+      categories={categories.map(({ slug, name, image }) => ({
+        slug,
+        name,
+        image,
+      }))}
+      categoryName={category?.name}
       categorySlug={category?.slug ?? "all"}
       pageSize={PAGE_SIZE}
       nextChangeAt={result.nextChangeAt}

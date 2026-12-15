@@ -126,6 +126,31 @@ export function ListIcon() {
   );
 }
 
+export function CheckIcon() {
+  return (
+    <Icon>
+      <path d="m5 12 4.5 4.5L19 7" />
+    </Icon>
+  );
+}
+
+export function TagIcon() {
+  return (
+    <Icon>
+      <path d="M3 4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z" />
+      <circle cx="8" cy="8" r="1.25" />
+    </Icon>
+  );
+}
+
+export function PriceRangeIcon() {
+  return (
+    <Icon>
+      <path d="M4 19v-5m5 5V8m6 11V5m5 14V9" strokeWidth="2.5" />
+    </Icon>
+  );
+}
+
 export function FilterIcon() {
   return (
     <Icon>
