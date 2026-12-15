@@ -316,32 +316,32 @@ async function queryProducts(vars: {
   };
 }
 
-async function fetchAllProducts(
-  filter: Record<string, unknown>,
-  stockState: StockState | undefined,
-  locale: string | undefined,
-): Promise<Product[]> {
-  const [shop, roles, brands] = await Promise.all([
-    fetchShopSettings(),
-    fetchProductRoles(PRODUCT_MODEL),
-    loadBrandIndex(locale),
-  ]);
-
-  const items = await readRecordPages<ProductRecord>((offset) =>
-    queryProducts({ filter, stockState, locale, limit: API_PAGE_SIZE, offset }),
-  );
-  return items.map((item) => toProduct(item, shop, roles, brands));
-}
-
-const scanCache = ttlCache<Product[]>(SCAN_TTL_MS);
-
-function scanProducts(
+// Cache model rows separately. A temporary brand failure must not poison
+// the product cache or prevent a later request from resolving the names.
+const scanCache = ttlCache<ProductRecord[]>(SCAN_TTL_MS);
+async function scanProducts(
   filter: Record<string, unknown>,
   stockState: StockState | undefined,
   locale: string | undefined,
 ): Promise<Product[]> {
   const key = JSON.stringify([filter, stockState ?? "", locale ?? ""]);
-  return scanCache(key, () => fetchAllProducts(filter, stockState, locale));
+  const [items, shop, roles, brands] = await Promise.all([
+    scanCache(key, () =>
+      readRecordPages<ProductRecord>((offset) =>
+        queryProducts({
+          filter,
+          stockState,
+          locale,
+          limit: API_PAGE_SIZE,
+          offset,
+        }),
+      ),
+    ),
+    fetchShopSettings(),
+    fetchProductRoles(PRODUCT_MODEL),
+    loadBrandIndex(locale),
+  ]);
+  return items.map((item) => toProduct(item, shop, roles, brands));
 }
 
 function productFilter(query: {

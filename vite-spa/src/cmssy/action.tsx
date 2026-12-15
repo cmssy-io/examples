@@ -12,10 +12,11 @@ export function Action({
   locale?: Locale;
   primary?: boolean;
 }) {
-  if (!href || !label || !supported(href)) return null;
-  const sku = href === "/quick-order";
+  if (!href || !label || !supported(href, locale)) return null;
+  const target = link(href, locale);
+  const sku = target === "#catalog?search";
   return (
-    <a className={primary ? "action main" : "action"} href={link(href, locale)}>
+    <a className={primary ? "action main" : "action"} href={target}>
       {sku && <Icon name="code" />}
       {sku
         ? locale?.current === "pl"

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { link, localizedPath } from "../src/lib/links.ts";
+import { link, localizedPath, supported } from "../src/lib/links.ts";
 import { compareProducts } from "../src/lib/product-sort.ts";
 import { readRecordPages } from "../src/lib/record-pages.ts";
 
@@ -16,6 +16,7 @@ test("category and product links ignore tracking parameters and trailing slashes
   );
 });
 test("CMS paths use the configured default language", () => {
+  assert.equal(supported("/en/cart", site), false);
   assert.equal(link("/blog", site), "/en/blog");
   assert.equal(localizedPath("/en/blog", site, "pl"), "/blog");
   assert.equal(localizedPath("/", site, "pl"), "/");

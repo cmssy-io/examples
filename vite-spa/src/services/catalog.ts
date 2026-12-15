@@ -96,15 +96,14 @@ async function fetchCategories(locales: Locales): Promise<Category[]> {
 
 // Titles are localized. The delivery API cannot sort those fields, so share
 // one scan of this demo catalog across the hero, product grid and search.
-const scans = ttlCache<Product[]>(60000);
-function catalog(locales: Locales) {
-  return scans(locales.current, () => fetchProducts(locales));
-}
-
-async function fetchProducts(locales: Locales): Promise<Product[]> {
+const productRows = ttlCache<RecordRow[]>(60000);
+const brandRows = ttlCache<RecordRow[]>(60000);
+async function catalog(locales: Locales): Promise<Product[]> {
   const [items, rows] = await Promise.all([
-    records(PRODUCT_MODEL, locales),
-    records("brand", locales, { sort: "name_asc" }).catch(() => []),
+    productRows(locales.current, () => records(PRODUCT_MODEL, locales)),
+    brandRows(locales.current, () =>
+      records("brand", locales, { sort: "name_asc" }),
+    ).catch(() => []),
   ]);
   const brands = new Map(
     rows.map(({ id, data }) => [id, text(data.name, locales)]),

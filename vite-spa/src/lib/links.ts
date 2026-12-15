@@ -42,6 +42,8 @@ export function link(url: string, locale?: Locale) {
   }
   return localizedPath(url, locale);
 }
-export function supported(url: string) {
-  return !/^\/(account|cart|checkout)(?:[/?#]|$)/.test(url);
+export function supported(url: string, locale?: Locale) {
+  return !/^\/(account|cart|checkout)(?:[/?#]|$)/.test(
+    localizedPath(url, locale, locale?.default),
+  );
 }

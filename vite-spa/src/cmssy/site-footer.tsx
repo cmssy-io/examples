@@ -38,7 +38,10 @@ export function SiteFooter({
     .map((column) => ({
       ...column,
       links: (column.links ?? []).flatMap(({ url, label }) =>
-        url && label && supported(url) && url !== "/quick-order"
+        url &&
+        label &&
+        supported(url, context?.locale) &&
+        hrefFor(url, context?.locale) !== "#catalog?search"
           ? [{ url, label }]
           : [],
       ),

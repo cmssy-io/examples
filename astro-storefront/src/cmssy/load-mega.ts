@@ -22,7 +22,8 @@ export interface MegaCategory {
 
 const LINES_PER_CATEGORY = 8;
 const MAX_BRANDS = 5;
-const cachedMenu = ttlCache<MegaCategory[]>(60_000);
+// Coalesce simultaneous block loaders but leave caching to the individual models.
+const cachedMenu = ttlCache<MegaCategory[]>(0);
 
 async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
   const [categories, products] = await Promise.all([

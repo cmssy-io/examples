@@ -45,6 +45,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm test
 
       # Unlike the server examples, the slugs are baked in at build time: they
       # are public, the bundle holds no secret, and the config throws without

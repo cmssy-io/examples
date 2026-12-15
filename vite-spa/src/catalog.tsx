@@ -161,6 +161,11 @@ function CatalogPanel({
               <option value="">
                 {pl ? "Wszystkie kategorie" : "All categories"}
               </option>
+              {category && !categories.some((c) => c.slug === category) && (
+                <option value={category} disabled>
+                  {pl ? "Kategoria niedostępna" : "Unavailable category"}
+                </option>
+              )}
               {categories.map((c) => (
                 <option key={c.id} value={c.slug}>
                   {c.name}
