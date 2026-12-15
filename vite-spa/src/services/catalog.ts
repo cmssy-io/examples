@@ -40,7 +40,11 @@ async function records(
     const data = await client.queryScoped<{
       public: {
         model: {
-          records: { items: RecordRow[]; hasMore: boolean } | null;
+          records: {
+            items: RecordRow[];
+            hasMore: boolean;
+            total: number;
+          } | null;
         } | null;
       } | null;
     }>(MODEL_RECORDS_QUERY, {

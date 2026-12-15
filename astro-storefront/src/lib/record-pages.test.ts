@@ -24,3 +24,17 @@ it("restarts once when pages overlap after a concurrent insert", async () => {
   });
   expect(result.map((item) => item.id)).toEqual(["new", "a", "b", "c"]);
 });
+
+it("restarts when a deletion shifts the next page without an overlap", async () => {
+  let pass = 0;
+  const result = await readRecordPages(async (offset) => {
+    if (offset === 0) pass++;
+    const ids = offset ? ["d"] : pass === 1 ? ["a", "b"] : ["b", "c"];
+    return {
+      items: ids.map((id) => ({ id })),
+      hasMore: offset === 0,
+      total: !offset && pass === 1 ? 4 : 3,
+    };
+  });
+  expect(result.map((item) => item.id)).toEqual(["b", "c", "d"]);
+});

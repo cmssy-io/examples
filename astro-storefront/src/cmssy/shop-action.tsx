@@ -1,6 +1,7 @@
+import { shopActionPath } from "../lib/locale-path";
 import type { ReactNode } from "react";
 import { CmssyLink } from "../components/cmssy-link";
-import { useShopCopy } from "../components/shop/locale-ui";
+import { useShopCopy, useShopLocale } from "../components/shop/locale-ui";
 
 // The shared demo's account and quick-order pages belong to the full shop.
 export function ShopAction({
@@ -13,8 +14,9 @@ export function ShopAction({
   children: ReactNode;
 }) {
   const copy = useShopCopy();
-  if (/^\/account(?:[/?#]|$)/.test(href)) return null;
-  if (href === "/quick-order")
+  const locales = useShopLocale();
+  if (/^\/account(?:[/?#]|$)/.test(shopActionPath(href, locales))) return null;
+  if (shopActionPath(href, locales) === "/quick-order")
     return (
       <a className={className} href="#sku-search">
         {copy.searchSku}

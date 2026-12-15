@@ -1,4 +1,5 @@
-import { useShopCopy } from "../components/shop/locale-ui";
+import { shopActionPath } from "../lib/locale-path";
+import { useShopCopy, useShopLocale } from "../components/shop/locale-ui";
 import { ShopAction } from "./shop-action";
 import { fields, type BlockProps } from "@cmssy/react";
 
@@ -24,8 +25,12 @@ export function CtaBanner({ content }: BlockProps<typeof ctaBannerProps>) {
   } = content;
 
   const copy = useShopCopy();
+  const locales = useShopLocale();
   if (!heading) return null;
-  const description = primaryButtonUrl === "/quick-order" ? copy.skuHint : text;
+  const description =
+    shopActionPath(primaryButtonUrl ?? "", locales) === "/quick-order"
+      ? copy.skuHint
+      : text;
 
   return (
     <section className={styles.banner}>

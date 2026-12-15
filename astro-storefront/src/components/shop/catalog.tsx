@@ -30,12 +30,14 @@ import bar from "./catalog-filters.module.css";
 
 export function Catalog({
   products,
+  brandsAvailable,
   categories,
   categorySlug,
   category,
   pageSize,
 }: {
   products: ListingProduct[];
+  brandsAvailable: boolean;
   categories: CategoryOption[];
   categorySlug: string;
   category: { name: string; description: string | null } | null;
@@ -50,6 +52,35 @@ export function Catalog({
   const pathname = path("/c/" + encodeURIComponent(categorySlug));
   const listing = filterListing(products, params, factor);
   const { matches, q, brands, stocks, min, max, sort } = listing;
+  const heading = category?.name ?? copy.allProducts;
+  const brandWarning = !brandsAvailable && (
+    <div role="alert">
+      <p>{copy.brandUnavailable}</p>
+      <button
+        className="shop-btn"
+        type="button"
+        onClick={() => window.location.reload()}
+      >
+        {copy.retryBrands}
+      </button>
+      {brands.length > 0 && (
+        <button
+          className="shop-btn"
+          type="button"
+          onClick={() => updateListing({ brand: [] })}
+        >
+          {copy.reset} - {copy.brand}
+        </button>
+      )}
+    </div>
+  );
+  if (!brandsAvailable && brands.length)
+    return (
+      <>
+        <h1>{heading}</h1>
+        {brandWarning}
+      </>
+    );
   const count = matches.length;
   const { page, pages, pageItems } = listingPage(
     matches,
@@ -151,7 +182,8 @@ export function Catalog({
 
   return (
     <>
-      <h1>{category?.name ?? copy.allProducts}</h1>
+      <h1>{heading}</h1>
+      {brandWarning}
       {category?.description && (
         <p className="shop-muted">{category.description}</p>
       )}

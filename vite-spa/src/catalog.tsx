@@ -6,12 +6,14 @@ import type { Category, Locales, Product } from "./services/catalog";
 export function ProductTile({
   item,
   category,
+  query,
 }: {
   item: Product;
   category?: string;
+  query?: string;
 }) {
   return (
-    <a className="tile" href={catalogLink(category, item.slug)}>
+    <a className="tile" href={catalogLink(category, item.slug, query)}>
       <div className="photo">
         {item.image && <img loading="lazy" src={item.image} alt="" />}
       </div>
@@ -46,17 +48,20 @@ function categoryTree(categories: Category[], slug: string) {
 function CatalogPanel({
   locales,
   params,
+  replaceHash,
   close,
 }: {
   locales: Locales;
   params: URLSearchParams;
+  replaceHash: (hash: string) => void;
   close: () => void;
 }) {
   const pl = locales.current === "pl";
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems] = useState<Product[]>();
   const [failed, setFailed] = useState(false);
-  const [search, setSearch] = useState("");
+  const search = params.get("q") ?? "";
+  const focusSearch = params.has("search");
   const [attempt, setAttempt] = useState(0);
   const category = params.get("category") ?? "";
   const slug = params.get("product");
@@ -71,8 +76,8 @@ function CatalogPanel({
   useEffect(() => {
     dialog.current?.scrollTo(0, 0);
     if (slug) dialog.current?.querySelector("button")?.focus();
-    else if (params.has("search")) input.current?.focus();
-  }, [params]);
+    else if (focusSearch) input.current?.focus();
+  }, [category, slug, focusSearch]);
   useEffect(() => {
     let active = true;
     import("./services/catalog")
@@ -121,7 +126,10 @@ function CatalogPanel({
       <div className="panel">
         <div className="dialogHead">
           {slug ? (
-            <a className="action" href={catalogLink(category)}>
+            <a
+              className="action"
+              href={catalogLink(category, undefined, search)}
+            >
               <Icon name="back" />
               {title}
             </a>
@@ -145,7 +153,9 @@ function CatalogPanel({
                 ref={input}
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) =>
+                  replaceHash(catalogLink(category, undefined, e.target.value))
+                }
                 aria-label={placeholder}
                 placeholder={placeholder}
               />
@@ -155,7 +165,6 @@ function CatalogPanel({
                 value={category}
                 aria-label={pl ? "Kategoria" : "Category"}
                 onChange={(e) => {
-                  setSearch("");
                   location.hash = catalogLink(e.target.value);
                 }}
               >
@@ -204,12 +213,7 @@ function CatalogPanel({
                 categories
                   .filter((c) => c.id === product.categoryId)
                   .map((c) => (
-                    <a
-                      key={c.id}
-                      className="action"
-                      href={catalogLink(c.slug)}
-                      onClick={() => setSearch("")}
-                    >
+                    <a key={c.id} className="action" href={catalogLink(c.slug)}>
                       {c.name}
                       <Icon name="arrow" />
                     </a>
@@ -223,7 +227,12 @@ function CatalogPanel({
             </p>
             <div className="products">
               {matches.map((item) => (
-                <ProductTile key={item.id} item={item} category={category} />
+                <ProductTile
+                  key={item.id}
+                  item={item}
+                  category={category}
+                  query={search}
+                />
               ))}
             </div>
           </>
@@ -246,19 +255,20 @@ export function Catalog({ locales }: { locales: Locales }) {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
   if (!/^#catalog(?:\?|$)/.test(hash)) return null;
-  function close() {
+  function replaceHash(next: string) {
     history.replaceState(
       history.state,
       "",
-      location.pathname + location.search,
+      location.pathname + location.search + next,
     );
-    setHash("");
+    setHash(next);
   }
   return (
     <CatalogPanel
       locales={locales}
       params={new URLSearchParams(hash.split("?")[1])}
-      close={close}
+      replaceHash={replaceHash}
+      close={() => replaceHash("")}
     />
   );
 }

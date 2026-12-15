@@ -45,3 +45,9 @@ export function localePath(
   if (locale === defaultLocale) return path;
   return path === "/" ? `/${locale}` : `/${locale}${path}`;
 }
+
+/** Match shared shop actions independently of language and URL parameters. */
+export function shopActionPath(href: string, locales: SiteLocales) {
+  if (!/^\/(?!\/)/.test(href)) return href;
+  return stripLocalePrefix(href.split(/[?#]/)[0]!, locales).replace(/\/+$/, "");
+}

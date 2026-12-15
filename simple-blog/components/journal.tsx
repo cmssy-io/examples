@@ -22,23 +22,36 @@ export function Journal({
   locale,
   site,
   segments,
+  editing = false,
 }: {
   children: ReactNode;
   locale: string;
   site: SiteLocales;
   segments: string[];
+  editing?: boolean;
 }) {
   const index = localizedPath("/blog", locale, site.defaultLocale);
   const article = segments.length > 1;
   const pl = locale === "pl";
+  // In the editor, the CMS owns page and language switching. Public links
+  // would discard the draft context on unpublished articles.
+  const wordmark = (
+    <>
+      <Emblem />
+      cmssy<span>Journal</span>
+    </>
+  );
   return (
     <div id="top" className="journal" data-view={article ? "story" : "index"}>
       <header className="masthead">
-        <Link href={index} className="wordmark">
-          <Emblem />
-          cmssy<span>Journal</span>
-        </Link>
-        {site.locales.length > 1 && (
+        {editing ? (
+          <span className="wordmark">{wordmark}</span>
+        ) : (
+          <Link href={index} className="wordmark">
+            {wordmark}
+          </Link>
+        )}
+        {!editing && site.locales.length > 1 && (
           <nav aria-label={pl ? "Język" : "Language"} className="languages">
             {site.locales.map((code) => (
               <Link
@@ -59,7 +72,7 @@ export function Journal({
         )}
       </header>
       <main>
-        {article && (
+        {!editing && article && (
           <Link className="back" href={index}>
             <span aria-hidden>←</span>{" "}
             {pl ? "Wszystkie artykuły" : "All articles"}
@@ -67,15 +80,17 @@ export function Journal({
         )}
         {children}
       </main>
-      <footer className="colophon">
-        <Link href={index}>
-          <Emblem />
-          cmssy Journal
-        </Link>
-        <a href="#top">
-          {pl ? "Na górę" : "Back to top"} <span aria-hidden>↑</span>
-        </a>
-      </footer>
+      {!editing && (
+        <footer className="colophon">
+          <Link href={index}>
+            <Emblem />
+            cmssy Journal
+          </Link>
+          <a href="#top">
+            {pl ? "Na górę" : "Back to top"} <span aria-hidden>↑</span>
+          </a>
+        </footer>
+      )}
     </div>
   );
 }

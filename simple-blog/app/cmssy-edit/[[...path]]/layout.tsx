@@ -21,7 +21,7 @@ export default async function EditLayout({
   return (
     <html lang={locale}>
       <body>
-        <Journal locale={locale} site={locales} segments={segments}>
+        <Journal editing locale={locale} site={locales} segments={segments}>
           {children}
         </Journal>
       </body>

@@ -1,4 +1,6 @@
-"use client";
+import { shopActionPath } from "../lib/locale-path";
+import { useShopLocale } from "../components/shop/locale-ui";
+("use client");
 
 import { CmssyLink as Link } from "../components/cmssy-link";
 import { BrandMark } from "../components/shop/ui/icons";
@@ -36,6 +38,7 @@ export const siteFooterProps = {
 };
 
 export function SiteFooter({ content }: BlockProps<typeof siteFooterProps>) {
+  const locales = useShopLocale();
   const columns = (content.columns ?? [])
     .map((column) => ({
       ...column,
@@ -43,7 +46,9 @@ export function SiteFooter({ content }: BlockProps<typeof siteFooterProps>) {
         (link) =>
           link.label &&
           link.url &&
-          !/^\/(account|quick-order)(?:[/?#]|$)/.test(link.url),
+          !/^\/(account|quick-order)(?:[/?#]|$)/.test(
+            shopActionPath(link.url, locales),
+          ),
       ),
     }))
     .filter((column) => column.links.length);

@@ -215,14 +215,14 @@ function loadBrandIndex(locale?: string) {
       if (name?.trim() && slug?.trim()) index.set(id, { id, name, slug });
     }
     return index;
-  }).catch(() => new Map<string, Brand>());
+  }).catch(() => null);
 }
 
 function toProduct(
   item: ProductRecord,
   shop: ShopSettings,
   roles: ProductRoles | null,
-  brands: ReadonlyMap<string, Brand>,
+  brands: ReadonlyMap<string, Brand> | null,
 ): Product {
   const data = item.data as ProductData;
   const price = Math.round((data.price ?? 0) * 100);
@@ -232,7 +232,7 @@ function toProduct(
     title: text(data.title, "Untitled"),
     slug: data.slug || item.id,
     sku: data.sku ?? "",
-    brand: brands.get(data.brand ?? "") ?? null,
+    brand: brands?.get(data.brand ?? "") ?? null,
     // A relation stores the related record's id.
     categoryId: blank(data.category),
     description: blank(text(data.description)),
@@ -327,7 +327,7 @@ async function scanProducts(
   filter: Record<string, unknown>,
   stockState: StockState | undefined,
   locale: string | undefined,
-): Promise<Product[]> {
+) {
   const key = JSON.stringify([filter, stockState ?? "", locale ?? ""]);
   const [items, shop, roles, brands] = await Promise.all([
     scanCache(key, () =>
@@ -345,7 +345,10 @@ async function scanProducts(
     fetchProductRoles(PRODUCT_MODEL),
     loadBrandIndex(locale),
   ]);
-  return items.map((item) => toProduct(item, shop, roles, brands));
+  return {
+    items: items.map((item) => toProduct(item, shop, roles, brands)),
+    brandsAvailable: brands !== null,
+  };
 }
 
 function productFilter(query: {
@@ -370,7 +373,7 @@ export async function loadProducts(query: ProductQuery): Promise<ProductPage> {
   const limit = Math.max(1, query.limit ?? PAGE_SIZE);
   const offset = (page - 1) * limit;
   const needle = query.search?.trim().toLowerCase();
-  const all = await scanProducts(
+  const { items: all } = await scanProducts(
     productFilter(query),
     query.stockState,
     query.locale,
@@ -387,8 +390,11 @@ export async function loadProducts(query: ProductQuery): Promise<ProductPage> {
   };
 }
 
-export function loadAllProducts(locale?: string): Promise<Product[]> {
+export function loadCatalog(locale?: string) {
   return scanProducts({}, undefined, locale);
+}
+export async function loadAllProducts(locale?: string): Promise<Product[]> {
+  return (await loadCatalog(locale)).items;
 }
 
 export async function loadProductSlugs(locale?: string): Promise<string[]> {

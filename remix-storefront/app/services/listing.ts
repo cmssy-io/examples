@@ -1,7 +1,7 @@
 import { categoryWithDescendants, leafCategories } from "../lib/category-tree";
 import { listingProduct } from "../lib/listing";
 import {
-  loadAllProducts,
+  loadCatalog,
   loadCategories,
   PAGE_SIZE,
   sortProducts,
@@ -14,7 +14,7 @@ export async function loadListing(slug: string, locale: string) {
   if (slug !== "all" && !category) return null;
   const branch =
     category && new Set(categoryWithDescendants(categories, category.id));
-  const products = await loadAllProducts(locale);
+  const { items: products, brandsAvailable } = await loadCatalog(locale);
   const items = branch
     ? products.filter((p) => p.categoryId && branch.has(p.categoryId))
     : products;
@@ -22,6 +22,7 @@ export async function loadListing(slug: string, locale: string) {
     category: category ?? null,
     categorySlug: slug,
     pageSize: PAGE_SIZE,
+    brandsAvailable,
     categories: leafCategories(categories).map(({ name, slug, image }) => ({
       name,
       slug,

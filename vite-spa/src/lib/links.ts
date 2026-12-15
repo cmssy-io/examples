@@ -1,9 +1,14 @@
 import type { CmssyBlockContext } from "@cmssy/react";
 export type Locale = CmssyBlockContext["locale"];
-export function catalogLink(category?: string, product?: string) {
+export function catalogLink(
+  category?: string,
+  product?: string,
+  query?: string,
+) {
   const params = new URLSearchParams();
   if (category && category !== "all") params.set("category", category);
   if (product) params.set("product", product);
+  if (query) params.set("q", query);
   return "#catalog" + (params.size ? "?" + params.toString() : "");
 }
 
@@ -38,7 +43,12 @@ export function link(url: string, locale?: Locale) {
     } catch {
       return url;
     }
-    return route[1] === "c" ? catalogLink(slug) : catalogLink(undefined, slug);
+    const query =
+      new URL(url, "https://catalog.invalid").searchParams.get("q") ??
+      undefined;
+    return route[1] === "c"
+      ? catalogLink(slug, undefined, query)
+      : catalogLink(undefined, slug, query);
   }
   return localizedPath(url, locale);
 }

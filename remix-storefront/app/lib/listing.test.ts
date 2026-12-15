@@ -1,3 +1,4 @@
+import { shopActionPath } from "./locale-path";
 import { describe, expect, it } from "vitest";
 import {
   categoryPath,
@@ -134,4 +135,15 @@ describe("product listing", () => {
     );
     expect(listingQuery("page=2", { view: "list" })).toBe("page=2&view=list");
   });
+});
+
+it("recognizes localized quick order and account URLs", () => {
+  const locales = { defaultLocale: "en", locales: ["en", "pl"] };
+  expect(shopActionPath("/pl/quick-order/?ref=home#start", locales)).toBe(
+    "/quick-order",
+  );
+  expect(shopActionPath("/pl/account", locales)).toBe("/account");
+  expect(shopActionPath("https://example.com/quick-order", locales)).toBe(
+    "https://example.com/quick-order",
+  );
 });
