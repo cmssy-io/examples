@@ -32,6 +32,31 @@ const viewer = (channelCurrency: string | null): Viewer => ({
   nextChangeAt: null,
 });
 
+const priceFor = (recordId: string): import("@cmssy/core").CmssyBuyerPrice => {
+  const priceAmount = { net: 90, tax: 18, gross: 108 };
+  return {
+    recordId,
+    variantKey: null,
+    tiers: [],
+    currency: "EUR",
+    price: 90,
+    priceMax: null,
+    listed: true,
+    basePrice: 90,
+    source: "catalogue",
+    listSource: null,
+    minQuantity: 1,
+    maxQuantity: 999,
+    increment: 1,
+    displayMode: "net",
+    taxRate: 20,
+    taxTreatmentKind: "standard",
+    priceAmount,
+    priceMaxAmount: null,
+    basePriceAmount: priceAmount,
+  };
+};
+
 const failing = async () => {
   throw new Error("network down");
 };
@@ -57,7 +82,7 @@ describe("a failed price read (CMS-2143)", () => {
   });
 });
 
-describe("a signed-in member's prices in draft mode", () => {
+describe("catalogue and product pricing", () => {
   const signedIn = (secret: string | undefined) => {
     vi.mocked(memberAccessToken).mockResolvedValue("member-token");
     vi.mocked(activeChannel).mockResolvedValue({
@@ -90,7 +115,6 @@ describe("a signed-in member's prices in draft mode", () => {
     let active = 0;
     let peak = 0;
     const total = 5001;
-    const priceAmount = { net: 90, tax: 18, gross: 108 };
     await read.withImplementation(
       async (_config, query) => {
         const offset = query.offset ?? 0;
@@ -98,27 +122,7 @@ describe("a signed-in member's prices in draft mode", () => {
         await Promise.resolve();
         active--;
         return {
-          items: [
-            {
-              recordId: String(offset),
-              currency: "EUR",
-              price: 90,
-              priceMax: null,
-              listed: true,
-              basePrice: 90,
-              source: "catalogue",
-              listSource: null,
-              minQuantity: 1,
-              maxQuantity: 999,
-              increment: 1,
-              displayMode: "net",
-              taxRate: 20,
-              taxTreatmentKind: "standard",
-              priceAmount,
-              priceMaxAmount: null,
-              basePriceAmount: priceAmount,
-            },
-          ],
+          items: [priceFor(String(offset))],
           total,
           hasMore: offset + 50 < total,
           currency: "EUR",
@@ -142,32 +146,57 @@ describe("a signed-in member's prices in draft mode", () => {
     );
   });
 
-  it("stops reading as soon as the public catalogue withholds prices", async () => {
-    vi.mocked(memberAccessToken).mockResolvedValue(undefined);
-    vi.mocked(activeChannel).mockResolvedValue({
-      channel: {
-        key: "workshop",
-        name: "Workshop",
-        priceAccess: "MEMBERS",
-        displayMode: "net",
-      },
-      gone: false,
-      probe: null,
-    });
-    const read = vi.mocked(getPublicCatalogPrices);
-    read.mockResolvedValueOnce({
-      items: [],
-      priceWithheld: "MEMBERS_ONLY",
-      nextChangeAt: null,
-      total: 5001,
-      hasMore: true,
-      currency: "EUR",
-      displayMode: "net",
-    });
-    const overlay = await loadCatalogOverlay({});
-    expect(overlay?.withheld).toBe("MEMBERS_ONLY");
-    expect(read).toHaveBeenCalledTimes(1);
-  });
+  it.each([0, 50])(
+    "discards all prices when access is withheld at offset %i",
+    async (withheldOffset) => {
+      vi.mocked(memberAccessToken).mockResolvedValue(undefined);
+      vi.mocked(activeChannel).mockResolvedValue({
+        channel: {
+          key: "workshop",
+          name: "Workshop",
+          priceAccess: "MEMBERS",
+          displayMode: "net",
+        },
+        gone: false,
+        probe: null,
+      });
+      const read = vi.mocked(getPublicCatalogPrices);
+      read.mockClear();
+      const timestamp = "2026-01-01T00:00:00Z";
+      const record = {
+        id: "p1",
+        modelId: "product",
+        data: {},
+        status: "published",
+        available: 1,
+        quantityIncrement: 1,
+        variantCount: 0,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      await read.withImplementation(
+        async (_config, query) => {
+          const withheld = query.offset === withheldOffset;
+          return {
+            items: withheld ? [] : [{ record, price: priceFor(record.id) }],
+            priceWithheld: withheld ? "MEMBERS_ONLY" : null,
+            nextChangeAt: withheld ? timestamp : null,
+            total: 5001,
+            hasMore: true,
+            currency: "EUR",
+            displayMode: "net",
+          };
+        },
+        async () => {
+          const overlay = await loadCatalogOverlay({});
+          expect(overlay?.withheld).toBe("MEMBERS_ONLY");
+          expect(overlay?.rows.size).toBe(0);
+          expect(overlay?.nextChangeAt).toBe(timestamp);
+          expect(read).toHaveBeenCalledTimes(withheldOffset === 0 ? 1 : 9);
+        },
+      );
+    },
+  );
 
   it("sends no secret outside draft mode", async () => {
     signedIn(undefined);

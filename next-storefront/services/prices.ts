@@ -261,15 +261,14 @@ export async function loadCatalogOverlay(
   };
 
   return settleOverlay(viewer, async () => {
+    const withheldOverlay = (page: CatalogPage): PriceOverlay => ({
+      rows: new Map(),
+      withheld: page.withheld,
+      nextChangeAt: page.nextChangeAt,
+      channelCurrency: viewer.channelCurrency,
+    });
     const first = await readPage(0);
-    if (first.withheld) {
-      return {
-        rows: new Map(),
-        withheld: first.withheld,
-        nextChangeAt: first.nextChangeAt,
-        channelCurrency: viewer.channelCurrency,
-      };
-    }
+    if (first.withheld) return withheldOverlay(first);
     const rows = [...first.rows];
     const pageCount = Math.ceil(first.total / CATALOG_PAGE_SIZE);
     for (let start = 1; start < pageCount; start += PRICE_PAGE_CONCURRENCY) {
@@ -277,7 +276,10 @@ export async function loadCatalogOverlay(
         { length: Math.min(pageCount - start, PRICE_PAGE_CONCURRENCY) },
         (_, index) => readPage((start + index) * CATALOG_PAGE_SIZE),
       );
-      for (const page of await Promise.all(batch)) rows.push(...page.rows);
+      for (const page of await Promise.all(batch)) {
+        if (page.withheld) return withheldOverlay(page);
+        rows.push(...page.rows);
+      }
     }
     return {
       rows: indexRows(rows),
