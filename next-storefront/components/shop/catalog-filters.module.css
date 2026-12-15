@@ -101,6 +101,10 @@
 .mobile {
   display: none;
 }
+.row > .stock {
+  flex-shrink: 1;
+  flex-wrap: wrap;
+}
 .row > .stock::before {
   content: "";
   width: 1px;
@@ -170,6 +174,7 @@
   font-size: 14px;
 }
 .sort {
+  flex: none;
   gap: 6px;
   position: relative;
   min-width: 0;
@@ -663,6 +668,15 @@ button.clear,
 .sheet .categories a {
   font-size: 14px;
 }
+@media (min-width: 1451px) {
+  .row:has(.stock > :nth-child(3)) {
+    gap: 12px;
+  }
+  .row:has(.stock > :nth-child(3)) .sort span,
+  .row:has(.stock > :nth-child(3)) .filters .pill > svg:first-child {
+    display: none;
+  }
+}
 @media (max-width: 1450px) {
   .row:has(.stock > :nth-child(3)) .filters,
   .row:has(.stock > :nth-child(3)) + .panel {
@@ -696,10 +710,6 @@ button.clear,
   }
   .row > .stock::before {
     margin-right: 6px;
-  }
-  .row > .stock:has(> :nth-child(3)) {
-    flex-shrink: 1;
-    flex-wrap: wrap;
   }
 }
 @media (max-width: 1210px) {

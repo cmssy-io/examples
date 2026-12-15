@@ -62,6 +62,13 @@ function PriceFilter({
   const format = (value: number | null) =>
     value === null ? "" : String(value / factor);
 
+  function commitPrice() {
+    setDraft(null);
+    if (min !== null && max !== null && min > max) {
+      updateListing({ min: format(max), max: format(min) }, true);
+    }
+  }
+
   return (
     <div className={styles.priceFilter}>
       <div className={styles.chart}>
@@ -131,14 +138,12 @@ function PriceFilter({
                 draft?.field === field ? draft.value : format(listing[field])
               }
               onKeyDown={(event) => {
-                if (event.key === "Enter") event.currentTarget.blur();
+                if (event.key !== "Enter") return;
+                if (event.currentTarget.closest("dialog"))
+                  event.currentTarget.blur();
+                else commitPrice();
               }}
-              onBlur={() => {
-                setDraft(null);
-                if (min !== null && max !== null && min > max) {
-                  updateListing({ min: format(max), max: format(min) }, true);
-                }
-              }}
+              onBlur={commitPrice}
               onChange={(event) => {
                 const next = priceInput(event.target.value);
                 if (!next) return;
@@ -272,7 +277,7 @@ export function CatalogFilters({
       })}
     </div>
   );
-  const groups = [
+  const allGroups = [
     {
       key: "category",
       name: copy.category,
@@ -372,9 +377,11 @@ export function CatalogFilters({
         />
       ),
     },
-  ].filter((group) => !group.hidden);
+  ];
+  const groups = allGroups.filter((group) => !group.hidden);
   const selected = groups.find((group) => group.key === open);
-  const active = groups.reduce(
+  // A brand from a saved URL can still filter results when the picker is hidden.
+  const active = allGroups.reduce(
     (sum, group) => sum + group.count,
     stocks.length,
   );
@@ -510,7 +517,6 @@ export function CatalogFilters({
           <button
             type="button"
             className={styles.clear}
-            aria-label={copy.clearAllFilters}
             disabled={!active && !listing.q}
             onClick={() => {
               if (categorySlug && categorySlug !== "all")

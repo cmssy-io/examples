@@ -260,12 +260,7 @@ export function Catalog({
                 <CloseIcon />
               </button>
             ))}
-            <button
-              type="button"
-              className={bar.clear}
-              onClick={reset}
-              aria-label={copy.clearAllFilters}
-            >
+            <button type="button" className={bar.clear} onClick={reset}>
               <span>{copy.clearAllFilters}</span>
               <span>{copy.reset}</span>
             </button>
