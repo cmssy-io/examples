@@ -104,3 +104,25 @@ it("shares one refresh for concurrent listings with a new brand", async () => {
     queryScoped.mock.calls.filter((call) => call[1].modelSlug === "brand"),
   ).toHaveLength(1);
 });
+
+it("remembers unpublished references across alternating product reads", async () => {
+  let scans = 0;
+  queryScoped
+    .mockReset()
+    .mockImplementation(async (_, { modelSlug, filter }) => {
+      if (modelSlug === "brand") {
+        scans++;
+        return page();
+      }
+      return page({
+        ...part,
+        data: { ...part.data, brand: filter.slug },
+        variantCount: 0,
+        variants: [],
+      });
+    });
+  for (const slug of ["x", "y", "x", "y"]) {
+    expect((await loadProductBySlug(slug, "es"))?.brand).toBeNull();
+  }
+  expect(scans).toBe(2);
+});

@@ -241,6 +241,8 @@ async function loadBrandIndex(
   if (!cached) return null;
   for (const id of ids) {
     if (!cached.index.has(id) && !cached.checked.has(id)) {
+      // Each refresh scans the entire model, including previous misses.
+      for (const known of cached.checked) ids.add(known);
       const refreshed = await brandCache(key, build, read).catch(() => null);
       return refreshed?.index ?? null;
     }
