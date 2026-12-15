@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { ProductNamesProvider } from "./product-names";
+
 const TOAST_MS = 5000;
 
 interface CartUi {
@@ -17,24 +19,48 @@ interface CartUi {
   toastName: string | null;
   openDrawer: () => void;
   closeDrawer: () => void;
-  announceAdded: (name: string) => void;
+  rememberName: (recordId: string, name: string) => void;
+  announceAdded: (recordId: string, name: string) => void;
   dismissToast: () => void;
 }
 
 const CartUiContext = createContext<CartUi | null>(null);
 
-export function CartUiProvider({ children }: { children: ReactNode }) {
+export function CartUiProvider({
+  children,
+  productNames,
+}: {
+  children: ReactNode;
+  productNames: Record<string, string>;
+}) {
+  const [addedNames, setAddedNames] = useState<Record<string, string>>({});
+  const names = useMemo(
+    () => ({ ...productNames, ...addedNames }),
+    [productNames, addedNames],
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [toastName, setToastName] = useState<string | null>(null);
 
-  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    setToastName(null);
+  }, []);
   const openDrawer = useCallback(() => setDrawerOpen(true), []);
   const dismissToast = useCallback(() => setToastName(null), []);
 
-  const announceAdded = useCallback((name: string) => {
-    setToastName(name);
-    setDrawerOpen(true);
+  const rememberName = useCallback((recordId: string, name: string) => {
+    // A cart created during this visit has no localized server snapshot yet.
+    if (name) setAddedNames((previous) => ({ ...previous, [recordId]: name }));
   }, []);
+
+  const announceAdded = useCallback(
+    (recordId: string, name: string) => {
+      rememberName(recordId, name);
+      setToastName(name);
+      setDrawerOpen(true);
+    },
+    [rememberName],
+  );
 
   useEffect(() => {
     if (!toastName) return;
@@ -42,21 +68,13 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [toastName]);
 
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDrawerOpen(false);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen]);
-
   const value = useMemo(
     () => ({
       drawerOpen,
       toastName,
       openDrawer,
       closeDrawer,
+      rememberName,
       announceAdded,
       dismissToast,
     }),
@@ -65,13 +83,16 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
       toastName,
       openDrawer,
       closeDrawer,
+      rememberName,
       announceAdded,
       dismissToast,
     ],
   );
 
   return (
-    <CartUiContext.Provider value={value}>{children}</CartUiContext.Provider>
+    <CartUiContext.Provider value={value}>
+      <ProductNamesProvider names={names}>{children}</ProductNamesProvider>
+    </CartUiContext.Provider>
   );
 }
 

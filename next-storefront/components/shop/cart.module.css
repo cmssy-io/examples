@@ -37,6 +37,8 @@
 
 .lineName {
   font-weight: 650;
+  font-size: 16px;
+  letter-spacing: -0.02em;
 }
 
 .lineSku {
@@ -100,12 +102,12 @@
 }
 
 .summary {
-  padding: 20px;
+  padding: 26px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   position: sticky;
-  top: 88px;
+  top: calc(var(--header-height) + 18px);
 }
 
 .row {
@@ -153,7 +155,8 @@
 }
 
 .shippingOptionActive {
-  border-color: var(--foreground);
+  border-color: var(--primary);
+  background: var(--accent);
 }
 
 .shippingEta {
@@ -177,16 +180,65 @@
   grid-column: 1 / -1;
 }
 
-.sectionTitle {
-  font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted-foreground);
-  margin: 20px 0 0;
+.line:has(.lineImage) {
+  grid-template-columns: 80px 1fr auto auto;
 }
-
+.lineImage {
+  display: block;
+  width: 80px;
+  height: 80px;
+  border-radius: var(--radius);
+}
+.shippingOption input {
+  accent-color: var(--primary);
+}
+.sectionTitle {
+  margin: 32px 0 16px;
+  font-size: 22px;
+  text-transform: none;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--foreground);
+}
 .empty {
-  padding: 56px 20px;
+  border: none;
+  box-shadow: none;
+  background: var(--muted);
+  padding: 12vh 20px;
   text-align: center;
+}
+.empty p {
+  font-size: 22px;
+  letter-spacing: -0.025em;
+  font-weight: 550;
+  margin: 0 0 20px;
+}
+@media (max-width: 650px) {
+  .line,
+  .line:has(.lineImage) {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+  }
+  .lineInfo {
+    grid-column: 1/-1;
+  }
+  .line:has(.lineImage) .lineInfo {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .lineImage {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary {
+    position: static;
+    padding: 18px;
+  }
 }

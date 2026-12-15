@@ -1,6 +1,4 @@
-/* The design's product-image placeholder (sf-imgph): a soft diagonal tile
-   with the product/category code set in mono. No real imagery in the catalog,
-   so this is the faithful stand-in used on cards, PDP, cart lines, megamenu. */
+/* Fallback for missing or unavailable product photos. */
 
 .ph {
   display: flex;

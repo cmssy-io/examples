@@ -93,14 +93,14 @@ export function BuyBox({
         quantity,
         variant ? { variantSelections: selectionsOf(variant) } : undefined,
       );
-      if (added) announceAdded(product.title);
+      if (added) announceAdded(product.id, product.title);
     } finally {
       setAdding(false);
     }
   }
 
   return (
-    <aside className={`shop-card ${styles.buyBox}`}>
+    <aside className={styles.buyBox}>
       {withheld ? (
         <Link href={localePath("/account")} className={styles.withheld}>
           {withheldLabel(withheld.reason, copy)}
@@ -279,14 +279,17 @@ export function BuyBox({
             value={quantity}
             onChange={(event) =>
               setQuantity(
-                Math.max(1, Math.floor(Number(event.target.value)) || 1),
+                Math.min(
+                  999,
+                  Math.max(1, Math.floor(Number(event.target.value)) || 1),
+                ),
               )
             }
           />
         </div>
         <Button
           size="lg"
-          style={{ flex: 1 }}
+          className={styles.buy}
           onClick={handleAdd}
           title={preview ? copy.previewReadOnly : undefined}
           disabled={preview || adding || blocked}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "./ui/icons";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/shop/cart-provider";
@@ -87,9 +88,7 @@ export function AccountPanel({ brandName }: { brandName: string }) {
     <div className={auth.auth}>
       <div className={auth.brandPane}>
         <div className={auth.brandRow}>
-          <span className={auth.brandMark} aria-hidden>
-            {brandName.charAt(0).toUpperCase()}
-          </span>
+          <BrandMark />
           <span className={auth.brandName}>{brandName}</span>
         </div>
         <div>

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { Product } from "@/lib/catalog";
+import type { ListingProduct } from "@/lib/listing";
+import { ArrowIcon } from "./ui/icons";
 import { savingsPercent, stockState } from "@/lib/money";
 import {
   badgeLabel,
@@ -13,7 +14,6 @@ import type { BadgeVariant } from "./ui/badge";
 import { Badge } from "./ui/badge";
 import { skuCode } from "./ui/image-placeholder";
 import { ProductImage } from "./ui/product-image";
-import { buttonClass } from "./ui/button";
 import { AddToCartButton } from "./add-to-cart-button";
 import { useLocalePath, useMoney, useShopCopy } from "./locale-ui";
 import { unitLabel } from "@/lib/shop-copy";
@@ -53,48 +53,66 @@ export function PriceBadge({
   return <Badge variant="info">{badgeLabel(pricing.badge, copy)}</Badge>;
 }
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  eager = false,
+}: {
+  product: ListingProduct;
+  eager?: boolean;
+}) {
   const localePath = useLocalePath();
   const copy = useShopCopy();
   const pricing = product.pricing;
   const money = useMoney(pricing?.kind === "priced" ? pricing.currency : null);
   const bestTier = product.tiers.at(-1);
+  const stock =
+    product.available === null
+      ? null
+      : stockState(product.available, product.lowStockThreshold);
   const href = localePath(product.path);
 
   return (
-    <article className={`sf-card ${styles.card}`}>
-      <Link
-        href={href}
-        prefetch={false}
-        className={styles.thumbLink}
-        tabIndex={-1}
-        aria-hidden
-      >
-        <ProductImage
-          src={product.image ?? product.gallery[0]}
-          code={skuCode(product.sku)}
-          alt={product.title}
-          className={styles.thumb}
-        />
-      </Link>
+    <article className={styles.card}>
+      <div className={styles.thumbLink}>
+        {stock && product.available !== null && (
+          <span className={styles.stock} data-stock={stock}>
+            {
+              { in: copy.inStock, low: copy.lowStock, out: copy.backorder }[
+                stock
+              ]
+            }
+            {product.available > 0 && ` (${product.available})`}
+          </span>
+        )}
+        <Link
+          href={href}
+          prefetch={false}
+          aria-hidden
+          tabIndex={-1}
+          aria-label={product.title}
+        >
+          <ProductImage
+            src={product.image ?? product.gallery[0]}
+            code={skuCode(product.sku)}
+            alt={product.title}
+            eager={eager}
+            className={styles.thumb}
+          />
+        </Link>
+      </div>
 
       <div className={styles.cardBody}>
-        {product.brand ? (
-          <span className={styles.cardBrand}>{product.brand.name}</span>
-        ) : null}
+        <div className={styles.meta}>
+          {product.brand ? (
+            <span className={styles.cardBrand}>{product.brand.name}</span>
+          ) : null}
+          <span className={styles.cardSku}>{product.sku}</span>
+        </div>
         <h3 className={styles.title}>
           <Link href={href} prefetch={false}>
             {product.title}
           </Link>
         </h3>
-        <span className={styles.cardSku}>{product.sku}</span>
-
-        {product.available === null ? null : (
-          <StockBadge
-            inventory={product.available}
-            threshold={product.lowStockThreshold}
-          />
-        )}
 
         <PriceBadge pricing={pricing} />
 
@@ -136,9 +154,11 @@ export function ProductCard({ product }: { product: Product }) {
             <Link
               href={href}
               prefetch={false}
-              className={buttonClass("outline", "sm")}
+              className={styles.options}
+              title={copy.chooseOptions}
+              aria-label={`${copy.chooseOptions} - ${product.title}`}
             >
-              {copy.chooseOptions}
+              <ArrowIcon />
             </Link>
           ) : (
             <AddToCartButton recordId={product.id} name={product.title} />

@@ -34,7 +34,8 @@ import { previewSecret } from "@/lib/cmssy/preview-secret";
 import { retryMode } from "@/lib/cmssy/retry-mode";
 import { readAllVariants, variantStates } from "@/lib/variants";
 export const PAGE_SIZE = 20;
-const API_PAGE_SIZE = 50;
+// Category scans and price overlays must cover the same range before filtering.
+export const CATALOG_PAGE_SIZE = 50;
 const SCAN_TTL_MS = 60_000;
 
 export type Category = {
@@ -194,7 +195,7 @@ async function fetchBrands(
       {
         modelSlug: BRAND_MODEL,
         locale: locale ?? null,
-        limit: API_PAGE_SIZE,
+        limit: CATALOG_PAGE_SIZE,
         offset: brands.length,
         sort: "name_asc",
         previewSecret: secret ?? null,
@@ -245,7 +246,7 @@ export async function loadCategories(locale?: string): Promise<Category[]> {
       {
         modelSlug: CATEGORY_MODEL,
         locale: locale ?? null,
-        limit: API_PAGE_SIZE,
+        limit: CATALOG_PAGE_SIZE,
         offset: categories.length,
         sort: "sortOrder_asc",
       },
@@ -343,7 +344,7 @@ export type ProductQuery = {
   search?: string;
   sort?: string;
   page?: number;
-  limit?: number;
+  limit?: number | "all";
   stockState?: StockState;
 
   locale?: string;
@@ -381,7 +382,7 @@ async function queryProducts(vars: {
       filter: vars.filter ?? {},
       stockState: vars.stockState ?? null,
       locale: vars.locale ?? null,
-      limit: vars.limit ?? API_PAGE_SIZE,
+      limit: vars.limit ?? CATALOG_PAGE_SIZE,
       offset: vars.offset ?? 0,
       previewSecret: vars.previewSecret ?? null,
     },
@@ -408,14 +409,16 @@ async function fetchAllProducts(
     brandRefs(locale, secret),
     loadCategories(locale),
   ]);
-  let offset = 0;
-  for (let guard = 0; guard < 100; guard += 1) {
+  // Bound the walk by the first response so a growing catalogue cannot
+  // extend it indefinitely, including when a filter only matches late rows.
+  let total: number | undefined;
+  while (total === undefined || items.length < total) {
     const result = await queryProducts({
       filter,
       stockState,
       locale,
-      limit: API_PAGE_SIZE,
-      offset,
+      limit: CATALOG_PAGE_SIZE,
+      offset: items.length,
       previewSecret: secret,
     });
     items.push(
@@ -424,7 +427,7 @@ async function fetchAllProducts(
       ),
     );
     if (!result.hasMore || result.items.length === 0) break;
-    offset += result.items.length;
+    total ??= result.total;
   }
   return items;
 }
@@ -502,7 +505,8 @@ export function pageProducts(
   query: Pick<ProductQuery, "page" | "limit" | "sort">,
 ): ProductPage {
   const page = Math.max(1, query.page ?? 1);
-  const limit = Math.max(1, query.limit ?? PAGE_SIZE);
+  const limit =
+    query.limit === "all" ? products.length : Math.max(1, query.limit ?? PAGE_SIZE);
   const offset = (page - 1) * limit;
   const sorted = sortProducts(products, query.sort);
   const items = sorted.slice(offset, offset + limit);

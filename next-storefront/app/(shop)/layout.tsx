@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Inter } from "next/font/google";
+import { Geist } from "next/font/google";
 import { draftMode } from "next/headers";
 
 import { CmssyLayoutSlot, isCmssyEditMode } from "@cmssy/next/server";
@@ -23,12 +23,11 @@ import { UserProvider } from "@/components/shop/user-provider";
 import { CurrencyProvider } from "@/components/shop/locale-ui";
 import { fetchShopSettings } from "@/services/site";
 import { loadAllProducts } from "@/lib/catalog";
-import { ProductNamesProvider } from "@/components/shop/product-names";
 import "@/styles/shop.css";
 
-const inter = Inter({
+const geist = Geist({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-inter",
+  variable: "--font-geist",
   display: "swap",
 });
 
@@ -89,28 +88,26 @@ export default async function ShopLayout({
     >
       <UserProvider initialUser={initialUser}>
         <CartProvider initialCart={initialCart} preview={draft.isEnabled}>
-          <ProductNamesProvider names={productNames}>
-            <CartUiProvider>
-              <div className={`shop-scope ${inter.variable}`}>
-                {draft.isEnabled && !editMode ? <DraftBanner /> : null}
-                <ChannelBanner
-                  channel={
-                    channel
-                      ? {
-                          name: channelName(channel, locale),
-                          priceAccess: channel.priceAccess,
-                        }
-                      : null
-                  }
-                  gone={gone}
-                />
-                {slot("header")}
-                <main className="shop-main">{children}</main>
-                {slot("footer")}
-                <CartDrawer />
-              </div>
-            </CartUiProvider>
-          </ProductNamesProvider>
+          <CartUiProvider key={locale} productNames={productNames}>
+            <div className={`shop-scope ${geist.variable}`}>
+              {draft.isEnabled && !editMode ? <DraftBanner /> : null}
+              <ChannelBanner
+                channel={
+                  channel
+                    ? {
+                        name: channelName(channel, locale),
+                        priceAccess: channel.priceAccess,
+                      }
+                    : null
+                }
+                gone={gone}
+              />
+              {slot("header")}
+              <main className="shop-main">{children}</main>
+              {slot("footer")}
+              <CartDrawer />
+            </div>
+          </CartUiProvider>
         </CartProvider>
       </UserProvider>
     </CurrencyProvider>

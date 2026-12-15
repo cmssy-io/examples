@@ -2,12 +2,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { Product } from "@/lib/catalog";
 import { CurrencyProvider, LocaleProvider } from "./locale-ui";
+import { Catalog } from "./catalog";
+import { listingProduct } from "@/lib/listing";
 import { ProductCard } from "./product-card";
 
 const pathname = vi.hoisted(() => ({ current: "/" }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname.current,
+  useRouter: () => ({ refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams("q=bolt&page=2"),
 }));
 vi.mock("./add-to-cart-button", () => ({ AddToCartButton: () => null }));
 
@@ -54,6 +58,51 @@ function render(locale: string, currency: string | null): string {
 }
 
 describe("ProductCard in a NOK workspace", () => {
+  it("filters before paging and keeps localized links for all three product targets", () => {
+    pathname.current = "/no/c/all";
+    const channel = {
+      kind: "priced",
+      badge: "channel",
+      currency: "NOK",
+      displayMode: "net",
+      taxTreatmentKind: "standard",
+    } as const;
+    const products = [
+      { ...PRODUCT, id: "nut", title: "Acorn nut", path: "/catalog/nut" },
+      {
+        ...PRODUCT,
+        id: "bolt",
+        title: "Allen bolt",
+        path: "/catalog/allen-bolt",
+        pricing: channel,
+      },
+      PRODUCT,
+    ];
+    const html = renderToStaticMarkup(
+      <LocaleProvider
+        value={{ locale: "no", defaultLocale: "en", locales: ["en", "no"] }}
+      >
+        <CurrencyProvider currency="NOK">
+          <Catalog
+            products={products.map(listingProduct)}
+            categories={[]}
+            categorySlug="all"
+            pageSize={1}
+            priceNotice="Channel price notice"
+            nextChangeAt="2026-01-01T00:00:00Z"
+            serverTime={Date.parse("2025-12-31T23:59:55Z")}
+          />
+        </CurrencyProvider>
+      </LocaleProvider>,
+    );
+    expect(
+      html.match(/href="\/no\/catalog\/fasteners\/anchor-bolt"/g),
+    ).toHaveLength(3);
+    expect(html).toContain('href="/no/c/all?q=bolt"');
+    expect(html).not.toContain('href="/no/catalog/allen-bolt"');
+    expect(html).not.toContain("Channel price notice");
+  });
+
   it("prices in kroner on the Norwegian shop", () => {
     const html = render("no", "NOK");
     expect(html).toContain("21,00 kr");

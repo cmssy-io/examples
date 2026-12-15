@@ -1,83 +1,75 @@
 .footer {
-  border-top: 1px solid var(--border);
-  background: var(--card);
-  margin-top: 0;
+  color: white;
+  background: #070f24;
 }
-
 .inner {
   max-width: var(--shop-max);
   margin: 0 auto;
-  padding: 48px var(--shop-gutter) 24px;
+  padding: clamp(44px, 5vw, 78px) var(--shop-gutter) 32px;
 }
-
 .columns {
   display: flex;
   flex-wrap: wrap;
-  gap: 40px;
+  gap: clamp(32px, 5vw, 86px);
 }
-
 .brand {
-  flex: 1 1 300px;
+  flex: 1 1 260px;
   max-width: 360px;
+}
+.brandName {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 24px;
+  font-weight: 820;
+  letter-spacing: -0.05em;
+}
+.brandName:hover {
+  text-decoration: none;
+}
+.brandText {
+  display: block;
+  margin-top: 16px;
+  color: #b6c0d3;
+  line-height: 1.65;
+}
+.col {
+  flex: 1 1 134px;
+}
+.columnTitle {
+  font-weight: 580;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  margin: 0 0 14px;
+}
+.links {
   display: flex;
+  align-items: start;
   flex-direction: column;
   gap: 10px;
 }
-
-.col {
-  flex: 1 1 150px;
-}
-
-.brandName {
-  font-size: var(--text-lg);
-  font-weight: var(--font-bold);
-  letter-spacing: var(--tracking-tight);
-}
-
-.brandText {
-  font-size: var(--text-sm);
-  color: var(--muted-foreground);
-  line-height: var(--leading-relaxed);
-}
-
-.columnTitle {
-  font-size: 11px;
-  font-weight: var(--font-semibold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-  margin-bottom: 12px;
-}
-
-.links {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: var(--text-sm);
-}
-
 .link {
-  color: var(--foreground);
+  color: #c3ccde;
 }
-
+.link:hover {
+  color: white;
+}
 .bottom {
-  margin-top: 40px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
+  margin-top: 48px;
+  padding-top: 22px;
+  border-top: 1px solid #ffffff29;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   justify-content: space-between;
-  font-size: var(--text-xs);
-  color: var(--muted-foreground);
+  font-size: 12px;
+  color: #a7b3c9;
 }
-
 @media (max-width: 720px) {
   .brand {
-    flex: 1 1 100%;
-    max-width: none;
+    flex-basis: 100%;
+    max-width: 100%;
   }
-
   .col {
     flex: 1 1 40%;
   }

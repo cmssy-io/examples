@@ -2,35 +2,34 @@
 
 import { useSearchParams } from "next/navigation";
 import { localePath } from "@/lib/locale-path";
-import { useShopLocale, useShopPathname } from "./locale-ui";
+import { useShopCopy, useShopLocale, useShopPathname } from "./locale-ui";
+import { ChevronIcon } from "./ui/icons";
 import styles from "./language-switcher.module.css";
-
-const LABELS: Record<string, string> = {
-  en: "EN",
-  no: "NO",
-  pl: "PL",
-};
 
 export function LanguageSwitcher() {
   const { locale, defaultLocale, locales } = useShopLocale();
   const pathname = useShopPathname();
   const query = useSearchParams().toString();
-  const search = query ? `?${query}` : "";
-
+  const copy = useShopCopy();
   if (locales.length < 2) return null;
 
   return (
-    <div className={styles.switcher}>
-      {locales.map((option) => (
-        <a
-          key={option}
-          href={`${localePath(pathname, option, defaultLocale)}${search}`}
-          aria-current={option === locale ? "true" : undefined}
-          className={option === locale ? styles.active : styles.option}
-        >
-          {LABELS[option] ?? option.toUpperCase()}
-        </a>
-      ))}
-    </div>
+    <label className={styles.switcher}>
+      {locale.toUpperCase()} <ChevronIcon />
+      <select
+        aria-label={copy.language}
+        value={locale}
+        onChange={(event) => {
+          const path = localePath(pathname, event.target.value, defaultLocale);
+          window.location.assign(query ? `${path}?${query}` : path);
+        }}
+      >
+        {locales.map((option) => (
+          <option value={option} key={option}>
+            {option.toUpperCase()}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

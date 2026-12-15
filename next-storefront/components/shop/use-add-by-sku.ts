@@ -1,5 +1,6 @@
 "use client";
 
+import { useCartUi } from "./cart-ui";
 import { useCart } from "@/components/shop/cart-provider";
 import type { ProductData } from "@/graphql/models";
 import { addItemAction, findBySkuAction } from "@/lib/actions/cart";
@@ -22,6 +23,7 @@ export function useAddBySku() {
   const copy = useShopCopy();
   const { locale, defaultLocale } = useShopLocale();
   const { refresh, preview } = useCart();
+  const { rememberName } = useCartUi();
 
   async function addLine(line: SkuLine): Promise<SkuLineResult> {
     if (preview) return { ...line, ok: false, reason: copy.previewReadOnly };
@@ -51,9 +53,10 @@ export function useAddBySku() {
       quantity: line.quantity,
       ...(variant ? { variantSelections: selectionsOf(variant) } : {}),
     });
-    return "error" in result
-      ? { ...line, ok: false, name, reason: result.error }
-      : { ...line, ok: true, name };
+    if ("error" in result)
+      return { ...line, ok: false, name, reason: result.error };
+    rememberName(product.id, name);
+    return { ...line, ok: true, name };
   }
 
   return async function addLines(

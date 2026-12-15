@@ -17,11 +17,12 @@ vi.mock("@/services/site", () => ({
   fetchProductRoles: async () => null,
 }));
 
+const { loadMegaMenu } = await import("../blocks/site-header/load-mega");
 const { loadProductBySlug, loadProducts } = await import("./catalog");
 
 type Vars = {
   modelSlug: string;
-  filter?: { slug?: string };
+  filter?: { slug?: string; category?: string };
   previewSecret?: string | null;
 };
 
@@ -71,7 +72,55 @@ beforeEach(() => {
   });
 });
 
+it("keeps scoped results available if the menu scan fails and retries on the next request", async () => {
+  const locale = "fr-CA";
+  let fail = true;
+  queryScoped.mockImplementation(async (_doc, vars: Vars) => {
+    if (vars.modelSlug === "category")
+      return page([{ id: "c1", data: { name: "Valves", slug: "valves" } }]);
+    if (vars.modelSlug !== "product") return page([]);
+    if (fail && !vars.filter?.category)
+      throw new Error("menu scan unavailable");
+    return page([
+      product({ ...PUBLISHED, data: { ...PUBLISHED.data, category: "c1" } }),
+    ]);
+  });
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await loadMegaMenu(locale)).toEqual([]);
+    const result = await loadProducts({ locale, categoryId: "c1" });
+    expect(result.items.map((item) => item.id)).toEqual(["p-live"]);
+    fail = false;
+    expect(await loadMegaMenu(locale)).toMatchObject([
+      { slug: "valves", count: 1 },
+    ]);
+  } finally {
+    log.mockRestore();
+  }
+});
+
 describe("a draft product in Next draft mode", () => {
+  it("keeps a category with only a draft product in preview and out of the public menu", async () => {
+    queryScoped.mockImplementation(async (_doc, vars: Vars) => {
+      if (vars.modelSlug === "category")
+        return page([{ id: "c1", data: { name: "Valves", slug: "valves" } }]);
+      if (vars.modelSlug === "product" && vars.previewSecret === SECRET) {
+        return page([
+          product({ ...DRAFT, data: { ...DRAFT.data, category: "c1" } }),
+        ]);
+      }
+      return page([]);
+    });
+    const locale = "no";
+    expect(await loadMegaMenu(locale)).toEqual([]);
+    draft.isEnabled = true;
+    expect(await loadMegaMenu(locale)).toMatchObject([
+      { slug: "valves", count: 1 },
+    ]);
+    draft.isEnabled = false;
+    expect(await loadMegaMenu(locale)).toEqual([]);
+  });
+
   it("reads the product and its brand with the draft secret", async () => {
     draft.isEnabled = true;
 

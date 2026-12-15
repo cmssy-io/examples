@@ -12,6 +12,7 @@ import {
 } from "@cmssy/core";
 import { cmssy } from "@/cmssy.config";
 import {
+  CATALOG_PAGE_SIZE,
   PRODUCT_MODEL,
   loadProducts,
   productFilter,
@@ -35,8 +36,7 @@ import { activeChannel } from "@/services/channel";
 
 const client = createCmssyClient(cmssy);
 
-const CATALOG_PAGE_SIZE = 50;
-const CATALOG_MAX_PAGES = 40;
+const PRICE_PAGE_CONCURRENCY = 8;
 
 export interface Viewer {
   workspaceId: string;
@@ -261,18 +261,37 @@ export async function loadCatalogOverlay(
   };
 
   return settleOverlay(viewer, async () => {
+    const withheldOverlay = (page: CatalogPage): PriceOverlay => ({
+      rows: new Map(),
+      withheld: page.withheld,
+      nextChangeAt: page.nextChangeAt,
+      channelCurrency: viewer.channelCurrency,
+    });
     const first = await readPage(0);
-    const pageCount = Math.min(
-      Math.ceil(first.total / CATALOG_PAGE_SIZE),
-      CATALOG_MAX_PAGES,
-    );
-    const rest = await Promise.all(
-      Array.from({ length: Math.max(pageCount - 1, 0) }, (_, index) =>
-        readPage((index + 1) * CATALOG_PAGE_SIZE),
-      ),
-    );
+    if (first.withheld) return withheldOverlay(first);
+    const rows = [...first.rows];
+    const pageCount = Math.ceil(first.total / CATALOG_PAGE_SIZE);
+    // A failed batch must not mask an access refusal on a later page.
+    let failure: PromiseRejectedResult | undefined;
+    for (let start = 1; start < pageCount; start += PRICE_PAGE_CONCURRENCY) {
+      const batch = Array.from(
+        { length: Math.min(pageCount - start, PRICE_PAGE_CONCURRENCY) },
+        (_, index) => readPage((start + index) * CATALOG_PAGE_SIZE),
+      );
+      for (const result of await Promise.allSettled(batch)) {
+        if (result.status === "rejected") {
+          if (withheldBy(result.reason)) throw result.reason;
+          failure ??= result;
+          continue;
+        }
+        const page = result.value;
+        if (page.withheld) return withheldOverlay(page);
+        rows.push(...page.rows);
+      }
+    }
+    if (failure) throw failure.reason;
     return {
-      rows: indexRows([first, ...rest].flatMap((page) => page.rows)),
+      rows: indexRows(rows),
       withheld: first.withheld,
       nextChangeAt: first.nextChangeAt,
       channelCurrency: viewer.channelCurrency,
@@ -282,7 +301,7 @@ export async function loadCatalogOverlay(
 
 export async function loadPricedProducts(
   query: ProductQuery,
-): Promise<ProductPage & { nextChangeAt: string | null }> {
+): Promise<ProductPage & { nextChangeAt: string | null; serverTime: number }> {
   let nextChangeAt: string | null = null;
   const page = await loadProducts(query, async (products) => {
     const overlay = await loadCatalogOverlay(query);
@@ -291,7 +310,7 @@ export async function loadPricedProducts(
       .filter((product) => soldOnChannel(product, overlay))
       .map((product) => repriceProduct(product, overlay));
   });
-  return { ...page, nextChangeAt };
+  return { ...page, nextChangeAt, serverTime: Date.now() };
 }
 
 // The cart prices its own lines; this only names whose list priced each one.

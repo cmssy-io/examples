@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { ProductImage } from "./ui/product-image";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/shop/cart-provider";
 import { useCmssyUser } from "@/components/shop/user-provider";
@@ -60,12 +61,12 @@ const REGION_REQUIRED = new Set(["US", "CA", "AU"]);
 function isComplete(address: ShippingAddressInput): boolean {
   return Boolean(
     address.name &&
-    address.line1 &&
-    address.postalCode &&
-    address.city &&
-    address.phone &&
-    /^[A-Z]{2}$/.test(address.country) &&
-    (address.region || !REGION_REQUIRED.has(address.country)),
+      address.line1 &&
+      address.postalCode &&
+      address.city &&
+      address.phone &&
+      /^[A-Z]{2}$/.test(address.country) &&
+      (address.region || !REGION_REQUIRED.has(address.country)),
   );
 }
 
@@ -174,7 +175,8 @@ export function CartView({
 
   function syncAddress(
     event:
-      React.FocusEvent<HTMLFormElement> | React.ChangeEvent<HTMLFormElement>,
+      | React.FocusEvent<HTMLFormElement>
+      | React.ChangeEvent<HTMLFormElement>,
   ) {
     if (preview) return;
     const field = event.target;
@@ -226,6 +228,14 @@ export function CartView({
                 key={item.id}
                 className={`${styles.line} ${flagged ? styles.lineFlagged : ""}`}
               >
+                {snapshot.imageUrl && (
+                  <ProductImage
+                    className={styles.lineImage}
+                    src={snapshot.imageUrl}
+                    code={snapshot.sku ?? ""}
+                    sizes="80px"
+                  />
+                )}
                 <div className={styles.lineInfo}>
                   <span className={styles.lineName}>
                     {productName(item.recordId, snapshot.name)}
@@ -269,6 +279,8 @@ export function CartView({
                   <span />
                 ) : (
                   <input
+                    key={item.quantity}
+                    required
                     className={`shop-input ${styles.qtyInput}`}
                     type="number"
                     min={1}
@@ -277,11 +289,18 @@ export function CartView({
                     aria-label={fill(copy.quantityFor, {
                       name: productName(item.recordId, snapshot.name),
                     })}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        event.currentTarget.blur();
+                      }
+                    }}
                     onBlur={(event) => {
-                      const quantity = Math.max(
-                        1,
-                        Number(event.target.value) || 1,
-                      );
+                      const field = event.currentTarget;
+                      if (!field.reportValidity()) return;
+                      const quantity = field.valueAsNumber;
+                      // The provider owns both optimistic counts and rollbacks.
+                      field.value = String(item.quantity);
                       if (quantity !== item.quantity) {
                         void updateItem(item.id, quantity);
                       }
@@ -595,9 +614,14 @@ export function CartView({
     </form>
   );
   return preview ? (
-    <fieldset disabled style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+    <fieldset
+      disabled
+      style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+    >
       <legend>{copy.previewReadOnly}</legend>
       {form}
     </fieldset>
-  ) : form;
+  ) : (
+    form
+  );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "@/components/shop/ui/icons";
 import { fields, type BlockProps } from "@cmssy/react";
 import { useLocalePath } from "@/components/shop/locale-ui";
 import styles from "./SiteFooter.module.css";
@@ -48,7 +49,10 @@ export default function SiteFooter({
         <div className={styles.columns}>
           <div className={styles.brand}>
             {content.brandName ? (
-              <span className={styles.brandName}>{content.brandName}</span>
+              <Link className={styles.brandName} href={localePath("/")}>
+                <BrandMark />
+                {content.brandName}
+              </Link>
             ) : null}
             {content.brandText ? (
               <span className={styles.brandText}>{content.brandText}</span>
@@ -67,7 +71,6 @@ export default function SiteFooter({
                     <Link
                       key={linkIndex}
                       href={
-
                         link.url.startsWith("/")
                           ? localePath(link.url)
                           : link.url

@@ -34,7 +34,9 @@ export interface ActiveChannel {
   probe: ChannelProbe | null;
 }
 
-const probeCache = ttlCache<ChannelProbe>(PROBE_TTL_MS);
+const probeCache = ttlCache<ChannelProbe>(PROBE_TTL_MS, (probe) =>
+  probe.known && probe.nextChangeAt ? Date.parse(probe.nextChangeAt) : null,
+);
 
 // The anonymous price read with no items: it validates the key and returns the
 // channel's anonymous access and dated-list deadline, the same for every

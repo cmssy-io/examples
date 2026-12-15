@@ -53,7 +53,7 @@ export function QuickOrder() {
   const added = results?.filter((line) => line.ok).length ?? 0;
 
   return (
-    <form onSubmit={handleSubmit} style={{ maxWidth: 640 }} data-quick-order>
+    <form onSubmit={handleSubmit} data-quick-order>
       <label className="shop-label" htmlFor="lines">
         {copy.quickOrderHint}
       </label>

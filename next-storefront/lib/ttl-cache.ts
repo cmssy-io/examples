@@ -1,14 +1,17 @@
 interface Entry<T> {
-  settledAt: number | null;
+  expiresAt: number | null;
   value: Promise<T>;
 }
 
 const MAX_ENTRIES = 200;
 
-export function ttlCache<T>(ttlMs: number) {
+export function ttlCache<T>(
+  ttlMs: number,
+  deadline?: (value: T) => number | null,
+) {
   const entries = new Map<string, Entry<T>>();
   const fresh = (entry: Entry<T>, now: number) =>
-    entry.settledAt === null || now - entry.settledAt < ttlMs;
+    entry.expiresAt === null || now < entry.expiresAt;
 
   function prune(now: number) {
     for (const [key, entry] of entries) {
@@ -25,18 +28,22 @@ export function ttlCache<T>(ttlMs: number) {
     const hit = entries.get(key);
     if (hit && fresh(hit, now)) return hit.value;
     prune(now);
-    const value: Promise<T> = build().then(
-      (result) => {
+    const value: Promise<T> = build()
+      .then((result) => {
         const current = entries.get(key);
-        if (current?.value === value) current.settledAt = Date.now();
+        if (current?.value === value) {
+          current.expiresAt = Math.min(
+            Date.now() + ttlMs,
+            deadline?.(result) ?? Infinity,
+          );
+        }
         return result;
-      },
-      (error: unknown) => {
+      })
+      .catch((error: unknown) => {
         if (entries.get(key)?.value === value) entries.delete(key);
         throw error;
-      },
-    );
-    entries.set(key, { settledAt: null, value });
+      });
+    entries.set(key, { expiresAt: null, value });
     return value;
   };
 }
