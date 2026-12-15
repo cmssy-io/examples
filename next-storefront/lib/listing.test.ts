@@ -83,6 +83,26 @@ describe("product listing", () => {
     }
   });
 
+  it("refreshes immediately after Back restores a snapshot past its price deadline", () => {
+    vi.useFakeTimers();
+    const refresh = vi.fn();
+    try {
+      const serverTime = Date.parse("2026-12-15T09:59:50Z");
+      const change = "2026-12-15T10:00:00Z";
+      vi.setSystemTime(serverTime - 30_000);
+      const leave = schedulePriceRefresh(change, serverTime, refresh);
+      vi.advanceTimersByTime(2000);
+      leave?.();
+      vi.advanceTimersByTime(13_000);
+      expect(refresh).not.toHaveBeenCalled();
+      schedulePriceRefresh(change, serverTime, refresh);
+      vi.advanceTimersByTime(0);
+      expect(refresh).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("handles long, cancelled and expired price schedules", () => {
     vi.useFakeTimers();
     const refresh = vi.fn();

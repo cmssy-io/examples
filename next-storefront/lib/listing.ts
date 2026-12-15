@@ -59,6 +59,10 @@ export function listingQuery(current: string, patch: Patch): string {
   return params.toString();
 }
 
+// Back/forward navigation can remount a cached server snapshot. Keep its
+// original local arrival time so remounting never restarts the price interval.
+const snapshotArrivals = new Map<number, number>();
+
 // Refresh the server data in place, independently of typing and filter changes.
 export function schedulePriceRefresh(
   nextChangeAt: string | null,
@@ -66,10 +70,16 @@ export function schedulePriceRefresh(
   refresh: () => void,
 ) {
   if (!nextChangeAt) return;
-  // Anchor the remaining interval to the server's clock, not the buyer's.
+  // Account for any difference between the shopper's clock and the server's.
   const remaining = Date.parse(nextChangeAt) - serverTime;
   if (!Number.isFinite(remaining)) return;
-  const deadline = Date.now() + remaining;
+  const arrival = snapshotArrivals.get(serverTime) ?? Date.now();
+  snapshotArrivals.set(serverTime, arrival);
+  if (snapshotArrivals.size > 100) {
+    const oldest = snapshotArrivals.keys().next().value;
+    if (oldest !== undefined) snapshotArrivals.delete(oldest);
+  }
+  const deadline = arrival + remaining;
   let timer: ReturnType<typeof setTimeout>;
   function schedule() {
     // Browsers cap a single timer at about 24.8 days.
