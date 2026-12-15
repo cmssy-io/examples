@@ -31,3 +31,12 @@ export function categoryWithDescendants(
   }
   return ids;
 }
+
+/** The editor can pin entire branches, in a specific order. */
+export function navigationCategories<
+  T extends Pick<Category, "id" | "parentId">,
+>(categories: readonly T[], ids: readonly string[]) {
+  if (!ids.length) return leafCategories(categories);
+  const byId = new Map(categories.map((item) => [item.id, item]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}

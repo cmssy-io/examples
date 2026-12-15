@@ -1,7 +1,6 @@
 import { useEffect } from "react";
-import { Catalog } from "../catalog";
 import { Icon, Mark } from "../icons";
-import { catalogLink } from "../lib/links";
+import { catalogLink, localizedPath } from "../lib/links";
 import { fields, type BlockProps } from "@cmssy/react";
 import type { Category } from "../services/catalog";
 import { CATEGORY_MODEL } from "../services/catalog-models";
@@ -59,7 +58,11 @@ export function SiteHeader({
         .filter((category): category is Category => Boolean(category))
     : all;
 
-  const locales = context?.locale ?? { current: "en", default: "en" };
+  const locales = context?.locale ?? {
+    current: "en",
+    default: "en",
+    enabled: ["en"],
+  };
   const pl = locales.current === "pl";
   useEffect(() => {
     document.documentElement.lang = locales.current;
@@ -70,63 +73,64 @@ export function SiteHeader({
       .filter(Boolean)
       .join(" | ");
   }, [locales.current, content.brandName]);
-  const otherPath = location.pathname.replace(/^\/pl(?=\/|$)/, "") || "/";
   return (
-    <>
-      <header>
-        <div className="mast wrap">
-          <a className="logo" href={pl ? "/pl" : "/"}>
-            <Mark />
-            {content.brandName}
-          </a>
-          <details
-            className="menu"
-            onKeyDown={(e) => {
-              if (e.key === "Escape") e.currentTarget.open = false;
-            }}
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget))
-                e.currentTarget.open = false;
-            }}
+    <header>
+      <div className="mast wrap">
+        <a className="logo" href={localizedPath("/", locales)}>
+          <Mark />
+          {content.brandName}
+        </a>
+        <details
+          className="menu"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") e.currentTarget.open = false;
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget))
+              e.currentTarget.open = false;
+          }}
+        >
+          <summary>
+            <Icon name="grid" />
+            {pl ? "Katalog" : "Catalog"}
+          </summary>
+          <nav
+            onClick={(e) =>
+              e.currentTarget.closest("details")?.removeAttribute("open")
+            }
           >
-            <summary>
-              <Icon name="grid" />
-              {pl ? "Katalog" : "Catalog"}
-            </summary>
-            <nav
-              onClick={(e) =>
-                e.currentTarget.closest("details")?.removeAttribute("open")
-              }
+            <a href="#catalog">{pl ? "Wszystkie części" : "All parts"}</a>
+            {categories.map((c) => (
+              <a key={c.id} href={catalogLink(c.slug)}>
+                {c.name}
+              </a>
+            ))}
+          </nav>
+        </details>
+        <a
+          className="search"
+          href="#catalog?search"
+          aria-label={content.searchPlaceholder || (pl ? "Szukaj" : "Search")}
+        >
+          <Icon name="search" />
+          <span>{content.searchPlaceholder}</span>
+        </a>
+        {content.dispatchNote && (
+          <span className="dispatch">{content.dispatchNote}</span>
+        )}
+        {locales.enabled
+          .filter((code) => code !== locales.current)
+          .map((code) => (
+            <a
+              key={code}
+              className="language"
+              href={localizedPath(location.pathname, locales, code)}
+              hrefLang={code}
             >
-              <a href="#catalog">{pl ? "Wszystkie części" : "All parts"}</a>
-              {categories.map((c) => (
-                <a key={c.id} href={catalogLink(c.slug)}>
-                  {c.name}
-                </a>
-              ))}
-            </nav>
-          </details>
-          <a
-            className="search"
-            href="#catalog?search"
-            aria-label={content.searchPlaceholder || (pl ? "Szukaj" : "Search")}
-          >
-            <Icon name="search" />
-            <span>{content.searchPlaceholder}</span>
-          </a>
-          {content.dispatchNote && (
-            <span className="dispatch">{content.dispatchNote}</span>
-          )}
-          <a
-            className="language"
-            href={pl ? otherPath : "/pl" + (otherPath === "/" ? "" : otherPath)}
-            hrefLang={pl ? "en" : "pl"}
-          >
-            {pl ? "EN" : "PL"}
-          </a>
-        </div>
-      </header>
-      <Catalog categories={all} locales={locales} />
-    </>
+              {code.toUpperCase()}
+            </a>
+          ))}
+      </div>
+    </header>
   );
 }

@@ -3,6 +3,7 @@ import {
   categoryPath,
   filterListing,
   listingQuery,
+  listingPage,
   priceInput,
   toggle,
   type ListingProduct,
@@ -39,13 +40,21 @@ const parts = [
 const query = (s: string) => filterListing(parts, new URLSearchParams(s), 100);
 
 describe("product listing", () => {
-  it("combines selections within and across groups before paging", () => {
+  it("combines selections within and across groups", () => {
     const data = query("brand=fag&brand=skf&stock=in&stock=low&sort=price");
     expect(data.matches.map((p) => p.id)).toEqual(["6205", "6204"]);
     expect(data.brands).toEqual(["fag", "skf"]);
     expect(data.stocks).toEqual(["in", "low"]);
   });
 
+  it("pages only matching items and clamps a stale page number", () => {
+    const data = query("brand=nsk");
+    const result = listingPage(data.matches, "2", 2);
+    expect(result).toEqual({ page: 1, pages: 1, pageItems: [parts[2]] });
+    expect(listingPage(query("").matches, "2", 2).pageItems).toEqual(
+      parts.slice(2),
+    );
+  });
   it("counts possible alternatives using the other active filters", () => {
     const data = query("brand=skf&stock=low&min=28");
     expect(data.matches).toHaveLength(0);

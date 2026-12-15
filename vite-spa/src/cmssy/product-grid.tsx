@@ -12,8 +12,8 @@ export const productGridProps = {
   }),
   sort: fields.select({
     label: "Sort",
-    options: ["title_asc", "price_asc", "price_desc"],
-    defaultValue: "title_asc",
+    options: ["title", "price", "-price"],
+    defaultValue: "title",
   }),
   limit: fields.number({ label: "Products shown", defaultValue: 8 }),
 };

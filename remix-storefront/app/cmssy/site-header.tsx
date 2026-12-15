@@ -1,3 +1,4 @@
+import { navigationCategories } from "../lib/category-tree";
 import { fields, type BlockProps } from "@cmssy/react";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
@@ -23,7 +24,7 @@ export const siteHeaderProps = {
     label: "Navigation categories",
     itemLabel: "Category",
     addButtonLabel: "Add category",
-    helperText: "Leave empty to show every category.",
+    helperText: "Leave empty to show categories without subcategories.",
     itemSchema: {
       category: fields.relation({
         label: "Category",
@@ -50,11 +51,7 @@ function selectCategories(
   const ids = selection
     .map((item) => item.category?.id)
     .filter((id): id is string => Boolean(id));
-  if (ids.length === 0) return all;
-  return ids.flatMap((id) => {
-    const category = all.find((candidate) => candidate.id === id);
-    return category ? [category] : [];
-  });
+  return navigationCategories(all, ids);
 }
 
 export function SiteHeader({

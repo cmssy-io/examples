@@ -1,3 +1,4 @@
+import { leafCategories } from "../lib/category-tree";
 import { defineBlock } from "@cmssy/react";
 import { BlogIndex, blogIndexProps } from "./blog-index";
 import { CategoryGrid, categoryGridProps } from "./category-grid";
@@ -88,13 +89,15 @@ export const categoryGridBlock = defineBlock({
     const { loadMegaMenu } = await import("./load-mega");
     const categories = await loadMegaMenu(context?.locale.current);
     return {
-      items: categories.map(({ id, name, slug, image, code }) => ({
-        id,
-        name,
-        slug,
-        image,
-        code,
-      })),
+      items: leafCategories(categories).map(
+        ({ id, name, slug, image, code }) => ({
+          id,
+          name,
+          slug,
+          image,
+          code,
+        }),
+      ),
     };
   },
 });

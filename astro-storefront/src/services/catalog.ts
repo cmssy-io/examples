@@ -1,3 +1,4 @@
+import { readRecordPages } from "../lib/record-pages";
 import { createCmssyClient, mediaAlt, mediaUrl, mediaUrls } from "@cmssy/core";
 import { cmssy } from "../cmssy.config";
 import {
@@ -152,20 +153,24 @@ function toCategory(row: RecordRow): Category {
   };
 }
 
+function modelRows(modelSlug: string, sort: string, locale?: string) {
+  return readRecordPages<RecordRow>(async (offset) => {
+    const data = await client.queryScoped(
+      PublicModelRecordsDocument,
+      {
+        modelSlug,
+        locale: locale ?? null,
+        limit: API_PAGE_SIZE,
+        offset,
+        sort,
+      },
+      { retry: retryMode() },
+    );
+    return data?.public?.model?.records;
+  });
+}
 export async function loadCategories(locale?: string): Promise<Category[]> {
-  const data = await client.queryScoped(
-    PublicModelRecordsDocument,
-    {
-      modelSlug: CATEGORY_MODEL,
-      locale: locale ?? null,
-      limit: API_PAGE_SIZE,
-      offset: 0,
-      sort: "sortOrder_asc",
-    },
-    { retry: retryMode() },
-  );
-
-  const items = data?.public?.model?.records?.items ?? [];
+  const items = await modelRows(CATEGORY_MODEL, "sortOrder_asc", locale);
   return items.map(toCategory).sort((a, b) => {
     const left = a.sortOrder ?? Number.MAX_SAFE_INTEGER;
     const right = b.sortOrder ?? Number.MAX_SAFE_INTEGER;
@@ -200,30 +205,13 @@ const brandCache = ttlCache<Map<string, Brand>>(SCAN_TTL_MS);
 function loadBrandIndex(locale?: string) {
   return brandCache(locale ?? "", async () => {
     const index = new Map<string, Brand>();
-    let offset = 0;
-    for (let guard = 0; guard < 100; guard++) {
-      const result = await client.queryScoped(
-        PublicModelRecordsDocument,
-        {
-          modelSlug: "brand",
-          locale: locale ?? null,
-          limit: API_PAGE_SIZE,
-          offset,
-          sort: "name_asc",
-        },
-        { retry: retryMode() },
-      );
-      const records = result?.public?.model?.records;
-      const rows = records?.items ?? [];
-      for (const { id, data } of rows) {
-        const { name, slug } = data as BrandData;
-        if (name?.trim() && slug?.trim()) index.set(id, { id, name, slug });
-      }
-      if (!records?.hasMore || !rows.length) break;
-      offset += rows.length;
+
+    for (const { id, data } of await modelRows("brand", "name_asc", locale)) {
+      const { name, slug } = data as BrandData;
+      if (name?.trim() && slug?.trim()) index.set(id, { id, name, slug });
     }
     return index;
-  });
+  }).catch(() => new Map<string, Brand>());
 }
 
 function toProduct(
@@ -293,8 +281,10 @@ export function sortProducts(
   sort: string | undefined,
 ): Product[] {
   const sorted = [...items];
-  if (sort === "price") sorted.sort((a, b) => a.fromPrice - b.fromPrice);
-  else if (sort === "-price") sorted.sort((a, b) => b.fromPrice - a.fromPrice);
+  if (sort === "price" || sort === "price_asc")
+    sorted.sort((a, b) => a.fromPrice - b.fromPrice);
+  else if (sort === "-price" || sort === "price_desc")
+    sorted.sort((a, b) => b.fromPrice - a.fromPrice);
   else sorted.sort((a, b) => a.title.localeCompare(b.title));
   return sorted;
 }
@@ -331,28 +321,16 @@ async function fetchAllProducts(
   stockState: StockState | undefined,
   locale: string | undefined,
 ): Promise<Product[]> {
-  const items: Product[] = [];
   const [shop, roles, brands] = await Promise.all([
     fetchShopSettings(),
     fetchProductRoles(PRODUCT_MODEL),
     loadBrandIndex(locale),
   ]);
-  let offset = 0;
-  for (let guard = 0; guard < 100; guard += 1) {
-    const result = await queryProducts({
-      filter,
-      stockState,
-      locale,
-      limit: API_PAGE_SIZE,
-      offset,
-    });
-    items.push(
-      ...result.items.map((item) => toProduct(item, shop, roles, brands)),
-    );
-    if (!result.hasMore || result.items.length === 0) break;
-    offset += result.items.length;
-  }
-  return items;
+
+  const items = await readRecordPages<ProductRecord>((offset) =>
+    queryProducts({ filter, stockState, locale, limit: API_PAGE_SIZE, offset }),
+  );
+  return items.map((item) => toProduct(item, shop, roles, brands));
 }
 
 const scanCache = ttlCache<Product[]>(SCAN_TTL_MS);

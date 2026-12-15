@@ -27,7 +27,7 @@ export function BlogIndex({
             <a
               href={link(
                 "/" + post.fullSlug.replace(/^\/+/, ""),
-                context?.locale.current === "pl",
+                context?.locale,
               )}
             >
               <strong>{post.title}</strong>

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useLocalePath, useShopCopy } from "../components/shop/locale-ui";
 import { fill } from "../lib/shop-copy";
 import type { MegaCategory } from "./load-mega";
@@ -16,6 +17,8 @@ export function MegaMenu({
 }) {
   const localePath = useLocalePath();
   const copy = useShopCopy();
+  const activeLink = useRef<HTMLAnchorElement>(null);
+  const panelLink = useRef<HTMLAnchorElement>(null);
   const active = categories[activeIndex] ?? categories[0];
   if (!active) return null;
 
@@ -26,6 +29,18 @@ export function MegaMenu({
           {categories.map((category, index) => (
             <a
               key={category.id}
+              ref={category === active ? activeLink : null}
+              aria-keyshortcuts="ArrowRight"
+              onKeyDown={(event) => {
+                if (
+                  event.key !== "ArrowRight" ||
+                  !panelLink.current?.getClientRects().length
+                )
+                  return;
+                event.preventDefault();
+                onActivate(index);
+                panelLink.current.focus();
+              }}
               href={localePath(`/c/${category.slug}`)}
               className={`${styles.railItem} ${
                 index === activeIndex ? styles.railItemActive : ""
@@ -45,11 +60,20 @@ export function MegaMenu({
           ))}
         </div>
 
-        <div className={styles.megaBody}>
+        <div
+          className={styles.megaBody}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              activeLink.current?.focus();
+            }
+          }}
+        >
           <div className={styles.megaHead}>
             <span className={styles.megaTitle}>{active.name}</span>
             <a
               href={localePath(`/c/${active.slug}`)}
+              ref={panelLink}
               className={styles.megaViewAll}
               onClick={onClose}
             >

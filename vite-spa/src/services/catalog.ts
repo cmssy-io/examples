@@ -1,3 +1,6 @@
+import { compareProducts } from "../lib/product-sort";
+import { readRecordPages } from "../lib/record-pages";
+import { ttlCache } from "../lib/ttl-cache";
 import { mediaUrl, type MediaLike } from "@cmssy/react";
 import { pickLocalized } from "../lib/localized";
 import { CATEGORY_MODEL, PRODUCT_MODEL } from "./catalog-models";
@@ -33,8 +36,7 @@ async function records(
   locales: Locales,
   extra: Record<string, unknown> = {},
 ): Promise<RecordRow[]> {
-  const items: RecordRow[] = [];
-  for (let page = 0; page < 100; page++) {
+  return readRecordPages<RecordRow>(async (offset) => {
     const data = await client.queryScoped<{
       public: {
         model: {
@@ -46,14 +48,10 @@ async function records(
       locale: locales.current,
       ...extra,
       limit: 50,
-      offset: items.length,
+      offset,
     });
-    const batch = data?.public?.model?.records;
-    if (!batch?.items.length) break;
-    items.push(...batch.items);
-    if (!batch.hasMore) break;
-  }
-  return items;
+    return data?.public?.model?.records;
+  });
 }
 
 export interface Locales {
@@ -69,7 +67,11 @@ function text(value: unknown, locales: Locales): string {
   return "";
 }
 
-export async function loadCategories(locales: Locales): Promise<Category[]> {
+const categoryCache = ttlCache<Category[]>(60000);
+export function loadCategories(locales: Locales): Promise<Category[]> {
+  return categoryCache(locales.current, () => fetchCategories(locales));
+}
+async function fetchCategories(locales: Locales): Promise<Category[]> {
   const items = await records(CATEGORY_MODEL, locales, {
     sort: "sortOrder_asc",
   });
@@ -94,20 +96,15 @@ export async function loadCategories(locales: Locales): Promise<Category[]> {
 
 // Titles are localized. The delivery API cannot sort those fields, so share
 // one scan of this demo catalog across the hero, product grid and search.
-const scans = new Map<string, Promise<Product[]>>();
+const scans = ttlCache<Product[]>(60000);
 function catalog(locales: Locales) {
-  const key = locales.current;
-  const cached = scans.get(key);
-  if (cached) return cached;
-  const request = fetchProducts(locales).finally(() => scans.delete(key));
-  scans.set(key, request);
-  return request;
+  return scans(locales.current, () => fetchProducts(locales));
 }
 
 async function fetchProducts(locales: Locales): Promise<Product[]> {
   const [items, rows] = await Promise.all([
     records(PRODUCT_MODEL, locales),
-    records("brand", locales, { sort: "name_asc" }),
+    records("brand", locales, { sort: "name_asc" }).catch(() => []),
   ]);
   const brands = new Map(
     rows.map(({ id, data }) => [id, text(data.name, locales)]),
@@ -135,13 +132,6 @@ export async function loadProducts(
   const items = all.filter(
     (p) => !options.categoryId || p.categoryId === options.categoryId,
   );
-  const collator = new Intl.Collator(locales.current, { numeric: true });
-  items.sort((a, b) => {
-    if (options.sort === "price_asc" || options.sort === "price_desc") {
-      const delta = (a.price ?? 0) - (b.price ?? 0);
-      if (delta) return options.sort === "price_asc" ? delta : -delta;
-    }
-    return collator.compare(a.title, b.title);
-  });
+  items.sort(compareProducts(locales.current, options.sort));
   return items.slice(0, options.limit ?? 8);
 }

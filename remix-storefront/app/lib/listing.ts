@@ -192,3 +192,17 @@ export function filterListing(
     prices,
   };
 }
+
+export function listingPage(
+  matches: ListingProduct[],
+  requested: string | null,
+  pageSize: number,
+) {
+  const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+  const page = Math.min(pages, Math.max(1, Math.trunc(Number(requested)) || 1));
+  return {
+    page,
+    pages,
+    pageItems: matches.slice((page - 1) * pageSize, page * pageSize),
+  };
+}

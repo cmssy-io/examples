@@ -34,7 +34,7 @@ const normalize = (text: string) =>
 
 function categoryTree(categories: Category[], slug: string) {
   const root = categories.find((c) => c.slug === slug);
-  if (!root) return null;
+  if (!root) return slug ? new Set<string>() : null;
   const ids = new Set([root.id]);
   for (const id of ids) {
     for (const category of categories)
@@ -44,17 +44,16 @@ function categoryTree(categories: Category[], slug: string) {
 }
 
 function CatalogPanel({
-  categories,
   locales,
   params,
   close,
 }: {
-  categories: Category[];
   locales: Locales;
   params: URLSearchParams;
   close: () => void;
 }) {
   const pl = locales.current === "pl";
+  const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems] = useState<Product[]>();
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState("");
@@ -77,11 +76,17 @@ function CatalogPanel({
   useEffect(() => {
     let active = true;
     import("./services/catalog")
-      .then(({ loadProducts }) =>
-        loadProducts({ current, default: fallback }, { limit: Infinity }),
-      )
-      .then((products) => {
-        if (active) setItems(products);
+
+      .then(async ({ loadCategories, loadProducts }) => {
+        const site = { current, default: fallback };
+        const [products, groups] = await Promise.all([
+          loadProducts(site, { limit: Infinity }),
+          loadCategories(site),
+        ]);
+        if (active) {
+          setCategories(groups);
+          setItems(products);
+        }
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -226,13 +231,7 @@ function CatalogPanel({
 }
 
 // Hash navigation leaves the current CMS route and editor query intact.
-export function Catalog({
-  categories,
-  locales,
-}: {
-  categories: Category[];
-  locales: Locales;
-}) {
+export function Catalog({ locales }: { locales: Locales }) {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const sync = () => setHash(location.hash);
@@ -250,7 +249,6 @@ export function Catalog({
   }
   return (
     <CatalogPanel
-      categories={categories}
       locales={locales}
       params={new URLSearchParams(hash.split("?")[1])}
       close={close}

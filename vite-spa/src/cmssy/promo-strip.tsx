@@ -11,11 +11,14 @@ export function PromoStrip({
   content,
   context,
 }: BlockProps<typeof promoStripProps>) {
-  const pl = context?.locale.current === "pl";
   return (
     <aside className="strip">
       <span>{content.text}</span>
-      <Action href={content.linkUrl} label={content.linkText} pl={pl} />
+      <Action
+        href={content.linkUrl}
+        label={content.linkText}
+        locale={context?.locale}
+      />
     </aside>
   );
 }

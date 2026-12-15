@@ -36,10 +36,17 @@ export const siteFooterProps = {
 };
 
 export function SiteFooter({ content }: BlockProps<typeof siteFooterProps>) {
-  const columns = (content.columns ?? []).filter(
-    (column) => column.links?.length,
-  );
-
+  const columns = (content.columns ?? [])
+    .map((column) => ({
+      ...column,
+      links: (column.links ?? []).filter(
+        (link) =>
+          link.label &&
+          link.url &&
+          !/^\/(account|quick-order)(?:[/?#]|$)/.test(link.url),
+      ),
+    }))
+    .filter((column) => column.links.length);
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
@@ -62,22 +69,11 @@ export function SiteFooter({ content }: BlockProps<typeof siteFooterProps>) {
                 <p className={styles.columnTitle}>{column.title}</p>
               ) : null}
               <div className={styles.links}>
-                {(column.links ?? [])
-                  .filter(
-                    (link) =>
-                      link.label &&
-                      link.url &&
-                      !/^\/(account|quick-order)(?:[/?#]|$)/.test(link.url),
-                  )
-                  .map((link, linkIndex) => (
-                    <Link
-                      key={linkIndex}
-                      href={link.url}
-                      className={styles.link}
-                    >
-                      {link.label}
-                    </Link>
-                  ))}
+                {column.links.map((link, linkIndex) => (
+                  <Link key={linkIndex} href={link.url} className={styles.link}>
+                    {link.label}
+                  </Link>
+                ))}
               </div>
             </div>
           ))}

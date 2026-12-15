@@ -30,7 +30,7 @@ export const shopHeroBlock = defineBlock({
     const { loadProducts } = await import("../services/catalog");
     const products = await loadProducts(context.locale, {
       limit: 8,
-      sort: "price_desc",
+      sort: "-price",
     });
     return { items: products.filter((item) => item.image) };
   },

@@ -172,6 +172,7 @@ const en = {
   backToCatalog: "Back to catalog",
   errorTitle: "Something went wrong",
   errorBody: "We couldn't load this page. Please try again in a moment.",
+  addFailed: "Could not confirm the addition. Check your cart.",
   tryAgain: "Try again",
 
   by: "by",
@@ -354,6 +355,7 @@ const no: ShopCopy = {
   backToCatalog: "Tilbake til katalogen",
   errorTitle: "Noe gikk galt",
   errorBody: "Vi kunne ikke laste denne siden. Prøv igjen om et øyeblikk.",
+  addFailed: "Kunne ikke bekrefte tillegget. Sjekk handlekurven.",
   tryAgain: "Prøv igjen",
 
   by: "fra",
@@ -527,6 +529,7 @@ const pl: ShopCopy = {
   backToCatalog: "Wróć do katalogu",
   errorTitle: "Coś poszło nie tak",
   errorBody: "Nie udało się wczytać tej strony. Spróbuj ponownie za chwilę.",
+  addFailed: "Nie udało się potwierdzić dodania. Sprawdź koszyk.",
   tryAgain: "Spróbuj ponownie",
   by: "od",
 };

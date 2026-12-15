@@ -14,7 +14,6 @@ export const heroProps = {
 };
 
 export function Hero({ content, context }: BlockProps<typeof heroProps>) {
-  const pl = context?.locale.current === "pl";
   const mediaSrc = mediaUrl(content.media);
 
   return (
@@ -28,12 +27,12 @@ export function Hero({ content, context }: BlockProps<typeof heroProps>) {
       <Action
         href={content.primaryButtonUrl}
         label={content.primaryButtonText}
-        pl={pl}
+        locale={context?.locale}
       />
       <Action
         href={content.secondaryButtonUrl}
         label={content.secondaryButtonText}
-        pl={pl}
+        locale={context?.locale}
       />
       {mediaSrc ? <img src={mediaSrc} alt="" /> : null}
     </section>

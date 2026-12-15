@@ -12,6 +12,7 @@ import {
   clearListingFilters,
   filterListing,
   listingQuery,
+  listingPage,
   toggle,
   type ListingProduct,
 } from "../../lib/listing";
@@ -50,12 +51,11 @@ export function Catalog({
   const listing = filterListing(products, params, factor);
   const { matches, q, brands, stocks, min, max, sort } = listing;
   const count = matches.length;
-  const pages = Math.max(1, Math.ceil(count / pageSize));
-  const page = Math.min(
-    pages,
-    Math.max(1, Math.trunc(Number(params.get("page"))) || 1),
+  const { page, pages, pageItems } = listingPage(
+    matches,
+    params.get("page"),
+    pageSize,
   );
-  const pageItems = matches.slice((page - 1) * pageSize, page * pageSize);
   const list = params.get("view") === "list";
   const stockNames = {
     in: copy.inStock,

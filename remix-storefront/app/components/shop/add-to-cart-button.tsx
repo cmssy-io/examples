@@ -15,25 +15,37 @@ export function AddToCartButton({
   const copy = useShopCopy();
   const { addToCart } = useCart();
   const { announceAdded } = useCartUi();
+  const [failed, setFailed] = useState(false);
   const [adding, setAdding] = useState(false);
 
   return (
-    <button
-      type="button"
-      className={styles.add}
-      title={copy.add}
-      aria-label={(adding ? copy.adding : copy.add) + " - " + name}
-      disabled={adding}
-      onClick={async () => {
-        setAdding(true);
-        try {
-          if (await addToCart(recordId, 1)) announceAdded(name);
-        } finally {
-          setAdding(false);
-        }
-      }}
-    >
-      {adding ? "…" : <PlusIcon />}
-    </button>
+    <>
+      <button
+        type="button"
+        className={styles.add}
+        title={copy.add}
+        aria-label={(adding ? copy.adding : copy.add) + " - " + name}
+        disabled={adding}
+        onClick={async () => {
+          setFailed(false);
+          setAdding(true);
+          try {
+            if (await addToCart(recordId, 1)) announceAdded(name);
+            else setFailed(true);
+          } catch {
+            setFailed(true);
+          } finally {
+            setAdding(false);
+          }
+        }}
+      >
+        {adding ? "…" : <PlusIcon />}
+      </button>
+      {failed && (
+        <span role="alert" className={styles.addError}>
+          {copy.addFailed}
+        </span>
+      )}
+    </>
   );
 }

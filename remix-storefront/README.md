@@ -55,8 +55,9 @@ so every read and write here is this app's own typed GraphQL:
 
 - **Typed queries** - `app/graphql/**/*.graphql` → `pnpm codegen` → `app/services/*.ts`.
   A field the API does not have is a build error, not a runtime `undefined`.
-- **Products** - `app/services/catalog.ts` reads the `product` and `category` models
-  (server-rendered, filtered by category, brand and stock state).
+- **Products** - `app/services/catalog.ts` resolves the product, category and brand models.
+  The server loads cards for the selected category and its descendants. The catalog
+  handles search, filters, sorting, pagination and quick add in the browser.
 - **Cart + checkout** - one resource route, `app/routes/api-cart.ts`, whose actions are
   told apart by `intent`; the browser calls it from `app/lib/actions/cart.ts`. Optimistic
   UI with `useOptimistic`; the cart is bound to an httpOnly cart cookie that

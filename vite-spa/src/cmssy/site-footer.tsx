@@ -34,8 +34,6 @@ export function SiteFooter({
   content,
   context,
 }: BlockProps<typeof siteFooterProps>) {
-  const pl = context?.locale.current === "pl";
-
   const columns = (content.columns ?? [])
     .map((column) => ({
       ...column,
@@ -60,7 +58,7 @@ export function SiteFooter({
             <ul>
               {column.links.map((link) => (
                 <li key={`${link.url}${link.label}`}>
-                  <a href={hrefFor(link.url, pl)}>{link.label}</a>
+                  <a href={hrefFor(link.url, context?.locale)}>{link.label}</a>
                 </li>
               ))}
             </ul>

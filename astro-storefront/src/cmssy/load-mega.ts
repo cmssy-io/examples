@@ -1,15 +1,15 @@
-import { leafCategories } from "../lib/category-tree";
+import { categoryWithDescendants } from "../lib/category-tree";
 import { ttlCache } from "../lib/ttl-cache";
 import {
   loadAllProducts,
   loadCategories,
   sortProducts,
-  type Product,
   type Brand,
 } from "../services/catalog";
 
 export interface MegaCategory {
   id: string;
+  parentId: string | null;
   name: string;
   slug: string;
   code: string;
@@ -30,16 +30,12 @@ async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
     loadAllProducts(locale),
   ]);
 
-  const byCategory = new Map<string, Product[]>();
-  for (const product of sortProducts(products, "title")) {
-    if (!product.categoryId) continue;
-    const list = byCategory.get(product.categoryId) ?? [];
-    list.push(product);
-    byCategory.set(product.categoryId, list);
-  }
-
-  return leafCategories(categories).map((category) => {
-    const all = byCategory.get(category.id) ?? [];
+  const sorted = sortProducts(products, "title");
+  return categories.map((category) => {
+    const ids = new Set(categoryWithDescendants(categories, category.id));
+    const all = sorted.filter(
+      (product) => product.categoryId && ids.has(product.categoryId),
+    );
     const items = all.slice(0, LINES_PER_CATEGORY);
 
     const brands: Brand[] = [];
@@ -54,6 +50,7 @@ async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
 
     return {
       id: category.id,
+      parentId: category.parentId,
       name: category.name,
       slug: category.slug,
       code: category.code ?? category.slug.slice(0, 3).toUpperCase(),

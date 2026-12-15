@@ -27,7 +27,6 @@ export function FeatureMedia({
   content,
   context,
 }: BlockProps<typeof featureMediaProps>) {
-  const pl = context?.locale.current === "pl";
   const bullets = content.bullets ?? [];
 
   const mediaSrc = mediaUrl(content.media);
@@ -44,7 +43,11 @@ export function FeatureMedia({
             ))}
           </ul>
         ) : null}
-        <Action href={content.buttonUrl} label={content.buttonText} pl={pl} />
+        <Action
+          href={content.buttonUrl}
+          label={content.buttonText}
+          locale={context?.locale}
+        />
       </div>
       {mediaSrc ? <img src={mediaSrc} alt="" /> : null}
     </section>

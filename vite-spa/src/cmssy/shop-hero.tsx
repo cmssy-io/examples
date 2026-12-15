@@ -45,13 +45,13 @@ export function ShopHero({
               <Action
                 href={content.primaryButtonUrl}
                 label={content.primaryButtonText}
-                pl={pl}
+                locale={context?.locale}
                 primary
               />
               <Action
                 href={content.secondaryButtonUrl}
                 label={content.secondaryButtonText}
-                pl={pl}
+                locale={context?.locale}
               />
             </div>
           </div>

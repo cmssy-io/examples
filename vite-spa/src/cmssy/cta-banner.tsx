@@ -28,12 +28,12 @@ export function CtaBanner({
       <Action
         href={content.primaryButtonUrl}
         label={content.primaryButtonText}
-        pl={pl}
+        locale={context?.locale}
       />
       <Action
         href={content.secondaryButtonUrl}
         label={content.secondaryButtonText}
-        pl={pl}
+        locale={context?.locale}
       />
     </section>
   );
