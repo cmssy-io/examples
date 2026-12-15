@@ -13,7 +13,6 @@ import {
 import { cmssy } from "@/cmssy.config";
 import {
   CATALOG_PAGE_SIZE,
-  CATALOG_MAX_PAGES,
   PRODUCT_MODEL,
   loadProducts,
   productFilter,
@@ -263,18 +262,22 @@ export async function loadCatalogOverlay(
 
   return settleOverlay(viewer, async () => {
     const first = await readPage(0);
-    const pageCount = Math.min(
-      Math.ceil(first.total / CATALOG_PAGE_SIZE),
-      CATALOG_MAX_PAGES,
-    );
-    const offsets = Array.from(
-      { length: Math.max(pageCount - 1, 0) },
-      (_, index) => (index + 1) * CATALOG_PAGE_SIZE,
-    );
+    if (first.withheld) {
+      return {
+        rows: new Map(),
+        withheld: first.withheld,
+        nextChangeAt: first.nextChangeAt,
+        channelCurrency: viewer.channelCurrency,
+      };
+    }
     const rows = [...first.rows];
-    for (const batch of chunks(offsets, PRICE_PAGE_CONCURRENCY)) {
-      const pages = await Promise.all(batch.map(readPage));
-      for (const page of pages) rows.push(...page.rows);
+    const pageCount = Math.ceil(first.total / CATALOG_PAGE_SIZE);
+    for (let start = 1; start < pageCount; start += PRICE_PAGE_CONCURRENCY) {
+      const batch = Array.from(
+        { length: Math.min(pageCount - start, PRICE_PAGE_CONCURRENCY) },
+        (_, index) => readPage((start + index) * CATALOG_PAGE_SIZE),
+      );
+      for (const page of await Promise.all(batch)) rows.push(...page.rows);
     }
     return {
       rows: indexRows(rows),

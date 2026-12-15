@@ -19,6 +19,7 @@ interface CartUi {
   toastName: string | null;
   openDrawer: () => void;
   closeDrawer: () => void;
+  rememberName: (recordId: string, name: string) => void;
   announceAdded: (recordId: string, name: string) => void;
   dismissToast: () => void;
 }
@@ -47,12 +48,19 @@ export function CartUiProvider({
   const openDrawer = useCallback(() => setDrawerOpen(true), []);
   const dismissToast = useCallback(() => setToastName(null), []);
 
-  const announceAdded = useCallback((recordId: string, name: string) => {
+  const rememberName = useCallback((recordId: string, name: string) => {
     // A cart created during this visit has no localized server snapshot yet.
-    setAddedNames((previous) => ({ ...previous, [recordId]: name }));
-    setToastName(name);
-    setDrawerOpen(true);
+    if (name) setAddedNames((previous) => ({ ...previous, [recordId]: name }));
   }, []);
+
+  const announceAdded = useCallback(
+    (recordId: string, name: string) => {
+      rememberName(recordId, name);
+      setToastName(name);
+      setDrawerOpen(true);
+    },
+    [rememberName],
+  );
 
   useEffect(() => {
     if (!toastName) return;
@@ -66,6 +74,7 @@ export function CartUiProvider({
       toastName,
       openDrawer,
       closeDrawer,
+      rememberName,
       announceAdded,
       dismissToast,
     }),
@@ -74,6 +83,7 @@ export function CartUiProvider({
       toastName,
       openDrawer,
       closeDrawer,
+      rememberName,
       announceAdded,
       dismissToast,
     ],

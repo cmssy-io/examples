@@ -1,11 +1,5 @@
 import { cache } from "react";
-import {
-  CATALOG_PAGE_SIZE,
-  CATALOG_MAX_PAGES,
-  loadProducts,
-  type BrandRef,
-  type Product,
-} from "@/lib/catalog";
+import { loadProducts, type BrandRef, type Product } from "@/lib/catalog";
 import { loadCategories } from "@/lib/catalog-cached";
 import { leafCategories } from "@/lib/category-tree";
 import { previewSecret } from "@/lib/cmssy/preview-secret";
@@ -30,7 +24,7 @@ const cachedMenu = ttlCache<MegaCategory[]>(60_000);
 async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
   const [categories, products] = await Promise.all([
     loadCategories(locale),
-    loadProducts({ locale, limit: CATALOG_PAGE_SIZE * CATALOG_MAX_PAGES }),
+    loadProducts({ locale, limit: "all" }),
   ]);
 
   const byCategory = new Map<string, Product[]>();

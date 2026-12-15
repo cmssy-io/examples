@@ -280,6 +280,7 @@ export function CartView({
                 ) : (
                   <input
                     key={item.quantity}
+                    required
                     className={`shop-input ${styles.qtyInput}`}
                     type="number"
                     min={1}
@@ -296,15 +297,10 @@ export function CartView({
                     }}
                     onBlur={(event) => {
                       const field = event.currentTarget;
+                      if (!field.reportValidity()) return;
                       const quantity = field.valueAsNumber;
                       // The provider owns both optimistic counts and rollbacks.
                       field.value = String(item.quantity);
-                      if (
-                        !Number.isInteger(quantity) ||
-                        quantity < 1 ||
-                        quantity > 999
-                      )
-                        return;
                       if (quantity !== item.quantity) {
                         void updateItem(item.id, quantity);
                       }

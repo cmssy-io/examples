@@ -17,8 +17,9 @@ vi.mock("@/services/site", () => ({
   fetchProductRoles: async () => null,
 }));
 
-const { loadBrandFacets, loadProducts, productFilter } =
-  await import("./catalog");
+const { loadBrandFacets, loadProducts, productFilter } = await import(
+  "./catalog"
+);
 
 const BRANDS = [
   { id: "b-skf", data: { name: "SKF", slug: "skf" } },
@@ -81,6 +82,35 @@ describe("brand as a related record", () => {
       { brand: { id: "b-festo", name: "Festo", slug: "festo" }, count: 1 },
       { brand: { id: "b-skf", name: "SKF", slug: "skf" }, count: 2 },
     ]);
+  });
+
+  it("includes a brand first seen after row 5000", async () => {
+    queryScoped.mockImplementation(
+      async (_doc, { modelSlug, offset, limit }) => {
+        if (modelSlug === "brand") return page(BRANDS);
+        if (modelSlug !== "product") return page([]);
+        const total = 5001;
+        const items = Array.from(
+          { length: Math.min(limit, total - offset) },
+          (_, i) => ({
+            ...PRODUCTS[offset + i === 5000 ? 2 : 0],
+            id: String(offset + i),
+          }),
+        );
+        return {
+          public: {
+            model: {
+              records: { items, total, hasMore: offset + items.length < total },
+            },
+          },
+        };
+      },
+    );
+    const result = await loadProducts({ locale: "no", limit: "all" });
+    expect(result.items).toHaveLength(5001);
+    expect(result.items.find((item) => item.brand?.slug === "festo")?.id).toBe(
+      "5000",
+    );
   });
 
   it("finds a product by its brand's name in a search", async () => {

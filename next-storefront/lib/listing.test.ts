@@ -4,6 +4,7 @@ import {
   filterListing,
   listingProduct,
   listingQuery,
+  priceInput,
   toggle,
   type ListingProduct,
 } from "./listing";
@@ -89,7 +90,15 @@ describe("product listing", () => {
   });
 
   it("retains a zero after the decimal separator", () => {
-    expect(query("min=1.05&max=12,01")).toMatchObject({ min: 105, max: 1201 });
+    let draft = "";
+    let url = "page=2";
+    for (const key of "1.05") {
+      const next = priceInput(draft + key)!;
+      draft = next.value;
+      url = listingQuery(url, { min: next.normalized });
+    }
+    expect(url).toBe("min=1.05");
+    expect(query(url + "&max=12,01")).toMatchObject({ min: 105, max: 1201 });
   });
 
   it("keeps withheld prices out of the index and price controls", () => {

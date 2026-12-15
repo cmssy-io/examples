@@ -57,7 +57,7 @@ export function CartDrawer() {
           </button>
         </div>
 
-        {error && !toastName && (
+        {error && (
           <div className={`shop-error ${styles.notice}`} role="alert">
             {error}
             {signInRequired && (

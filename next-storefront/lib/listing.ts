@@ -85,6 +85,16 @@ const normalize = (value: string) =>
     .replace(/ł/g, "l")
     .replace(/[-_/\s]+/g, " ");
 
+// Preserve intermediate text ("1.", "1.0") while keeping the URL numeric.
+export function priceInput(value: string) {
+  if (!/^\d*([.,]\d*)?$/.test(value)) return null;
+  const normalized = value
+    .replace(",", ".")
+    .replace(/^\./, "0.")
+    .replace(/\.$/, "");
+  return { value, normalized };
+}
+
 function amount(value: string | null, factor: number) {
   if (!value || !/^\d+([.,]\d+)?$/.test(value)) return null;
   const minor = Math.round(Number(value.replace(",", ".")) * factor);

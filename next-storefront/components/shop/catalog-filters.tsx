@@ -7,6 +7,7 @@ import type { StockState } from "@/lib/catalog";
 import { stockState } from "@/lib/money";
 import {
   type filterListing,
+  priceInput,
   stockStates,
   toggle,
   updateListing,
@@ -120,14 +121,10 @@ function PriceFilter({
                 }
               }}
               onChange={(event) => {
-                const value = event.target.value;
-                if (!/^\d*([.,]\d*)?$/.test(value)) return;
-                setDraft({ field, value });
-                const normalized = value
-                  .replace(",", ".")
-                  .replace(/^\./, "0.")
-                  .replace(/\.$/, "");
-                updateListing({ [field]: normalized }, true);
+                const next = priceInput(event.target.value);
+                if (!next) return;
+                setDraft({ field, value: next.value });
+                updateListing({ [field]: next.normalized }, true);
               }}
             />
             {currency}
@@ -182,9 +179,11 @@ export function CatalogFilters({
       name.toLowerCase().includes(brandTerm.trim().toLowerCase()),
     )
     .sort((a, b) => a[1].localeCompare(b[1], locale));
-  const ceiling =
-    Math.ceil(Math.max(1, ...products.map((p) => p.fromPrice)) / factor) *
-    factor;
+  const highestPrice = products.reduce(
+    (highest, product) => Math.max(highest, product.fromPrice),
+    1,
+  );
+  const ceiling = Math.ceil(highestPrice / factor) * factor;
 
   useEffect(() => {
     if (!open) return;
@@ -199,11 +198,12 @@ export function CatalogFilters({
         setOpen(null);
       }
     }
-    document.addEventListener("pointerdown", closeOutside);
+    // Let a price field commit its bounds on blur before unmounting it.
+    document.addEventListener("click", closeOutside);
     document.addEventListener("focusin", closeOutside);
     document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("click", closeOutside);
       document.removeEventListener("focusin", closeOutside);
       document.removeEventListener("keydown", onKey);
     };
