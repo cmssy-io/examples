@@ -58,6 +58,7 @@ export function Catalog({
   const brandWarning = !brandsAvailable && (
     <div role="alert">
       <p>{copy.brandUnavailable}</p>
+      {q && !brands.length && <p>{copy.searchWithoutBrands}</p>}
       <button
         className="shop-btn"
         type="button"
@@ -65,7 +66,7 @@ export function Catalog({
       >
         {copy.retryBrands}
       </button>
-      {brands.length > 0 && (
+      {brands.length > 0 ? (
         <button
           className="shop-btn"
           type="button"
@@ -73,10 +74,18 @@ export function Catalog({
         >
           {copy.reset} - {copy.brand}
         </button>
-      )}
+      ) : q && !matches.length ? (
+        <button
+          className="shop-btn"
+          type="button"
+          onClick={() => updateListing({ q: "" })}
+        >
+          {copy.clearSearch}
+        </button>
+      ) : null}
     </div>
   );
-  if (!brandsAvailable && brands.length)
+  if (!brandsAvailable && (brands.length || (q && !matches.length)))
     return (
       <>
         <h1>{heading}</h1>

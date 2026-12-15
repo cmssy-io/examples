@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { link, localizedPath, supported } from "../src/lib/links.ts";
 import { compareProducts } from "../src/lib/product-sort.ts";
+import { searchCatalog } from "../src/lib/catalog-search.ts";
 import { readRecordPages } from "../src/lib/record-pages.ts";
 
 const site = { current: "en", default: "pl", enabled: ["pl", "en"] };
@@ -66,4 +67,71 @@ test("a CMS link seeds the catalog search with a decoded SKU", () => {
     link("/en/c/bearings/?q=SKF%206205#grid", site),
     "#catalog?category=bearings&q=SKF+6205",
   );
+});
+
+test("checks IDs when a deletion and insertion keep the same total", async () => {
+  const before = Array.from({ length: 52 }, (_, i) => ({ id: String(i + 1) }));
+  const after = [...before.slice(1), { id: "53" }];
+  let rows = before;
+  const result = await readRecordPages(async (offset) => {
+    const items = rows.slice(offset, offset + 50);
+    rows = after;
+    return {
+      items,
+      total: rows.length,
+      hasMore: offset + items.length < rows.length,
+    };
+  });
+  assert.deepEqual(result, after);
+});
+
+test("rejects repeated changes instead of caching an inconsistent catalog", async () => {
+  let pass = 0;
+  const scan = readRecordPages(async (offset) => {
+    if (!offset) pass++;
+    return {
+      items: [{ id: offset ? "tail" : String(pass) }],
+      hasMore: !offset,
+      total: 2,
+    };
+  });
+  await assert.rejects(scan, /Missing or repeated catalog page/);
+  assert.equal(pass, 3);
+});
+
+test("does not re-read a single page", async () => {
+  let calls = 0;
+  await readRecordPages(async () => {
+    calls++;
+    return { items: [{ id: "only" }], hasMore: false, total: 1 };
+  });
+  assert.equal(calls, 1);
+});
+
+test("brand downtime distinguishes incomplete search from true empty results", () => {
+  const part = {
+    title: "Łożysko",
+    sku: "BRG-6205",
+    brand: null,
+    categoryId: "parts",
+  };
+  const ids = new Set(["parts"]);
+  assert.deepEqual(searchCatalog([part], ids, "SKF", false), {
+    matches: [],
+    partial: true,
+  });
+  assert.deepEqual(searchCatalog([part], ids, "6205", false), {
+    matches: [part],
+    partial: true,
+  });
+  assert.equal(searchCatalog([part], ids, "", false).partial, false);
+  assert.deepEqual(searchCatalog([part], ids, "SKF", true), {
+    matches: [],
+    partial: false,
+  });
+  const recovered = { ...part, brand: "SKF" };
+  assert.deepEqual(searchCatalog([recovered], ids, "lozysko skf", true), {
+    matches: [recovered],
+    partial: false,
+  });
 });

@@ -99,20 +99,25 @@ async function fetchCategories(locales: Locales): Promise<Category[]> {
 }
 
 // Titles are localized. The delivery API cannot sort those fields, so share
-// one scan of this demo catalog across the hero, product grid and search.
+// cached rows across the hero, product grid and search.
 const productRows = ttlCache<RecordRow[]>(60000);
 const brandRows = ttlCache<RecordRow[]>(60000);
-async function catalog(locales: Locales): Promise<Product[]> {
+type CatalogOptions = { categoryId?: string; sort?: string; limit?: number };
+
+export async function loadCatalog(
+  locales: Locales,
+  options: CatalogOptions = {},
+) {
   const [items, rows] = await Promise.all([
     productRows(locales.current, () => records(PRODUCT_MODEL, locales)),
     brandRows(locales.current, () =>
       records("brand", locales, { sort: "name_asc" }),
-    ).catch(() => []),
+    ).catch(() => null),
   ]);
   const brands = new Map(
-    rows.map(({ id, data }) => [id, text(data.name, locales)]),
+    rows?.map(({ id, data }) => [id, text(data.name, locales)]),
   );
-  return items.map((item) => ({
+  const products: Product[] = items.map((item) => ({
     id: item.id,
     title: text(item.data.title, locales),
     slug: String(item.data.slug || item.id),
@@ -125,16 +130,23 @@ async function catalog(locales: Locales): Promise<Product[]> {
       .trim(),
     categoryId: item.data.category ? String(item.data.category) : null,
   }));
+  const filtered = products.filter(
+    (p) => !options.categoryId || p.categoryId === options.categoryId,
+  );
+  filtered.sort(compareProducts(locales.current, options.sort));
+  return {
+    items: filtered.slice(0, options.limit),
+    brandsAvailable: rows !== null,
+  };
 }
 
 export async function loadProducts(
   locales: Locales,
-  options: { categoryId?: string; sort?: string; limit?: number } = {},
+  options: CatalogOptions = {},
 ): Promise<Product[]> {
-  const all = await catalog(locales);
-  const items = all.filter(
-    (p) => !options.categoryId || p.categoryId === options.categoryId,
-  );
-  items.sort(compareProducts(locales.current, options.sort));
-  return items.slice(0, options.limit ?? 8);
+  const { items } = await loadCatalog(locales, {
+    ...options,
+    limit: options.limit ?? 8,
+  });
+  return items;
 }

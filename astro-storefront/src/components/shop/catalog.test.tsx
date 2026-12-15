@@ -9,7 +9,7 @@ vi.mock("./product-card", () => ({
     <h3>{product.title}</h3>
   ),
 }));
-function renderCatalog(brandsAvailable: boolean) {
+function renderCatalog(brandsAvailable: boolean, search = "?brand=skf") {
   const grid = (
     <Catalog
       brandsAvailable={brandsAvailable}
@@ -45,7 +45,7 @@ function renderCatalog(brandsAvailable: boolean) {
         defaultLocale: "en",
         locales: ["en"],
         pathname: "/c/all",
-        search: "?brand=skf",
+        search,
         currency: "PLN",
       }}
     >
@@ -62,4 +62,27 @@ it("offers recovery instead of an empty result when the brand index fails", () =
   const recovered = renderCatalog(true);
   expect(recovered).toContain("Test bearing");
   expect(recovered).not.toContain(copy.brandUnavailable);
+});
+
+it("keeps a brand-only search recoverable after clearing the brand filter", () => {
+  const copy = copyFor("en");
+  for (const search of ["?q=SKF&brand=skf", "?q=SKF"]) {
+    const failed = renderCatalog(false, search);
+    expect(failed).toContain(copy.brandUnavailable);
+    expect(failed).toContain(copy.retryBrands);
+    expect(failed).not.toContain(copy.noProductsFound);
+    expect(failed).not.toContain("0 products");
+    expect(renderCatalog(true, search)).toContain("Test bearing");
+  }
+  expect(renderCatalog(false, "?q=SKF")).toContain(copy.clearSearch);
+  expect(renderCatalog(false, "")).toContain("Test bearing");
+});
+it("still shows SKU matches during an outage and real empty results after recovery", () => {
+  const partial = renderCatalog(false, "?q=BRG");
+  expect(partial).toContain(copyFor("en").brandUnavailable);
+  expect(partial).toContain(copyFor("en").searchWithoutBrands);
+  expect(partial).toContain("Test bearing");
+  expect(renderCatalog(true, "?q=missing")).toContain(
+    copyFor("en").noProductsFound,
+  );
 });

@@ -299,7 +299,7 @@ async function queryProducts(vars: {
   locale?: string;
   limit?: number;
   offset?: number;
-}): Promise<{ items: ProductRecord[]; total: number; hasMore: boolean }> {
+}) {
   const data = await client.queryScoped(
     PublicModelProductsDocument,
     {
@@ -312,12 +312,7 @@ async function queryProducts(vars: {
     },
     { retry: retryMode() },
   );
-  const records = data?.public?.model?.records;
-  return {
-    items: records?.items ?? [],
-    total: records?.total ?? 0,
-    hasMore: records?.hasMore ?? false,
-  };
+  return data?.public?.model?.records;
 }
 
 // Cache model rows separately. A temporary brand failure must not poison

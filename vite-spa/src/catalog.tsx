@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
+import { searchCatalog } from "./lib/catalog-search";
+import { catalogNavigation } from "./lib/catalog-navigation";
 import { catalogLink } from "./lib/links";
 import type { Category, Locales, Product } from "./services/catalog";
 
@@ -7,13 +9,19 @@ export function ProductTile({
   item,
   category,
   query,
+  onNavigate,
 }: {
   item: Product;
   category?: string;
   query?: string;
+  onNavigate?: () => void;
 }) {
   return (
-    <a className="tile" href={catalogLink(category, item.slug, query)}>
+    <a
+      className="tile"
+      href={catalogLink(category, item.slug, query)}
+      onClick={onNavigate}
+    >
       <div className="photo">
         {item.image && <img loading="lazy" src={item.image} alt="" />}
       </div>
@@ -25,14 +33,6 @@ export function ProductTile({
     </a>
   );
 }
-
-const normalize = (text: string) =>
-  text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/ł/g, "l")
-    .replace(/[-_\s/]+/g, " ");
 
 function categoryTree(categories: Category[], slug: string) {
   const root = categories.find((c) => c.slug === slug);
@@ -48,17 +48,20 @@ function categoryTree(categories: Category[], slug: string) {
 function CatalogPanel({
   locales,
   params,
-  replaceHash,
-  close,
+  navigation,
 }: {
   locales: Locales;
   params: URLSearchParams;
-  replaceHash: (hash: string) => void;
-  close: () => void;
+  navigation: ReturnType<typeof catalogNavigation>;
 }) {
+  const { close } = navigation;
   const pl = locales.current === "pl";
   const [categories, setCategories] = useState<Category[]>([]);
-  const [items, setItems] = useState<Product[]>();
+  const [catalog, setCatalog] = useState<{
+    items: Product[];
+    brandsAvailable: boolean;
+  }>();
+  const items = catalog?.items;
   const [failed, setFailed] = useState(false);
   const search = params.get("q") ?? "";
   const focusSearch = params.has("search");
@@ -81,16 +84,15 @@ function CatalogPanel({
   useEffect(() => {
     let active = true;
     import("./services/catalog")
-
-      .then(async ({ loadCategories, loadProducts }) => {
+      .then(async ({ loadCategories, loadCatalog }) => {
         const site = { current, default: fallback };
         const [products, groups] = await Promise.all([
-          loadProducts(site, { limit: Infinity }),
+          loadCatalog(site),
           loadCategories(site),
         ]);
         if (active) {
           setCategories(groups);
-          setItems(products);
+          setCatalog(products);
         }
       })
       .catch(() => {
@@ -103,12 +105,22 @@ function CatalogPanel({
 
   const product = items?.find((i) => i.slug === slug);
   const ids = categoryTree(categories, category);
-  const terms = normalize(search.trim()).split(" ").filter(Boolean);
-  const matches = items?.filter((item) => {
-    if (ids && (!item.categoryId || !ids.has(item.categoryId))) return false;
-    const name = normalize([item.title, item.brand, item.sku].join(" "));
-    return terms.every((t) => name.includes(t));
-  });
+  const { matches, partial } = searchCatalog(
+    items ?? [],
+    ids,
+    search,
+    catalog?.brandsAvailable ?? true,
+  );
+  const retry = () => {
+    setFailed(false);
+    setCatalog(undefined);
+    setAttempt((n) => n + 1);
+  };
+  const retryButton = (
+    <button className="action" type="button" onClick={retry}>
+      {pl ? "Spróbuj ponownie" : "Retry"}
+    </button>
+  );
   const title = pl ? "Katalog części" : "Parts catalog";
   const placeholder = pl ? "Nazwa, marka lub SKU" : "Name, brand or SKU";
   return (
@@ -154,7 +166,9 @@ function CatalogPanel({
                 type="search"
                 value={search}
                 onChange={(e) =>
-                  replaceHash(catalogLink(category, undefined, e.target.value))
+                  navigation.search(
+                    catalogLink(category, undefined, e.target.value),
+                  )
                 }
                 aria-label={placeholder}
                 placeholder={placeholder}
@@ -165,6 +179,7 @@ function CatalogPanel({
                 value={category}
                 aria-label={pl ? "Kategoria" : "Category"}
                 onChange={(e) => {
+                  navigation.flush();
                   location.hash = catalogLink(e.target.value);
                 }}
               >
@@ -185,16 +200,18 @@ function CatalogPanel({
             )}
           </div>
         )}
+        {partial && !slug && (
+          <div role="alert">
+            <p>
+              {pl
+                ? "Dane marek są chwilowo niedostępne. Wyszukiwanie obejmuje tylko nazwy produktów i SKU."
+                : "Brand information is temporarily unavailable. Search is limited to product names and SKUs."}
+            </p>
+            {retryButton}
+          </div>
+        )}
         {failed ? (
-          <button
-            className="action"
-            onClick={() => {
-              setFailed(false);
-              setAttempt((n) => n + 1);
-            }}
-          >
-            {pl ? "Spróbuj ponownie" : "Retry"}
-          </button>
+          retryButton
         ) : !items ? (
           <p role="status">{pl ? "Wczytywanie…" : "Loading…"}</p>
         ) : product ? (
@@ -220,7 +237,7 @@ function CatalogPanel({
                   ))}
             </div>
           </article>
-        ) : !slug && matches?.length ? (
+        ) : !slug && matches.length ? (
           <>
             <p role="status">
               {pl ? "Wyniki" : "Results"} ({matches.length})
@@ -232,11 +249,12 @@ function CatalogPanel({
                   item={item}
                   category={category}
                   query={search}
+                  onNavigate={navigation.flush}
                 />
               ))}
             </div>
           </>
-        ) : (
+        ) : !slug && partial ? null : (
           <p role="status">
             {pl ? "Nie znaleziono części." : "No parts found."}
           </p>
@@ -249,26 +267,22 @@ function CatalogPanel({
 // Hash navigation leaves the current CMS route and editor query intact.
 export function Catalog({ locales }: { locales: Locales }) {
   const [hash, setHash] = useState(location.hash);
+  const [navigation] = useState(() => catalogNavigation(window, setHash));
   useEffect(() => {
-    const sync = () => setHash(location.hash);
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, []);
+    window.addEventListener("hashchange", navigation.sync);
+    window.addEventListener("popstate", navigation.sync);
+    return () => {
+      navigation.cancel();
+      window.removeEventListener("hashchange", navigation.sync);
+      window.removeEventListener("popstate", navigation.sync);
+    };
+  }, [navigation]);
   if (!/^#catalog(?:\?|$)/.test(hash)) return null;
-  function replaceHash(next: string) {
-    history.replaceState(
-      history.state,
-      "",
-      location.pathname + location.search + next,
-    );
-    setHash(next);
-  }
   return (
     <CatalogPanel
       locales={locales}
       params={new URLSearchParams(hash.split("?")[1])}
-      replaceHash={replaceHash}
-      close={() => replaceHash("")}
+      navigation={navigation}
     />
   );
 }
