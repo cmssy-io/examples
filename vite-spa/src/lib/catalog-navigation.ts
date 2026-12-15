@@ -19,6 +19,7 @@ export function catalogNavigation(
   function replace(hash: string) {
     const { history, location } = browser;
     if (location.hash === hash) return;
+    const before = location.href;
     try {
       history.replaceState(
         history.state,
@@ -26,14 +27,15 @@ export function catalogNavigation(
         location.pathname + location.search + hash,
       );
     } catch {
-      // The local search is already current. On close, also try to remove
-      // the fragment so the same link can open the dialog again.
-      if (!hash) {
-        try {
-          location.replace("#");
-        } catch {
-          // Navigation may also be throttled. The dialog stays closed.
-        }
+      // The local search is already current even when history is throttled.
+    }
+    // A throttled write can also be ignored silently. Clear the fragment
+    // on close so the same link can open the catalog again.
+    if (!hash && location.href === before) {
+      try {
+        location.replace("#");
+      } catch {
+        // Navigation may also be throttled. The dialog stays closed.
       }
     }
   }

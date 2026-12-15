@@ -55,11 +55,11 @@ export function Catalog({
   const listing = filterListing(products, params, factor);
   const { matches, q, brands, stocks, min, max, sort } = listing;
   const heading = category?.name ?? copy.allProducts;
-  const partialSearch = !brandsAvailable && !!q;
+  const partialSearch = !brandsAvailable && listing.hasSearchTerms;
   const brandWarning = !brandsAvailable && (
     <div role="alert">
       <p>{copy.brandUnavailable}</p>
-      {q && !brands.length && <p>{copy.searchWithoutBrands}</p>}
+      {partialSearch && !brands.length && <p>{copy.searchWithoutBrands}</p>}
       <button
         className="shop-btn"
         type="button"
@@ -75,7 +75,7 @@ export function Catalog({
         >
           {copy.reset} - {copy.brand}
         </button>
-      ) : q ? (
+      ) : partialSearch ? (
         <button
           className="shop-btn"
           type="button"

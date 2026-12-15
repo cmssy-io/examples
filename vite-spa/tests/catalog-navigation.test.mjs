@@ -108,3 +108,14 @@ test("an immediate product click saves the current search for Back", () => {
   assert.equal(writes.length, 1);
   assert.equal(location.hash, "#catalog?product=bearing&q=6205");
 });
+
+test("a silently ignored close still removes the old fragment", () => {
+  const { nav, view, location, history } = setup();
+  history.replaceState = () => {};
+  nav.close();
+  assert.equal(view.hash, "");
+  assert.equal(location.hash, "");
+  location.hash = "#catalog";
+  nav.sync();
+  assert.equal(view.hash, "#catalog");
+});

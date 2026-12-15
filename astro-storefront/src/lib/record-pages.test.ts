@@ -15,13 +15,15 @@ it("stops a stalled scan instead of returning a partial catalog", async () => {
   ).rejects.toThrow("Missing or repeated catalog page");
 });
 
-it("restarts once when pages overlap after a concurrent insert", async () => {
+it("confirms the latest rows after an insert overlaps pages", async () => {
   let pass = 0;
   const result = await readRecordPages(async (offset) => {
     if (offset === 0) pass++;
     const ids = offset ? ["b", "c"] : pass === 1 ? ["a", "b"] : ["new", "a"];
-    return { items: ids.map((id) => ({ id })), hasMore: offset === 0 };
+    return { items: ids.map((id) => ({ id, pass })), hasMore: offset === 0 };
   });
+  expect(pass).toBe(3);
+  expect(result.every((item) => item.pass === 3)).toBe(true);
   expect(result.map((item) => item.id)).toEqual(["new", "a", "b", "c"]);
 });
 

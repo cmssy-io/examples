@@ -181,6 +181,7 @@ export function filterListing(
   if (sort === "-price") matches.sort((a, b) => b.fromPrice - a.fromPrice);
   return {
     matches,
+    hasSearchTerms: terms.length > 0,
     q,
     brands,
     stocks,

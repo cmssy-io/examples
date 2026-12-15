@@ -154,6 +154,13 @@ function toCategory(row: RecordRow): Category {
 }
 
 function modelRows(modelSlug: string, sort: string, locale?: string) {
+  const retry = retryMode();
+  // Bound optional brand enrichment, including all pages and retries.
+  // Build jobs have a longer delivery retry budget.
+  const signal =
+    modelSlug === "brand"
+      ? AbortSignal.timeout(retry === "build" ? 210_000 : 8_000)
+      : undefined;
   return readRecordPages<RecordRow>(async (offset) => {
     const data = await client.queryScoped(
       PublicModelRecordsDocument,
@@ -164,7 +171,7 @@ function modelRows(modelSlug: string, sort: string, locale?: string) {
         offset,
         sort,
       },
-      { retry: retryMode() },
+      { retry, signal },
     );
     return data?.public?.model?.records;
   });
@@ -204,10 +211,14 @@ type ProductRecord = {
   variants?: ProductVariant[];
 };
 
-// Resolve the relation once per locale for cards, pages, search and navigation.
+// A newer product list can reference brands missing from an older index.
 const brandCache = ttlCache<Map<string, Brand>>(SCAN_TTL_MS);
-function loadBrandIndex(locale?: string) {
-  return brandCache(locale ?? "", async () => {
+function loadBrandIndex(locale?: string, products: ProductRecord[] = []) {
+  const ids = new Set(
+    products.map((row) => (row.data as ProductData).brand).filter(Boolean),
+  );
+  const key = JSON.stringify([locale, [...ids].sort()]);
+  return brandCache(key, async () => {
     const index = new Map<string, Brand>();
 
     for (const { id, data } of await modelRows("brand", "name_asc", locale)) {
@@ -324,7 +335,7 @@ async function scanProducts(
   locale: string | undefined,
 ) {
   const key = JSON.stringify([filter, stockState ?? "", locale ?? ""]);
-  const [items, shop, roles, brands] = await Promise.all([
+  const [items, shop, roles] = await Promise.all([
     scanCache(key, () =>
       readRecordPages<ProductRecord>((offset) =>
         queryProducts({
@@ -338,8 +349,8 @@ async function scanProducts(
     ),
     fetchShopSettings(),
     fetchProductRoles(PRODUCT_MODEL),
-    loadBrandIndex(locale),
   ]);
+  const brands = await loadBrandIndex(locale, items);
   return {
     items: items.map((item) => toProduct(item, shop, roles, brands)),
     brandsAvailable: brands !== null,

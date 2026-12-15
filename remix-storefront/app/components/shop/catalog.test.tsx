@@ -83,8 +83,9 @@ it("keeps price controls mounted when an intermediate maximum hides all SKU matc
   const copy = copyFor("en");
   const limited = renderCatalog(false, "?q=BRG&max=0.1");
   expect(limited).toContain(copy.noNameOrSku);
-  expect(limited).toContain(copy.price);
+  expect(limited).toContain(">" + copy.price + "<");
   expect(limited).toContain(copy.filtersToggle);
+  expect(renderCatalog(false, "?q=-&max=0.1")).not.toContain(copy.noNameOrSku);
   expect(limited).toContain(copy.clearSearch);
   expect(limited).not.toContain(copy.noProductsFound);
   expect(limited).not.toContain(copy.showResults + " (0)");

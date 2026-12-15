@@ -36,6 +36,7 @@ async function records(
   locales: Locales,
   extra: Record<string, unknown> = {},
 ): Promise<RecordRow[]> {
+  const signal = modelSlug === "brand" ? AbortSignal.timeout(8_000) : undefined;
   return readRecordPages<RecordRow>(async (offset) => {
     const data = await client.queryScoped<{
       public: {
@@ -47,13 +48,17 @@ async function records(
           } | null;
         } | null;
       } | null;
-    }>(MODEL_RECORDS_QUERY, {
-      modelSlug,
-      locale: locales.current,
-      ...extra,
-      limit: 50,
-      offset,
-    });
+    }>(
+      MODEL_RECORDS_QUERY,
+      {
+        modelSlug,
+        locale: locales.current,
+        ...extra,
+        limit: 50,
+        offset,
+      },
+      { signal, retry: "interactive" },
+    );
     return data?.public?.model?.records;
   });
 }
@@ -108,12 +113,15 @@ export async function loadCatalog(
   locales: Locales,
   options: CatalogOptions = {},
 ) {
-  const [items, rows] = await Promise.all([
-    productRows(locales.current, () => records(PRODUCT_MODEL, locales)),
-    brandRows(locales.current, () =>
-      records("brand", locales, { sort: "name_asc" }),
-    ).catch(() => null),
-  ]);
+  const items = await productRows(locales.current, () =>
+    records(PRODUCT_MODEL, locales),
+  );
+  // A newer product list can reference brands missing from an older index.
+  const ids = new Set(items.map((row) => row.data.brand).filter(Boolean));
+  const key = JSON.stringify([locales.current, [...ids].sort()]);
+  const rows = await brandRows(key, () =>
+    records("brand", locales, { sort: "name_asc" }),
+  ).catch(() => null);
   const brands = new Map(
     rows?.map(({ id, data }) => [id, text(data.name, locales)]),
   );
