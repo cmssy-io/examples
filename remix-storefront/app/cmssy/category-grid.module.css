@@ -1,34 +1,96 @@
 .section {
-  margin-bottom: 40px;
+  margin-block: var(--section-gap);
 }
-
-.heading {
-  font-size: 20px;
-  margin: 0 0 16px;
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 26px;
 }
-
+.top h2 {
+  margin: 0;
+}
+.top a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+  font-weight: 550;
+  white-space: nowrap;
+}
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
 }
-
 .card {
-  padding: 16px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
+  align-items: center;
+  gap: 12px;
+  background: var(--muted);
+  border-radius: 18px;
+  padding: 12px;
+  transition: background 0.18s;
 }
-
+.card strong {
+  font-weight: 570;
+  line-height: 1.24;
+  font-size: clamp(15px, 1.17vw, 18px);
+  letter-spacing: -0.032em;
+  overflow-wrap: anywhere;
+}
 .card:hover {
+  background: var(--accent);
   text-decoration: none;
-  border-color: var(--foreground);
+  color: var(--primary);
 }
-
-.code {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--foreground);
+.visual {
+  flex: 0 0 32%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  mix-blend-mode: multiply;
+}
+.visual .image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.28s;
+}
+.card:hover .image {
+  transform: scale(1.055);
+}
+@media (max-width: 1020px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .top {
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .top a {
+    font-size: 13px;
+  }
+  .card {
+    padding: 10px;
+    gap: 8px;
+    align-items: start;
+    flex-direction: column;
+  }
+  .visual {
+    width: 62%;
+    align-self: center;
+    flex: auto;
+  }
+  .card strong {
+    font-size: 14px;
+  }
 }

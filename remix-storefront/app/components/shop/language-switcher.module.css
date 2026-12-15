@@ -1,26 +1,26 @@
 .switcher {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
 }
-
 .option,
 .active {
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-  color: inherit;
-  opacity: 0.7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  font-size: 12px;
+  font-weight: 550;
+  border-radius: 8px;
 }
-
-.option:hover {
-  opacity: 1;
+.option {
+  color: var(--muted-foreground);
 }
-
 .active {
-  background: color-mix(in oklab, currentColor 14%, transparent);
-  opacity: 1;
+  background: var(--secondary);
+}
+.option:hover {
+  color: var(--primary);
+  text-decoration: none;
 }

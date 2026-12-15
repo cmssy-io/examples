@@ -21,6 +21,7 @@
     "@cmssy/core": "^19.46.1",
     "@cmssy/react": "^19.46.1",
     "@cmssy/remix": "^19.46.1",
+    "@fontsource-variable/geist": "^5.3.1",
     "@graphql-typed-document-node/core": "3.2.0",
     "@react-router/node": "^8.3.0",
     "@react-router/serve": "^8.3.0",

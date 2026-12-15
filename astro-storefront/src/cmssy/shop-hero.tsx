@@ -1,5 +1,14 @@
-import { fields, type BlockProps } from "@cmssy/react";
+import { ShopAction } from "./shop-action";
 import { CmssyLink } from "../components/cmssy-link";
+import { fields, type BlockProps } from "@cmssy/react";
+import {
+  ArrowIcon,
+  BoltIcon,
+  LayersIcon,
+  PlusIcon,
+  QuickOrderIcon,
+  TruckIcon,
+} from "../components/shop/ui/icons";
 import styles from "./shop-hero.module.css";
 
 export const shopHeroProps = {
@@ -21,7 +30,13 @@ export const shopHeroProps = {
   }),
 };
 
-export function ShopHero({ content }: BlockProps<typeof shopHeroProps>) {
+export function ShopHero({
+  content,
+  data,
+}: BlockProps<
+  typeof shopHeroProps,
+  { category: { name: string; slug: string } | null }
+>) {
   const {
     heading,
     text,
@@ -36,33 +51,56 @@ export function ShopHero({ content }: BlockProps<typeof shopHeroProps>) {
   const valueProps = (content.props ?? []).filter((prop) => prop.title);
 
   return (
-    <section className={styles.hero}>
-      <div>
-        <h1 className={styles.title}>{heading}</h1>
-        {text ? <p className={styles.text}>{text}</p> : null}
-        {(primaryButtonText && primaryButtonUrl) ||
-        (secondaryButtonText && secondaryButtonUrl) ? (
-          <div className={styles.actions}>
-            {primaryButtonText && primaryButtonUrl ? (
-              <CmssyLink href={primaryButtonUrl} className="shop-btn shop-btn-primary">
-                {primaryButtonText}
-              </CmssyLink>
-            ) : null}
-            {secondaryButtonText && secondaryButtonUrl ? (
-              <CmssyLink href={secondaryButtonUrl} className="shop-btn">
-                {secondaryButtonText}
-              </CmssyLink>
-            ) : null}
-          </div>
-        ) : null}
+    <section className={styles.hero} data-shop-hero>
+      <div className={styles.stage}>
+        <div className={styles.copy}>
+          <h1 className={styles.title}>{heading}</h1>
+          {text ? <p className={styles.text}>{text}</p> : null}
+          {(primaryButtonText && primaryButtonUrl) ||
+          (secondaryButtonText && secondaryButtonUrl) ? (
+            <div className={styles.actions}>
+              {primaryButtonText && primaryButtonUrl ? (
+                <ShopAction
+                  href={primaryButtonUrl}
+                  className="shop-btn shop-btn-primary"
+                >
+                  {primaryButtonText} <ArrowIcon />
+                </ShopAction>
+              ) : null}
+              {secondaryButtonText && secondaryButtonUrl ? (
+                <ShopAction href={secondaryButtonUrl} className="shop-btn">
+                  <BoltIcon /> {secondaryButtonText}
+                </ShopAction>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        {data?.category && (
+          <CmssyLink href={`/c/${data.category.slug}`} className={styles.spot}>
+            <span>
+              <PlusIcon />
+            </span>
+            {data.category.name}
+          </CmssyLink>
+        )}
       </div>
 
       {valueProps.length > 0 ? (
         <ul className={styles.props}>
           {valueProps.map((prop, index) => (
             <li key={index}>
-              <strong>{prop.title}</strong>
-              {prop.text ? <span>{prop.text}</span> : null}
+              {
+                [
+                  <TruckIcon key="truck" />,
+                  <LayersIcon key="layers" />,
+                  <QuickOrderIcon key="order" />,
+                  <BoltIcon key="bolt" />,
+                ][index]
+              }
+              <div>
+                <strong>{prop.title}</strong>
+                {prop.text ? <span>{prop.text}</span> : null}
+              </div>
             </li>
           ))}
         </ul>

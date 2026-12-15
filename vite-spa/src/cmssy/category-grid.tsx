@@ -1,3 +1,5 @@
+import { catalogLink } from "../lib/links";
+import { Icon } from "../icons";
 import { fields, type BlockProps } from "@cmssy/react";
 import type { Category } from "../services/catalog";
 
@@ -13,19 +15,17 @@ export function CategoryGrid({
   if (items.length === 0) return null;
 
   return (
-    <section>
+    <section className="wrap section">
       {content.heading ? <h2>{content.heading}</h2> : null}
-      <ul>
-        {items.map((category) => (
-          <li key={category.id}>
-            <a href={`/c/${category.slug}`}>
-              {category.code ? <span>{category.code}</span> : null}
-              <strong>{category.name}</strong>
-              {category.description ? <span>{category.description}</span> : null}
-            </a>
-          </li>
+      <div className="categories">
+        {items.map((item) => (
+          <a key={item.id} href={catalogLink(item.slug)}>
+            {item.image && <img src={item.image} alt="" loading="lazy" />}
+            <strong>{item.name}</strong>
+            <Icon name="arrow" />
+          </a>
         ))}
-      </ul>
+      </div>
     </section>
   );
 }

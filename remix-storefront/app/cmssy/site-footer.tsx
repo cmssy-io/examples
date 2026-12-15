@@ -1,9 +1,13 @@
+"use client";
+
+import { CmssyLink as Link } from "../components/cmssy-link";
+import { BrandMark } from "../components/shop/ui/icons";
 import { fields, type BlockProps } from "@cmssy/react";
-import { CmssyLink } from "../components/cmssy-link";
+
 import styles from "./site-footer.module.css";
 
 export const siteFooterProps = {
-  brandName: fields.text({ label: "Brand name", defaultValue: "MACHTEC" }),
+  brandName: fields.text({ label: "Brand name" }),
   brandText: fields.textarea({ label: "Brand text" }),
   columns: fields.repeater({
     label: "Columns",
@@ -42,7 +46,10 @@ export function SiteFooter({ content }: BlockProps<typeof siteFooterProps>) {
         <div className={styles.columns}>
           <div className={styles.brand}>
             {content.brandName ? (
-              <span className={styles.brandName}>{content.brandName}</span>
+              <Link className={styles.brandName} href="/">
+                <BrandMark />
+                {content.brandName}
+              </Link>
             ) : null}
             {content.brandText ? (
               <span className={styles.brandText}>{content.brandText}</span>
@@ -50,22 +57,29 @@ export function SiteFooter({ content }: BlockProps<typeof siteFooterProps>) {
           </div>
 
           {columns.map((column, index) => (
-            <nav key={index} className={styles.col}>
+            <div key={index} className={styles.col}>
               {column.title ? (
                 <p className={styles.columnTitle}>{column.title}</p>
               ) : null}
-              <ul className={styles.links}>
+              <div className={styles.links}>
                 {(column.links ?? [])
-                  .filter((link) => link.label && link.url)
+                  .filter(
+                    (link) =>
+                      link.label &&
+                      link.url &&
+                      !/^\/(account|quick-order)(?:[/?#]|$)/.test(link.url),
+                  )
                   .map((link, linkIndex) => (
-                    <li key={linkIndex}>
-                      <CmssyLink href={link.url} className={styles.link}>
-                        {link.label}
-                      </CmssyLink>
-                    </li>
+                    <Link
+                      key={linkIndex}
+                      href={link.url}
+                      className={styles.link}
+                    >
+                      {link.label}
+                    </Link>
                   ))}
-              </ul>
-            </nav>
+              </div>
+            </div>
           ))}
         </div>
 

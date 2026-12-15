@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { splitLocaleFromPath } from "@/lib/locale-path";
 import { resolveSiteLocales } from "@/services/site";
+import { Journal } from "@/components/journal";
 import "@/styles/globals.css";
 
 // The edit route is its own segment, so it needs its own root layout - the
@@ -14,12 +15,15 @@ export default async function EditLayout({
   params: Promise<{ path?: string[] }>;
 }) {
   const { path } = await params;
-  const { locale } = splitLocaleFromPath(path, await resolveSiteLocales());
+  const locales = await resolveSiteLocales();
+  const { locale, path: segments } = splitLocaleFromPath(path, locales);
 
   return (
     <html lang={locale}>
       <body>
-        <main>{children}</main>
+        <Journal locale={locale} site={locales} segments={segments}>
+          {children}
+        </Journal>
       </body>
     </html>
   );

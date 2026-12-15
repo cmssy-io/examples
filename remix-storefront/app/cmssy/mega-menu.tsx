@@ -21,7 +21,7 @@ export function MegaMenu({
   if (!active) return null;
 
   return (
-    <div className={styles.mega}>
+    <>
       <div className={styles.megaInner}>
         <div className={styles.megaRail}>
           {categories.map((category, index) => (
@@ -32,6 +32,7 @@ export function MegaMenu({
                 index === activeIndex ? styles.railItemActive : ""
               }`}
               onMouseEnter={() => onActivate(index)}
+              onFocus={() => onActivate(index)}
               onClick={onClose}
             >
               <span className={styles.railName}>
@@ -76,14 +77,14 @@ export function MegaMenu({
               <div className={styles.megaBrands}>
                 {active.brands.map((brand) => (
                   <Link
-                    key={brand}
+                    key={brand.id}
                     to={localePath(
-                      `/c/${active.slug}?brand=${encodeURIComponent(brand)}`,
+                      `/c/${active.slug}?brand=${encodeURIComponent(brand.slug)}`,
                     )}
                     className={styles.megaBrand}
                     onClick={onClose}
                   >
-                    {brand}
+                    {brand.name}
                   </Link>
                 ))}
               </div>
@@ -93,7 +94,7 @@ export function MegaMenu({
 
         <div className={styles.megaFeatured}>
           <span className={styles.megaThumb} aria-hidden>
-            {active.code}
+            {active.image ? <img src={active.image} alt="" /> : active.code}
           </span>
           <span className={styles.megaLabel}>{copy.featured}</span>
           {active.featured ? (
@@ -115,6 +116,6 @@ export function MegaMenu({
           ) : null}
         </div>
       </div>
-    </div>
+    </>
   );
 }

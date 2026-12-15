@@ -1,3 +1,4 @@
+import { Action } from "./action";
 import { fields, type BlockProps } from "@cmssy/react";
 
 export const ctaBannerProps = {
@@ -9,17 +10,31 @@ export const ctaBannerProps = {
   secondaryButtonUrl: fields.link({ label: "Secondary button URL" }),
 };
 
-export function CtaBanner({ content }: BlockProps<typeof ctaBannerProps>) {
+export function CtaBanner({
+  content,
+  context,
+}: BlockProps<typeof ctaBannerProps>) {
+  const pl = context?.locale.current === "pl";
+  const description =
+    content.primaryButtonUrl === "/quick-order"
+      ? pl
+        ? "Wpisz kod SKU, aby znaleźć część w katalogu."
+        : "Enter the SKU to find your part in the catalog."
+      : content.text;
   return (
-    <section>
+    <section className="wrap section banner">
       <h2>{content.heading}</h2>
-      {content.text ? <p>{content.text}</p> : null}
-      {content.primaryButtonText && content.primaryButtonUrl ? (
-        <a href={content.primaryButtonUrl}>{content.primaryButtonText}</a>
-      ) : null}
-      {content.secondaryButtonText && content.secondaryButtonUrl ? (
-        <a href={content.secondaryButtonUrl}>{content.secondaryButtonText}</a>
-      ) : null}
+      {description ? <p>{description}</p> : null}
+      <Action
+        href={content.primaryButtonUrl}
+        label={content.primaryButtonText}
+        pl={pl}
+      />
+      <Action
+        href={content.secondaryButtonUrl}
+        label={content.secondaryButtonText}
+        pl={pl}
+      />
     </section>
   );
 }

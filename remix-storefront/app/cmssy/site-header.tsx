@@ -1,5 +1,5 @@
 import { fields, type BlockProps } from "@cmssy/react";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { useCart } from "../components/shop/cart-provider";
 import { useCartUi } from "../components/shop/cart-ui";
@@ -8,7 +8,7 @@ import { useLocalePath, useShopCopy } from "../components/shop/locale-ui";
 import { CATEGORY_MODEL } from "../services/catalog-models";
 import { HeaderNav } from "./header-nav";
 import { HeaderSearch } from "./header-search";
-import { CartIcon } from "./icons";
+import { CartIcon, BrandMark } from "../components/shop/ui/icons";
 import type { MegaCategory } from "./load-mega";
 import styles from "./site-header.module.css";
 
@@ -77,69 +77,43 @@ export function SiteHeader({
   const brandName = content.brandName ?? "";
   const closeMega = () => setMegaOpen(false);
 
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!megaOpen) return;
+    const closeOutside = (event: Event) => {
+      if (!root.current?.contains(event.target as Node)) setMegaOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [megaOpen]);
+
   return (
-    <>
-      <div className={styles.utility}>
-        <div className={styles.utilityInner}>
-          <span className={styles.utilityNote}>{content.utilityNote}</span>
-          <div className={styles.utilityList}>
-            {content.hoursNote ? (
-              <span className={styles.hoursNote}>{content.hoursNote}</span>
-            ) : null}
-            {content.dispatchNote ? (
-              <span className={styles.dispatchNote}>
-                {content.dispatchNote}
-              </span>
-            ) : null}
-            <LanguageSwitcher />
-          </div>
-        </div>
-      </div>
-
-      <header className={styles.header} onMouseLeave={closeMega}>
-        <div className={styles.headerInner}>
-          <Link to={localePath("/")} className={styles.brand}>
-            <span className={styles.brandMark} aria-hidden>
-              {brandName.slice(0, 1)}
-            </span>
-            <span className={styles.brandText}>
-              <span className={styles.brandName}>{brandName}</span>
-              {content.brandKicker ? (
-                <span className={styles.brandKicker}>
-                  {content.brandKicker}
-                </span>
-              ) : null}
-            </span>
-          </Link>
-
-          <HeaderSearch placeholder={content.searchPlaceholder} />
-
-          <div className={styles.actions}>
-            <Link
-              to={localePath("/cart")}
-              className={`${styles.action} ${styles.actionStrong}`}
-              onClick={(event) => {
-                if (
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey
-                ) {
-                  return;
-                }
-                event.preventDefault();
-                openDrawer();
-              }}
-            >
-              <CartIcon />
-              <span>{copy.cart}</span>
-              {itemCount > 0 ? (
-                <span className={styles.badge}>{itemCount}</span>
-              ) : null}
-            </Link>
-          </div>
-        </div>
-
+    <header
+      className={styles.header}
+      ref={root}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && megaOpen) {
+          closeMega();
+          root.current
+            ?.querySelector<HTMLButtonElement>("[aria-expanded]")
+            ?.focus();
+        }
+      }}
+    >
+      <div className={styles.headerInner}>
+        <Link
+          to={localePath("/")}
+          className={styles.brand}
+          title={content.brandKicker}
+          onClick={closeMega}
+        >
+          <BrandMark />
+          {brandName}
+        </Link>
         <HeaderNav
           categories={categories}
           megaOpen={megaOpen}
@@ -147,8 +121,44 @@ export function SiteHeader({
           onOpenChange={setMegaOpen}
           onActivate={setActiveIndex}
           onClose={closeMega}
+          notes={[
+            content.utilityNote,
+            content.hoursNote,
+            content.dispatchNote,
+          ].filter((note): note is string => Boolean(note))}
         />
-      </header>
-    </>
+        <HeaderSearch placeholder={content.searchPlaceholder} />
+
+        <div className={styles.actions}>
+          <LanguageSwitcher />
+          <Link
+            to={localePath("/cart")}
+            className={styles.action}
+            aria-label={
+              itemCount ? copy.cart + " (" + itemCount + ")" : copy.cart
+            }
+            onClick={(event) => {
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              ) {
+                return;
+              }
+              event.preventDefault();
+              closeMega();
+              openDrawer();
+            }}
+          >
+            <CartIcon />
+            <span>{copy.cart}</span>
+            {itemCount > 0 ? (
+              <span className={styles.badge}>{itemCount}</span>
+            ) : null}
+          </Link>
+        </div>
+      </div>
+    </header>
   );
 }

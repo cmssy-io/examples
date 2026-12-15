@@ -9,6 +9,7 @@ import {
 // Generated from the workspace's models by `pnpm types`.
 import type {
   CategoryData,
+  BrandData,
   CmssyLocalized,
   CmssyMedia,
   ProductData,
@@ -37,6 +38,8 @@ export type Category = {
   id: string;
   name: string;
   slug: string;
+  image: string | null;
+  parentId: string | null;
   code: string | null;
   description: string | null;
   sortOrder: number | null;
@@ -66,12 +69,14 @@ export type ProductVariant = {
   tiers: PriceTier[];
 };
 
+export type Brand = { id: string; slug: string; name: string };
+
 export type Product = {
   id: string;
   title: string;
   slug: string;
   sku: string;
-  brand: string | null;
+  brand: Brand | null;
   categoryId: string | null;
   description: string | null;
   price: number;
@@ -139,6 +144,8 @@ function toCategory(row: RecordRow): Category {
     id: row.id,
     name: text(data.name, "Unnamed"),
     slug: data.slug || row.id,
+    image: mediaUrl(data.image),
+    parentId: blank(data.parent),
     code: blank(data.code),
     description: blank(text(data.description)),
     sortOrder: data.sortOrder ?? null,
@@ -188,10 +195,42 @@ type ProductRecord = {
   variants?: ProductVariant[];
 };
 
+// Resolve the relation once per locale for cards, pages, search and navigation.
+const brandCache = ttlCache<Map<string, Brand>>(SCAN_TTL_MS);
+function loadBrandIndex(locale?: string) {
+  return brandCache(locale ?? "", async () => {
+    const index = new Map<string, Brand>();
+    let offset = 0;
+    for (let guard = 0; guard < 100; guard++) {
+      const result = await client.queryScoped(
+        PublicModelRecordsDocument,
+        {
+          modelSlug: "brand",
+          locale: locale ?? null,
+          limit: API_PAGE_SIZE,
+          offset,
+          sort: "name_asc",
+        },
+        { retry: retryMode() },
+      );
+      const records = result?.public?.model?.records;
+      const rows = records?.items ?? [];
+      for (const { id, data } of rows) {
+        const { name, slug } = data as BrandData;
+        if (name?.trim() && slug?.trim()) index.set(id, { id, name, slug });
+      }
+      if (!records?.hasMore || !rows.length) break;
+      offset += rows.length;
+    }
+    return index;
+  });
+}
+
 function toProduct(
   item: ProductRecord,
   shop: ShopSettings,
   roles: ProductRoles | null,
+  brands: ReadonlyMap<string, Brand>,
 ): Product {
   const data = item.data as ProductData;
   const price = Math.round((data.price ?? 0) * 100);
@@ -201,7 +240,7 @@ function toProduct(
     title: text(data.title, "Untitled"),
     slug: data.slug || item.id,
     sku: data.sku ?? "",
-    brand: blank(data.brand),
+    brand: brands.get(data.brand ?? "") ?? null,
     // A relation stores the related record's id.
     categoryId: blank(data.category),
     description: blank(text(data.description)),
@@ -293,9 +332,10 @@ async function fetchAllProducts(
   locale: string | undefined,
 ): Promise<Product[]> {
   const items: Product[] = [];
-  const [shop, roles] = await Promise.all([
+  const [shop, roles, brands] = await Promise.all([
     fetchShopSettings(),
     fetchProductRoles(PRODUCT_MODEL),
+    loadBrandIndex(locale),
   ]);
   let offset = 0;
   for (let guard = 0; guard < 100; guard += 1) {
@@ -306,7 +346,9 @@ async function fetchAllProducts(
       limit: API_PAGE_SIZE,
       offset,
     });
-    items.push(...result.items.map((item) => toProduct(item, shop, roles)));
+    items.push(
+      ...result.items.map((item) => toProduct(item, shop, roles, brands)),
+    );
     if (!result.hasMore || result.items.length === 0) break;
     offset += result.items.length;
   }
@@ -335,7 +377,7 @@ function productFilter(query: {
 }
 
 function matchesSearch(product: Product, needle: string): boolean {
-  return [product.title, product.sku, product.brand ?? ""]
+  return [product.title, product.sku, product.brand?.name ?? ""]
     .join(" ")
     .toLowerCase()
     .includes(needle);
@@ -376,10 +418,11 @@ export async function loadProductBySlug(
   slug: string,
   locale?: string,
 ): Promise<Product | null> {
-  const [data, shop, roles] = await Promise.all([
+  const [data, shop, roles, brands] = await Promise.all([
     queryProduct(slug, locale),
     fetchShopSettings(),
     fetchProductRoles(PRODUCT_MODEL),
+    loadBrandIndex(locale),
   ]);
   const record = data?.public?.model?.records?.items[0];
   if (!record) return null;
@@ -417,6 +460,7 @@ export async function loadProductBySlug(
     },
     shop,
     roles,
+    brands,
   );
 }
 
@@ -430,50 +474,6 @@ function queryProduct(slug: string, locale: string | undefined) {
     },
     { retry: retryMode() },
   );
-}
-
-export async function loadBrandFacets(
-  categoryId?: string,
-  locale?: string,
-): Promise<Array<{ brand: string; count: number }>> {
-  const all = await scanProducts(
-    productFilter({ categoryId }),
-    undefined,
-    locale,
-  );
-
-  const counts = new Map<string, number>();
-  for (const product of all) {
-    if (!product.brand) continue;
-    counts.set(product.brand, (counts.get(product.brand) ?? 0) + 1);
-  }
-
-  return [...counts.entries()]
-    .map(([brand, count]) => ({ brand, count }))
-    .sort((a, b) => a.brand.localeCompare(b.brand));
-}
-
-const STOCK_STATES: StockState[] = ["in", "low", "out"];
-const stockFacetCache =
-  ttlCache<Array<{ state: StockState; count: number }>>(SCAN_TTL_MS);
-
-export function loadStockFacets(
-  categoryId?: string,
-  brand?: string,
-  locale?: string,
-): Promise<Array<{ state: StockState; count: number }>> {
-  const filter = productFilter({ categoryId, brand });
-  const key = JSON.stringify([filter, locale ?? ""]);
-  return stockFacetCache(key, async () => {
-    const counts = await Promise.all(
-      STOCK_STATES.map((state) =>
-        queryProducts({ filter, stockState: state, locale, limit: 1 }).then(
-          (page) => ({ state, count: page.total }),
-        ),
-      ),
-    );
-    return counts.filter((facet) => facet.count > 0);
-  });
 }
 
 function resolveSpecs(specs: ProductData["specs"]): ProductSpecs | null {

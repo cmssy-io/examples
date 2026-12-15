@@ -1,3 +1,4 @@
+import { Action } from "./action";
 import { fields, type BlockProps } from "@cmssy/react";
 
 export const promoStripProps = {
@@ -6,13 +7,15 @@ export const promoStripProps = {
   linkUrl: fields.link({ label: "Link URL" }),
 };
 
-export function PromoStrip({ content }: BlockProps<typeof promoStripProps>) {
+export function PromoStrip({
+  content,
+  context,
+}: BlockProps<typeof promoStripProps>) {
+  const pl = context?.locale.current === "pl";
   return (
-    <aside>
+    <aside className="strip">
       <span>{content.text}</span>
-      {content.linkText && content.linkUrl ? (
-        <a href={content.linkUrl}>{content.linkText}</a>
-      ) : null}
+      <Action href={content.linkUrl} label={content.linkText} pl={pl} />
     </aside>
   );
 }

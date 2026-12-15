@@ -1,5 +1,18 @@
 const en = {
+  catalog: "Catalog",
+  price: "Price",
+  minPrice: "Minimum price",
+  maxPrice: "Maximum price",
+  gridView: "Grid view",
+  listView: "List view",
+  showResults: "Show results",
+  searchBrands: "Find a brand",
+  noBrands: "No brands found",
+  filtersToggle: "Filters",
+  viewProduct: "View product",
   search: "Search",
+  searchSku: "Search by SKU",
+  skuHint: "Enter the SKU to find your part in the catalog.",
   searchPlaceholder: "Search the catalog",
   searchAria: "Search the catalog",
   categoriesAria: "Categories",
@@ -164,7 +177,20 @@ const en = {
 export type ShopCopy = Record<keyof typeof en, string>;
 
 const no: ShopCopy = {
+  catalog: "Katalog",
+  price: "Pris",
+  minPrice: "Minstepris",
+  maxPrice: "Makspris",
+  gridView: "Rutenett",
+  listView: "Listevisning",
+  showResults: "Vis resultater",
+  searchBrands: "Søk etter merke",
+  noBrands: "Ingen merker funnet",
+  filtersToggle: "Filtre",
+  viewProduct: "Se produkt",
   search: "Søk",
+  searchSku: "Søk etter varenummer",
+  skuHint: "Skriv inn varenummeret for å finne delen i katalogen.",
   searchPlaceholder: "Søk i katalogen",
   searchAria: "Søk i katalogen",
   categoriesAria: "Kategorier",
@@ -328,7 +354,20 @@ const no: ShopCopy = {
 };
 
 const pl: ShopCopy = {
+  catalog: "Katalog",
+  price: "Cena",
+  minPrice: "Cena minimalna",
+  maxPrice: "Cena maksymalna",
+  gridView: "Widok siatki",
+  listView: "Widok listy",
+  showResults: "Pokaż wyniki",
+  searchBrands: "Znajdź markę",
+  noBrands: "Nie znaleziono marek",
+  filtersToggle: "Filtry",
+  viewProduct: "Zobacz produkt",
   search: "Szukaj",
+  searchSku: "Szukaj po SKU",
+  skuHint: "Wpisz kod SKU, aby znaleźć część w katalogu.",
   searchPlaceholder: "Szukaj w katalogu",
   searchAria: "Szukaj w katalogu",
   categoriesAria: "Kategorie",
@@ -344,7 +383,8 @@ const pl: ShopCopy = {
   backorder: "Na zamówienie",
   outOfStock: "Brak na magazynie",
   backorderTitle: "Obecnie dostępne na zamówienie",
-  backorderBody: "Możesz zamówić już teraz - wyślemy towar, gdy tylko dotrze na magazyn, a fakturę wystawimy dopiero przy wysyłce.",
+  backorderBody:
+    "Możesz zamówić już teraz - wyślemy towar, gdy tylko dotrze na magazyn, a fakturę wystawimy dopiero przy wysyłce.",
   backorderNow: "Zamów z dostawą później",
   browseInStockAlternatives: "Zobacz zamienniki dostępne od ręki",
   add: "Dodaj",
@@ -376,7 +416,8 @@ const pl: ShopCopy = {
   productsCountMany: "Produkty: {count}",
   fromBrand: "marki {brand}",
   pageOf: "Strona {page} z {last}",
-  searchEmptyHint: "Nie znaleźliśmy niczego dla „{term}”. Sprawdź indeks, wpisz numer zamiennika albo przejrzyj kategorię.",
+  searchEmptyHint:
+    "Nie znaleźliśmy niczego dla „{term}”. Sprawdź indeks, wpisz numer zamiennika albo przejrzyj kategorię.",
   browseX: "Przeglądaj {what}",
   theCatalog: "katalog",
   shop: "Sklep",
@@ -448,7 +489,8 @@ const pl: ShopCopy = {
   placingOrder: "Składam zamówienie...",
   checkoutFailed: "Nie udało się złożyć zamówienia",
   orderNotFound: "Nie znaleziono zamówienia",
-  orderLinkExpired: "Ten link potwierdzający jest nieprawidłowy lub wygasł. Otwórz zamówienie z linku potwierdzającego, który zachowałeś.",
+  orderLinkExpired:
+    "Ten link potwierdzający jest nieprawidłowy lub wygasł. Otwórz zamówienie z linku potwierdzającego, który zachowałeś.",
   orderPlaced: "Zamówienie złożone",
   order: "Zamówienie",
   note: "Uwagi",
@@ -471,9 +513,11 @@ const pl: ShopCopy = {
   po: "PO",
   confirmationSentTo: "potwierdzenie wysłano na",
   notFoundTitle: "Nie znaleziono strony",
-  notFoundBody: "Strona, której szukasz, nie istnieje lub została przeniesiona.",
+  notFoundBody:
+    "Strona, której szukasz, nie istnieje lub została przeniesiona.",
   fullShopOnlyTitle: "Poza zakresem tego przykładu",
-  fullShopOnlyBody: "Konta i szybkie zamówienie są w pełnym sklepie next-storefront. Ten przykład kończy się na koszyku gościa i kasie.",
+  fullShopOnlyBody:
+    "Konta i szybkie zamówienie są w pełnym sklepie next-storefront. Ten przykład kończy się na koszyku gościa i kasie.",
   backToCatalog: "Wróć do katalogu",
   by: "od",
 };
@@ -493,7 +537,10 @@ export function fill(
   );
 }
 
-export function unitLabel(unit: string | null | undefined, copy: ShopCopy): string {
+export function unitLabel(
+  unit: string | null | undefined,
+  copy: ShopCopy,
+): string {
   if (!unit || unit === "pcs") return copy.unitPcs;
   if (unit === "set") return copy.unitSet;
   if (unit === "pair") return copy.unitPair;

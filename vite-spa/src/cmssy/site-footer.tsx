@@ -1,3 +1,4 @@
+import { link as hrefFor, supported } from "../lib/links";
 import { fields, type BlockProps } from "@cmssy/react";
 
 export const siteFooterProps = {
@@ -29,35 +30,46 @@ export const siteFooterProps = {
   credit: fields.text({ label: "Bottom credit" }),
 };
 
-export function SiteFooter({ content }: BlockProps<typeof siteFooterProps>) {
-  const columns = (content.columns ?? []).filter(
-    (column) => column.links?.length,
-  );
+export function SiteFooter({
+  content,
+  context,
+}: BlockProps<typeof siteFooterProps>) {
+  const pl = context?.locale.current === "pl";
 
+  const columns = (content.columns ?? [])
+    .map((column) => ({
+      ...column,
+      links: (column.links ?? []).flatMap(({ url, label }) =>
+        url && label && supported(url) && url !== "/quick-order"
+          ? [{ url, label }]
+          : [],
+      ),
+    }))
+    .filter((column) => column.links.length);
   return (
     <footer>
-      <div>
-        {content.brandName ? <strong>{content.brandName}</strong> : null}
-        {content.brandText ? <p>{content.brandText}</p> : null}
-      </div>
+      <div className="wrap foot">
+        <div>
+          {content.brandName ? <strong>{content.brandName}</strong> : null}
+          {content.brandText ? <p>{content.brandText}</p> : null}
+        </div>
 
-      {columns.map((column, index) => (
-        <nav key={column.title ?? index}>
-          {column.title ? <p>{column.title}</p> : null}
-          <ul>
-            {(column.links ?? [])
-              .filter((link) => link.label && link.url)
-              .map((link) => (
+        {columns.map((column, index) => (
+          <nav key={column.title ?? index}>
+            {column.title ? <p>{column.title}</p> : null}
+            <ul>
+              {column.links.map((link) => (
                 <li key={`${link.url}${link.label}`}>
-                  <a href={link.url}>{link.label}</a>
+                  <a href={hrefFor(link.url, pl)}>{link.label}</a>
                 </li>
               ))}
-          </ul>
-        </nav>
-      ))}
+            </ul>
+          </nav>
+        ))}
 
-      {content.note ? <p>{content.note}</p> : null}
-      {content.credit ? <p>{content.credit}</p> : null}
+        {content.note ? <p>{content.note}</p> : null}
+        {content.credit ? <p>{content.credit}</p> : null}
+      </div>
     </footer>
   );
 }

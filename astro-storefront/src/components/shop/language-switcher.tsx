@@ -1,6 +1,6 @@
 import { localePath } from "../../lib/locale-path";
 import styles from "./language-switcher.module.css";
-import { useShopLocation, useShopPathname } from "./locale-ui";
+import { useShopLocation, useShopSearch, useShopPathname } from "./locale-ui";
 
 const LABELS: Record<string, string> = {
   en: "EN",
@@ -9,7 +9,9 @@ const LABELS: Record<string, string> = {
 };
 
 export function LanguageSwitcher() {
-  const { locale, defaultLocale, locales, search } = useShopLocation();
+  const { locale, defaultLocale, locales } = useShopLocation();
+  const query = useShopSearch().toString();
+  const search = query ? "?" + query : "";
   const pathname = useShopPathname();
 
   if (locales.length < 2) return null;

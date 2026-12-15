@@ -7,12 +7,14 @@ export function ProductImage({
   code,
   alt,
   className,
+  eager = false,
   codeSize,
   style,
 }: {
   src: string | null | undefined;
   code: string;
   alt?: string;
+  eager?: boolean;
   className?: string;
   codeSize?: number;
   style?: CSSProperties;
@@ -31,7 +33,7 @@ export function ProductImage({
     <img
       src={src}
       alt={alt ?? ""}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       className={[styles.img, className].filter(Boolean).join(" ")}
       style={style}
     />

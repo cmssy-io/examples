@@ -1,5 +1,5 @@
-import { fields, mediaUrl, type BlockProps } from "@cmssy/react";
 import { CmssyLink } from "../components/cmssy-link";
+import { fields, mediaUrl, type BlockProps } from "@cmssy/react";
 import styles from "./feature-media.module.css";
 
 export const featureMediaProps = {
@@ -24,13 +24,23 @@ export const featureMediaProps = {
   }),
 };
 
-export function FeatureMedia({ content }: BlockProps<typeof featureMediaProps>) {
-  const { heading, text, buttonText, buttonUrl } = content;
-  const mediaSrc = mediaUrl(content.media);
+export function FeatureMedia({
+  content,
+}: BlockProps<typeof featureMediaProps>) {
+  const { heading, text, buttonText, buttonUrl, media } = content;
+  const mediaSrc = mediaUrl(media);
   if (!heading) return null;
 
   const bullets = (content.bullets ?? []).filter((bullet) => bullet.text);
   const mediaFirst = content.mediaSide === "left";
+  const bulletList =
+    bullets.length > 0 ? (
+      <ul className={styles.bullets}>
+        {bullets.map((bullet, index) => (
+          <li key={index}>{bullet.text}</li>
+        ))}
+      </ul>
+    ) : null;
 
   return (
     <section
@@ -39,13 +49,7 @@ export function FeatureMedia({ content }: BlockProps<typeof featureMediaProps>) 
       <div className={styles.body}>
         <h2 className={styles.heading}>{heading}</h2>
         {text ? <p className={styles.text}>{text}</p> : null}
-        {bullets.length > 0 ? (
-          <ul className={styles.bullets}>
-            {bullets.map((bullet, index) => (
-              <li key={index}>{bullet.text}</li>
-            ))}
-          </ul>
-        ) : null}
+        {mediaSrc ? bulletList : null}
         {buttonText && buttonUrl ? (
           <CmssyLink href={buttonUrl} className="shop-btn shop-btn-primary">
             {buttonText}
@@ -55,8 +59,15 @@ export function FeatureMedia({ content }: BlockProps<typeof featureMediaProps>) 
 
       {mediaSrc ? (
         <div className={styles.media}>
-          <img src={mediaSrc} alt={heading} className={styles.image} />
+          <img
+            src={mediaSrc}
+            alt={heading}
+            loading="lazy"
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
         </div>
+      ) : bullets.length > 0 ? (
+        <div className={styles.panel}>{bulletList}</div>
       ) : null}
     </section>
   );

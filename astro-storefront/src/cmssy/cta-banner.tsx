@@ -1,5 +1,7 @@
+import { useShopCopy } from "../components/shop/locale-ui";
+import { ShopAction } from "./shop-action";
 import { fields, type BlockProps } from "@cmssy/react";
-import { CmssyLink } from "../components/cmssy-link";
+
 import styles from "./cta-banner.module.css";
 
 export const ctaBannerProps = {
@@ -21,26 +23,31 @@ export function CtaBanner({ content }: BlockProps<typeof ctaBannerProps>) {
     secondaryButtonUrl,
   } = content;
 
+  const copy = useShopCopy();
   if (!heading) return null;
+  const description = primaryButtonUrl === "/quick-order" ? copy.skuHint : text;
 
   return (
     <section className={styles.banner}>
       <div>
         <h2 className={styles.heading}>{heading}</h2>
-        {text ? <p className={styles.text}>{text}</p> : null}
+        {description ? <p className={styles.text}>{description}</p> : null}
       </div>
       {(primaryButtonText && primaryButtonUrl) ||
       (secondaryButtonText && secondaryButtonUrl) ? (
         <div className={styles.actions}>
           {primaryButtonText && primaryButtonUrl ? (
-            <CmssyLink href={primaryButtonUrl} className="shop-btn shop-btn-primary">
+            <ShopAction
+              href={primaryButtonUrl}
+              className="shop-btn shop-btn-primary"
+            >
               {primaryButtonText}
-            </CmssyLink>
+            </ShopAction>
           ) : null}
           {secondaryButtonText && secondaryButtonUrl ? (
-            <CmssyLink href={secondaryButtonUrl} className="shop-btn">
+            <ShopAction href={secondaryButtonUrl} className="shop-btn">
               {secondaryButtonText}
-            </CmssyLink>
+            </ShopAction>
           ) : null}
         </div>
       ) : null}

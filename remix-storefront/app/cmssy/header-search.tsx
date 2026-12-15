@@ -29,6 +29,8 @@ export function HeaderSearch({ placeholder }: { placeholder?: string }) {
       }}
     >
       <input
+        id="sku-search"
+        key={params.get("q") ?? ""}
         className={styles.searchInput}
         type="search"
         name="q"
@@ -36,9 +38,12 @@ export function HeaderSearch({ placeholder }: { placeholder?: string }) {
         defaultValue={params.get("q") ?? ""}
         aria-label={copy.searchAria}
       />
-      <button className={styles.searchButton} type="submit">
+      <button
+        className={styles.searchButton}
+        type="submit"
+        aria-label={copy.search}
+      >
         <SearchIcon />
-        {copy.search}
       </button>
     </form>
   );

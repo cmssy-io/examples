@@ -53,12 +53,16 @@ export default function BlogIndex({
   const locale = context?.locale;
 
   if (items.length === 0) {
-    return <div className={styles.empty}>No posts yet.</div>;
+    return (
+      <div className={styles.empty}>
+        {locale?.current === "pl" ? "Brak wpisów." : "No posts yet."}
+      </div>
+    );
   }
 
   return (
-    <div className={styles.grid}>
-      {items.map((post: Post) => {
+    <div className={styles.grid} data-stories>
+      {items.map((post: Post, index) => {
         const title =
           pickLocale(post.displayName, locale) ||
           pickLocale(post.seoTitle, locale) ||
@@ -72,6 +76,7 @@ export default function BlogIndex({
             locale={locale}
             href={`/${post.fullSlug.replace(/^\/+/, "")}`}
             className={styles.card}
+            data-cover={!!coverUrl}
           >
             {coverUrl && (
               <div className={styles.cover}>
@@ -81,7 +86,8 @@ export default function BlogIndex({
                   src={coverUrl}
                   alt={mediaAlt(cover) || title}
                   fill
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  loading={index === 0 ? "eager" : "lazy"}
+                  sizes="(max-width: 760px) 100vw, (max-width: 1360px) 50vw, 660px"
                   className={styles.coverImage}
                 />
               </div>
@@ -89,11 +95,33 @@ export default function BlogIndex({
             <div className={styles.body}>
               {post.publishedAt && (
                 <time dateTime={post.publishedAt} className={styles.date}>
-                  {new Date(post.publishedAt).toLocaleDateString()}
+                  {new Date(post.publishedAt).toLocaleDateString(
+                    locale?.current ?? "en",
+                    {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    },
+                  )}
                 </time>
               )}
               <h3 className={styles.title}>{title}</h3>
               {excerpt && <p className={styles.excerpt}>{excerpt}</p>}
+              <span className={styles.read}>
+                {locale?.current === "pl" ? "Czytaj artykuł" : "Read article"}
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  viewBox="0 0 24 24"
+                  aria-hidden
+                >
+                  <path d="M4 12h16M13 5l7 7-7 7" />
+                </svg>
+              </span>
             </div>
           </LocaleLink>
         );

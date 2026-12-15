@@ -1,14 +1,8 @@
 .layout {
   display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 48px);
   align-items: start;
-}
-
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
 }
 
 .lines {
@@ -20,7 +14,7 @@
   grid-template-columns: 1fr auto auto;
   gap: 16px;
   align-items: center;
-  padding: 16px 0;
+  padding: 22px 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -33,10 +27,13 @@
   flex-direction: column;
   gap: 3px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .lineName {
   font-weight: 650;
+  letter-spacing: -0.022em;
+  font-size: 16px;
 }
 
 .lineSku {
@@ -86,12 +83,16 @@
 }
 
 .summary {
-  padding: 20px;
+  padding: clamp(16px, 2vw, 32px);
   display: flex;
   flex-direction: column;
   gap: 14px;
   position: sticky;
-  top: 88px;
+  top: calc(var(--header-height) + 18px);
+  background: var(--muted);
+  border: 0;
+  box-shadow: none;
+  border-radius: 22px;
 }
 
 .row {
@@ -103,10 +104,11 @@
 .rowTotal {
   display: flex;
   justify-content: space-between;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 750;
   padding-top: 12px;
   border-top: 1px solid var(--border);
+  letter-spacing: -0.03em;
 }
 
 .taxLine {
@@ -133,13 +135,13 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   cursor: pointer;
   font-size: 14px;
 }
 
 .shippingOptionActive {
-  border-color: var(--foreground);
+  border-color: var(--primary);
 }
 
 .shippingEta {
@@ -154,7 +156,7 @@
 
 .form {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 8px;
 }
@@ -175,4 +177,35 @@
 .empty {
   padding: 56px 20px;
   text-align: center;
+}
+
+.summary input {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .summary {
+    position: static;
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 540px) {
+  .line {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+  }
+  .lineInfo {
+    grid-column: 1/-1;
+  }
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .discountRow {
+    flex-wrap: wrap;
+  }
+  .discountRow input {
+    flex: 1 1 130px;
+  }
 }

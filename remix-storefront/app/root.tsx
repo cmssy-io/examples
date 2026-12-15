@@ -1,3 +1,4 @@
+export { revalidateCatalog as shouldRevalidate } from "./lib/catalog-navigation";
 import {
   Links,
   Meta,
@@ -9,10 +10,7 @@ import {
 import type { Route } from "./+types/root";
 import { CartProvider } from "./components/shop/cart-provider";
 import { CartUiProvider } from "./components/shop/cart-ui";
-import {
-  CurrencyProvider,
-  LocaleProvider,
-} from "./components/shop/locale-ui";
+import { CurrencyProvider, LocaleProvider } from "./components/shop/locale-ui";
 import { shopLocale } from "./lib/locale";
 import { getCart } from "./services/cart";
 import { fetchShopSettings } from "./services/site";

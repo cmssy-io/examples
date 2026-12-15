@@ -1,3 +1,4 @@
+import { Action } from "./action";
 import { fields, mediaUrl, type BlockProps } from "@cmssy/react";
 
 export const heroProps = {
@@ -12,23 +13,28 @@ export const heroProps = {
   media: fields.media({ label: "Media (image or video)" }),
 };
 
-export function Hero({ content }: BlockProps<typeof heroProps>) {
+export function Hero({ content, context }: BlockProps<typeof heroProps>) {
+  const pl = context?.locale.current === "pl";
   const mediaSrc = mediaUrl(content.media);
 
   return (
-    <section>
+    <section className="wrap section lead">
       {content.badgeText ? <p>{content.badgeText}</p> : null}
       <h1>
         {content.heading}
         {content.headingHighlight ? <em>{content.headingHighlight}</em> : null}
       </h1>
       {content.subheading ? <p>{content.subheading}</p> : null}
-      {content.primaryButtonText && content.primaryButtonUrl ? (
-        <a href={content.primaryButtonUrl}>{content.primaryButtonText}</a>
-      ) : null}
-      {content.secondaryButtonText && content.secondaryButtonUrl ? (
-        <a href={content.secondaryButtonUrl}>{content.secondaryButtonText}</a>
-      ) : null}
+      <Action
+        href={content.primaryButtonUrl}
+        label={content.primaryButtonText}
+        pl={pl}
+      />
+      <Action
+        href={content.secondaryButtonUrl}
+        label={content.secondaryButtonText}
+        pl={pl}
+      />
       {mediaSrc ? <img src={mediaSrc} alt="" /> : null}
     </section>
   );

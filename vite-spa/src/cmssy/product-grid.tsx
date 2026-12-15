@@ -1,3 +1,4 @@
+import { ProductTile } from "../catalog";
 import { fields, type BlockProps } from "@cmssy/react";
 import { CATEGORY_MODEL } from "../services/catalog-models";
 import type { Product } from "../services/catalog";
@@ -25,18 +26,13 @@ export function ProductGrid({
   if (items.length === 0) return null;
 
   return (
-    <section>
+    <section className="wrap section">
       {content.heading ? <h2>{content.heading}</h2> : null}
-      <ul>
-        {items.map((product) => (
-          <li key={product.id}>
-            <a href={`/p/${product.slug}`}>
-              <strong>{product.title}</strong>
-              {product.sku ? <span>{product.sku}</span> : null}
-            </a>
-          </li>
+      <div className="products">
+        {items.map((item) => (
+          <ProductTile key={item.id} item={item} />
         ))}
-      </ul>
+      </div>
     </section>
   );
 }

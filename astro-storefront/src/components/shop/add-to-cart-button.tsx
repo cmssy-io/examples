@@ -2,16 +2,15 @@ import { useState } from "react";
 import { useCart } from "./cart-store";
 import { useCartUi } from "./cart-ui";
 import { useShopCopy } from "./locale-ui";
-import { Button } from "./ui/button";
+import { PlusIcon } from "./ui/icons";
+import styles from "./catalog.module.css";
 
 export function AddToCartButton({
   recordId,
   name,
-  label,
 }: {
   recordId: string;
   name: string;
-  label?: string;
 }) {
   const copy = useShopCopy();
   const { addToCart } = useCart();
@@ -19,9 +18,11 @@ export function AddToCartButton({
   const [adding, setAdding] = useState(false);
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
+    <button
+      type="button"
+      className={styles.add}
+      title={copy.add}
+      aria-label={(adding ? copy.adding : copy.add) + " - " + name}
       disabled={adding}
       onClick={async () => {
         setAdding(true);
@@ -32,7 +33,7 @@ export function AddToCartButton({
         }
       }}
     >
-      {adding ? copy.adding : (label ?? copy.add)}
-    </Button>
+      {adding ? "…" : <PlusIcon />}
+    </button>
   );
 }

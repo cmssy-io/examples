@@ -1,6 +1,9 @@
 import { fields, type BlockProps } from "@cmssy/react";
 import { CmssyLink } from "../components/cmssy-link";
-import type { Category } from "../services/catalog";
+import type { MegaCategory } from "./load-mega";
+import { ProductImage } from "../components/shop/ui/product-image";
+import { ArrowIcon } from "../components/shop/ui/icons";
+import { useShopCopy } from "../components/shop/locale-ui";
 import styles from "./category-grid.module.css";
 
 export const categoryGridProps = {
@@ -10,29 +13,38 @@ export const categoryGridProps = {
 export function CategoryGrid({
   content,
   data,
-}: BlockProps<typeof categoryGridProps, { items: Category[] }>) {
+}: BlockProps<
+  typeof categoryGridProps,
+  { items: Pick<MegaCategory, "id" | "name" | "slug" | "code" | "image">[] }
+>) {
   const items = data?.items ?? [];
+  const copy = useShopCopy();
   if (items.length === 0) return null;
 
   return (
     <section className={styles.section}>
-      {content.heading ? (
-        <h2 className={styles.heading}>{content.heading}</h2>
-      ) : null}
+      <div className={styles.top}>
+        {content.heading && <h2>{content.heading}</h2>}
+        <CmssyLink href="/c/all">
+          {copy.allProducts}
+          <ArrowIcon />
+        </CmssyLink>
+      </div>
       <div className={styles.grid}>
         {items.map((category) => (
           <CmssyLink
             key={category.id}
             href={`/c/${category.slug}`}
-            className={`shop-card ${styles.card}`}
+            className={styles.card}
           >
-            {category.code ? (
-              <span className={styles.code}>{category.code}</span>
-            ) : null}
+            <div className={styles.visual}>
+              <ProductImage
+                src={category.image}
+                code={category.code || ""}
+                className={styles.image}
+              />
+            </div>
             <strong>{category.name}</strong>
-            {category.description ? (
-              <span className="shop-muted">{category.description}</span>
-            ) : null}
           </CmssyLink>
         ))}
       </div>
