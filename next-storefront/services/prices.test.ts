@@ -14,8 +14,12 @@ vi.mock("@cmssy/core", async (importOriginal) => ({
   getBuyerCatalogPrices: vi.fn(async () => ({ items: [], total: 0 })),
 }));
 
-const { getBuyerCatalogPrices, getBuyerPrices, getPublicCatalogPrices } =
-  await import("@cmssy/core");
+const {
+  CmssyGraphqlError,
+  getBuyerCatalogPrices,
+  getBuyerPrices,
+  getPublicCatalogPrices,
+} = await import("@cmssy/core");
 const { memberAccessToken } = await import("@/lib/cmssy/member-token");
 const { activeChannel } = await import("@/services/channel");
 const { previewSecret } = await import("@/lib/cmssy/preview-secret");
@@ -146,9 +150,15 @@ describe("catalogue and product pricing", () => {
     );
   });
 
-  it.each([0, 50])(
-    "discards all prices when access is withheld at offset %i",
-    async (withheldOffset) => {
+  it.each([
+    { withheldOffset: 0, failure: false, refusal: false },
+    { withheldOffset: 50, failure: false, refusal: false },
+    { withheldOffset: 100, failure: true, refusal: false },
+    { withheldOffset: 100, failure: true, refusal: true },
+    { withheldOffset: null, failure: true, refusal: false },
+  ])(
+    "handles price access at $withheldOffset with network failure=$failure and refusal=$refusal",
+    async ({ withheldOffset, failure, refusal }) => {
       vi.mocked(memberAccessToken).mockResolvedValue(undefined);
       vi.mocked(activeChannel).mockResolvedValue({
         channel: {
@@ -176,7 +186,16 @@ describe("catalogue and product pricing", () => {
       };
       await read.withImplementation(
         async (_config, query) => {
+          if (failure && query.offset === 50) throw new Error("network down");
           const withheld = query.offset === withheldOffset;
+          if (withheld && refusal) {
+            throw new CmssyGraphqlError("refused", [
+              {
+                message: "refused",
+                extensions: { reason: "MEMBERS_ONLY", channel: "workshop" },
+              },
+            ]);
+          }
           return {
             items: withheld ? [] : [{ record, price: priceFor(record.id) }],
             priceWithheld: withheld ? "MEMBERS_ONLY" : null,
@@ -188,10 +207,20 @@ describe("catalogue and product pricing", () => {
           };
         },
         async () => {
-          const overlay = await loadCatalogOverlay({});
-          expect(overlay?.withheld).toBe("MEMBERS_ONLY");
-          expect(overlay?.rows.size).toBe(0);
-          expect(overlay?.nextChangeAt).toBe(timestamp);
+          if (withheldOffset === null) {
+            const log = vi.spyOn(console, "error").mockImplementation(() => {});
+            try {
+              expect(await loadCatalogOverlay({})).toBeNull();
+              expect(log).toHaveBeenCalled();
+            } finally {
+              log.mockRestore();
+            }
+          } else {
+            const overlay = await loadCatalogOverlay({});
+            expect(overlay?.withheld).toBe("MEMBERS_ONLY");
+            expect(overlay?.rows.size).toBe(0);
+            expect(overlay?.nextChangeAt).toBe(refusal ? null : timestamp);
+          }
           expect(read).toHaveBeenCalledTimes(withheldOffset === 0 ? 1 : 9);
         },
       );

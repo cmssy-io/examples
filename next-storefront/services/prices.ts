@@ -276,10 +276,19 @@ export async function loadCatalogOverlay(
         { length: Math.min(pageCount - start, PRICE_PAGE_CONCURRENCY) },
         (_, index) => readPage((start + index) * CATALOG_PAGE_SIZE),
       );
-      for (const page of await Promise.all(batch)) {
+      // A network failure must not mask a refusal from another page.
+      let failure: PromiseRejectedResult | undefined;
+      for (const result of await Promise.allSettled(batch)) {
+        if (result.status === "rejected") {
+          if (withheldBy(result.reason)) throw result.reason;
+          failure ??= result;
+          continue;
+        }
+        const page = result.value;
         if (page.withheld) return withheldOverlay(page);
         rows.push(...page.rows);
       }
+      if (failure) throw failure.reason;
     }
     return {
       rows: indexRows(rows),
