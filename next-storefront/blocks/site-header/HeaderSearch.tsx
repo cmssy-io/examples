@@ -24,7 +24,8 @@ export function HeaderSearch({
   const pathname = useShopPathname();
   const copy = useShopCopy();
   const input = useRef<HTMLInputElement>(null);
-  const hasListing = () => document.getElementById("listing-start") !== null;
+  const canSearchInPlace = () =>
+    pathname === "/c/all" && document.getElementById("listing-start") !== null;
   const term = params.get("q") ?? "";
 
   useEffect(() => {
@@ -51,7 +52,7 @@ export function HeaderSearch({
       onSubmit={(event) => {
         event.preventDefault();
         const q = input.current?.value.trim() ?? "";
-        if (hasListing()) {
+        if (canSearchInPlace()) {
           updateListing({ q }, true);
           input.current?.blur();
         } else {
@@ -79,7 +80,8 @@ export function HeaderSearch({
         aria-label={copy.searchAria}
         onFocus={onFocus}
         onChange={(event) => {
-          if (hasListing()) updateListing({ q: event.target.value }, true);
+          if (canSearchInPlace())
+            updateListing({ q: event.target.value }, true);
         }}
       />
       {placeholder && placeholder.length > 32 && (

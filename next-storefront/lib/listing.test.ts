@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canPageLocally,
   channelPrice,
   filterListing,
   listingProduct,
@@ -47,6 +48,16 @@ describe("product listing", () => {
     expect(data.matches.map((p) => p.id)).toEqual(["6205", "6204"]);
     expect(data.brands).toEqual(["fag", "skf"]);
     expect(data.stocks).toEqual(["in", "low"]);
+  });
+
+  it("stops paging from memory at the price change boundary", () => {
+    const change = "2026-12-15T10:00:00Z";
+    const now = Date.parse(change);
+    expect(canPageLocally(null, now)).toBe(true);
+    expect(canPageLocally(change, now - 1)).toBe(true);
+    expect(canPageLocally(change, now)).toBe(false);
+    expect(canPageLocally(change, now + 1)).toBe(false);
+    expect(canPageLocally("invalid", now)).toBe(false);
   });
 
   it("counts possible alternatives using the other active filters", () => {

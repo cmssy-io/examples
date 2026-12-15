@@ -72,7 +72,13 @@ async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
 export const loadMegaMenu = cache(
   async (locale?: string): Promise<MegaCategory[]> => {
     // Drafts can supply the only product in a category. Keep them request-local.
-    if (await previewSecret()) return buildMegaMenu(locale);
-    return cachedMenu(locale ?? "", () => buildMegaMenu(locale));
+    const menu = (await previewSecret())
+      ? buildMegaMenu(locale)
+      : cachedMenu(locale ?? "", () => buildMegaMenu(locale));
+    // A failed optional menu should neither block the listing nor cache an empty menu.
+    return menu.catch((error: unknown) => {
+      console.error("header: menu scan failed", error);
+      return [];
+    });
   },
 );

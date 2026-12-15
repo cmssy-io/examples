@@ -22,7 +22,7 @@ const { loadProductBySlug, loadProducts } = await import("./catalog");
 
 type Vars = {
   modelSlug: string;
-  filter?: { slug?: string };
+  filter?: { slug?: string; category?: string };
   previewSecret?: string | null;
 };
 
@@ -70,6 +70,33 @@ beforeEach(() => {
       rows.filter((row) => !slug || row.data.slug === slug).map(product),
     );
   });
+});
+
+it("keeps scoped results available if the menu scan fails and retries on the next request", async () => {
+  const locale = "fr-CA";
+  let fail = true;
+  queryScoped.mockImplementation(async (_doc, vars: Vars) => {
+    if (vars.modelSlug === "category")
+      return page([{ id: "c1", data: { name: "Valves", slug: "valves" } }]);
+    if (vars.modelSlug !== "product") return page([]);
+    if (fail && !vars.filter?.category)
+      throw new Error("menu scan unavailable");
+    return page([
+      product({ ...PUBLISHED, data: { ...PUBLISHED.data, category: "c1" } }),
+    ]);
+  });
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await loadMegaMenu(locale)).toEqual([]);
+    const result = await loadProducts({ locale, categoryId: "c1" });
+    expect(result.items.map((item) => item.id)).toEqual(["p-live"]);
+    fail = false;
+    expect(await loadMegaMenu(locale)).toMatchObject([
+      { slug: "valves", count: 1 },
+    ]);
+  } finally {
+    log.mockRestore();
+  }
 });
 
 describe("a draft product in Next draft mode", () => {

@@ -155,14 +155,16 @@ describe("catalogue and product pricing", () => {
   });
 
   it.each([
-    { withheldOffset: 0, failure: false, refusal: false },
-    { withheldOffset: 50, failure: false, refusal: false },
-    { withheldOffset: 100, failure: true, refusal: false },
-    { withheldOffset: 100, failure: true, refusal: true },
-    { withheldOffset: null, failure: true, refusal: false },
+    { withheldOffset: 0, calls: 1, failure: false, refusal: false },
+    { withheldOffset: 50, calls: 9, failure: false, refusal: false },
+    { withheldOffset: 100, calls: 9, failure: true, refusal: false },
+    { withheldOffset: 100, calls: 9, failure: true, refusal: true },
+    { withheldOffset: 450, calls: 10, failure: true, refusal: false },
+    { withheldOffset: 450, calls: 10, failure: true, refusal: true },
+    { withheldOffset: null, calls: 10, failure: true, refusal: false },
   ])(
     "handles price access at $withheldOffset with network failure=$failure and refusal=$refusal",
-    async ({ withheldOffset, failure, refusal }) => {
+    async ({ withheldOffset, failure, refusal, calls }) => {
       vi.mocked(memberAccessToken).mockResolvedValue(undefined);
       vi.mocked(activeChannel).mockResolvedValue({
         channel: {
@@ -204,8 +206,8 @@ describe("catalogue and product pricing", () => {
             items: withheld ? [] : [{ record, price: priceFor(record.id) }],
             priceWithheld: withheld ? "MEMBERS_ONLY" : null,
             nextChangeAt: withheld ? timestamp : null,
-            total: 5001,
-            hasMore: true,
+            total: 451,
+            hasMore: query.offset !== 450,
             currency: "EUR",
             displayMode: "net",
           };
@@ -224,7 +226,7 @@ describe("catalogue and product pricing", () => {
             expect(overlay?.rows.size).toBe(0);
             expect(overlay?.nextChangeAt).toBe(refusal ? null : timestamp);
           }
-          expect(read).toHaveBeenCalledTimes(withheldOffset === 0 ? 1 : 9);
+          expect(read).toHaveBeenCalledTimes(calls);
         },
       );
     },

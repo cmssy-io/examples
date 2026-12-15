@@ -68,6 +68,7 @@ async function Results({ category, brand, locale }: Props) {
         .map(({ slug, name, image }) => ({ slug, name, image }))}
       categorySlug={category?.slug ?? "all"}
       pageSize={PAGE_SIZE}
+      nextChangeAt={result.nextChangeAt}
       priceNotice={
         changesOn
           ? fill(copyFor(locale).priceChangesOn, { date: changesOn })

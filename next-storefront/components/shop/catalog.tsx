@@ -11,6 +11,7 @@ import {
 } from "./locale-ui";
 import { fill } from "@/lib/shop-copy";
 import {
+  canPageLocally,
   channelPrice,
   filterListing,
   listingQuery,
@@ -37,6 +38,7 @@ export function Catalog({
   brandSlug,
   pageSize,
   priceNotice,
+  nextChangeAt,
 }: {
   products: ListingProduct[];
   categories: CategoryOption[];
@@ -44,6 +46,7 @@ export function Catalog({
   brandSlug?: string;
   pageSize: number;
   priceNotice: string | null;
+  nextChangeAt: string | null;
 }) {
   const params = useSearchParams();
   const pathname = usePathname();
@@ -142,6 +145,8 @@ export function Catalog({
         aria-label={label}
         prefetch={false}
         onNavigate={(event) => {
+          // Let Next reload this dynamic route once the price list expires.
+          if (!canPageLocally(nextChangeAt, Date.now())) return;
           event.preventDefault();
           updateListing(patch);
         }}

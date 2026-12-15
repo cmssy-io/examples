@@ -88,6 +88,7 @@ describe("ProductCard in a NOK workspace", () => {
             categorySlug="all"
             pageSize={1}
             priceNotice="Channel price notice"
+            nextChangeAt="2026-01-01T00:00:00Z"
           />
         </CurrencyProvider>
       </LocaleProvider>,

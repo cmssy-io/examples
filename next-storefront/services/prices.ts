@@ -271,13 +271,13 @@ export async function loadCatalogOverlay(
     if (first.withheld) return withheldOverlay(first);
     const rows = [...first.rows];
     const pageCount = Math.ceil(first.total / CATALOG_PAGE_SIZE);
+    // A failed batch must not mask an access refusal on a later page.
+    let failure: PromiseRejectedResult | undefined;
     for (let start = 1; start < pageCount; start += PRICE_PAGE_CONCURRENCY) {
       const batch = Array.from(
         { length: Math.min(pageCount - start, PRICE_PAGE_CONCURRENCY) },
         (_, index) => readPage((start + index) * CATALOG_PAGE_SIZE),
       );
-      // A network failure must not mask a refusal from another page.
-      let failure: PromiseRejectedResult | undefined;
       for (const result of await Promise.allSettled(batch)) {
         if (result.status === "rejected") {
           if (withheldBy(result.reason)) throw result.reason;
@@ -288,8 +288,8 @@ export async function loadCatalogOverlay(
         if (page.withheld) return withheldOverlay(page);
         rows.push(...page.rows);
       }
-      if (failure) throw failure.reason;
     }
+    if (failure) throw failure.reason;
     return {
       rows: indexRows(rows),
       withheld: first.withheld,

@@ -59,6 +59,10 @@ export function listingQuery(current: string, patch: Patch): string {
   return params.toString();
 }
 
+export function canPageLocally(nextChangeAt: string | null, now: number) {
+  return nextChangeAt === null || now < Date.parse(nextChangeAt);
+}
+
 export function updateListing(patch: Patch, replace = false) {
   const { pathname, search } = window.location;
   const query = listingQuery(search, patch);
