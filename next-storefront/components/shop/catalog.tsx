@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   useShopCopy,
   useShopCurrency,
@@ -14,6 +15,7 @@ import {
   channelPrice,
   filterListing,
   listingQuery,
+  schedulePriceRefresh,
   toggle,
   updateListing,
   type ListingProduct,
@@ -47,6 +49,16 @@ export function Catalog({
   priceNotice: string | null;
   nextChangeAt: string | null;
 }) {
+  const router = useRouter();
+  const refreshed = useRef<string | null>(null);
+  useEffect(() => {
+    if (refreshed.current === nextChangeAt) return;
+    return schedulePriceRefresh(nextChangeAt, () => {
+      refreshed.current = nextChangeAt;
+      router.refresh();
+    });
+  }, [nextChangeAt, router]);
+
   const params = useSearchParams();
   const pathname = usePathname();
   const copy = useShopCopy();
@@ -155,11 +167,7 @@ export function Catalog({
 
   return (
     <>
-      <div
-        id="listing-start"
-        className={bar.start}
-        data-price-change-at={nextChangeAt}
-      />
+      <div id="listing-start" className={bar.start} />
       <div className={bar.toolbar}>
         <div className={bar.row}>
           <CatalogFilters

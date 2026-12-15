@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  canReuseListing,
   channelPrice,
   filterListing,
   listingProduct,
   listingQuery,
   priceInput,
   toggle,
+  schedulePriceRefresh,
   updateListing,
   type ListingProduct,
 } from "./listing";
@@ -51,44 +51,56 @@ describe("product listing", () => {
     expect(data.stocks).toEqual(["in", "low"]);
   });
 
-  it("stops paging from memory at the price change boundary", () => {
-    const change = "2026-12-15T10:00:00Z";
-    const now = Date.parse(change);
-    expect(canReuseListing(null, now)).toBe(true);
-    expect(canReuseListing(change, now - 1)).toBe(true);
-    expect(canReuseListing(change, now)).toBe(false);
-    expect(canReuseListing(change, now + 1)).toBe(false);
-    expect(canReuseListing("invalid", now)).toBe(false);
-  });
-
-  it("reloads expired prices for pagination, filters, sorting and search", () => {
-    const location = {
-      pathname: "/pl/c/all",
-      search: "?page=2&brand=skf",
-      assign: vi.fn(),
-      replace: vi.fn(),
-    };
-    vi.stubGlobal("window", { location });
-    vi.stubGlobal("document", {
-      getElementById: () => ({
-        dataset: { priceChangeAt: "2000-01-01T10:00:00Z" },
-      }),
+  it("refreshes prices once at the deadline without interrupting an active search", () => {
+    vi.useFakeTimers();
+    const refresh = vi.fn();
+    const replaceState = vi.fn();
+    vi.stubGlobal("window", {
+      location: { pathname: "/pl/c/all", search: "?page=2&brand=skf" },
+      history: { replaceState },
     });
+    vi.stubGlobal("document", { getElementById: () => null });
     try {
-      updateListing({ page: "3" });
-      updateListing({ max: "12" }, true);
-      updateListing({ sort: "price" });
+      schedulePriceRefresh(new Date(Date.now() + 1000).toISOString(), refresh);
+      vi.advanceTimersByTime(999);
+      expect(refresh).not.toHaveBeenCalled();
+      updateListing({ q: "6" }, true);
+      vi.advanceTimersByTime(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
       updateListing({ q: "6204" }, true);
-      expect(location.assign.mock.calls).toEqual([
-        ["/pl/c/all?brand=skf&page=3"],
-        ["/pl/c/all?brand=skf&sort=price"],
-      ]);
-      expect(location.replace.mock.calls).toEqual([
-        ["/pl/c/all?brand=skf&max=12"],
-        ["/pl/c/all?brand=skf&q=6204"],
-      ]);
+      expect(replaceState).toHaveBeenLastCalledWith(
+        null,
+        "",
+        "/pl/c/all?brand=skf&q=6204",
+      );
+      vi.advanceTimersByTime(1000);
+      expect(refresh).toHaveBeenCalledTimes(1);
     } finally {
       vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it("handles long, cancelled and expired price schedules", () => {
+    vi.useFakeTimers();
+    const refresh = vi.fn();
+    try {
+      const month = 30 * 24 * 60 * 60 * 1000;
+      const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+      schedulePriceRefresh(null, refresh);
+      schedulePriceRefresh("invalid", refresh);
+      const cancel = schedulePriceRefresh(at(500), refresh);
+      cancel?.();
+      schedulePriceRefresh(at(month), refresh);
+      vi.advanceTimersByTime(month - 1);
+      expect(refresh).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
+      schedulePriceRefresh(at(-500), refresh);
+      vi.runOnlyPendingTimers();
+      expect(refresh).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
     }
   });
 

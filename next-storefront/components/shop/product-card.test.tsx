@@ -10,6 +10,7 @@ const pathname = vi.hoisted(() => ({ current: "/" }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname.current,
+  useRouter: () => ({ refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams("q=bolt&page=2"),
 }));
 vi.mock("./add-to-cart-button", () => ({ AddToCartButton: () => null }));
@@ -97,7 +98,6 @@ describe("ProductCard in a NOK workspace", () => {
       html.match(/href="\/no\/catalog\/fasteners\/anchor-bolt"/g),
     ).toHaveLength(3);
     expect(html).toContain('href="/no/c/all?q=bolt"');
-    expect(html).toContain('data-price-change-at="2026-01-01T00:00:00Z"');
     expect(html).not.toContain('href="/no/catalog/allen-bolt"');
     expect(html).not.toContain("Channel price notice");
   });
