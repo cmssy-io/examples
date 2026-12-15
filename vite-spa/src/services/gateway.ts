@@ -61,6 +61,8 @@ export const MODEL_RECORDS_QUERY = `query PublicModelRecords($workspaceId: Strin
     model {
       records(workspaceId: $workspaceId, modelSlug: $modelSlug, filter: $filter, sort: $sort, locale: $locale, limit: $limit, offset: $offset) {
         items { id data }
+        total
+        hasMore
       }
     }
   }

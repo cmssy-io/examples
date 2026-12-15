@@ -58,9 +58,9 @@ so every read and write here is this app's own typed GraphQL:
 
 - **Typed queries** - `src/graphql/**/*.graphql` → `pnpm codegen` → `src/services/*.ts`.
   A field the API does not have is a build error, not a runtime `undefined`.
-- **Products** - `src/services/catalog.ts` reads the `product` and `category` models.
-  `/c/[slug]` renders facets, sort and pager as plain server markup; only the grid is an
-  island, for quick-add.
+- **Products** - `src/services/catalog.ts` resolves the product, category and brand models.
+  The server loads cards for the selected category and its descendants. A React island
+  handles search, filters, sorting, pagination and quick add in the browser.
 - **Cart + checkout** - [Astro Actions](https://docs.astro.build/en/guides/actions/) in
   `src/actions/index.ts`: `actions.cart.*`, inputs typed with `astro/zod`, failures thrown
   as `ActionError`. The islands call them through `src/lib/actions/`, which turns the
@@ -117,7 +117,7 @@ parts (`Blocks.tsx`, the footer `Region`) get a `LocaleProvider` and nothing mor
 | Hydrates (`src/islands/`)                                          | Server HTML                         |
 | ------------------------------------------------------------------ | ----------------------------------- |
 | header region - the two layout blocks, for cart button + mega menu | every page block, the footer region |
-| cart drawer, cart view, buy box, catalog grid                      | catalogue facets, sort, pager       |
+| cart drawer, cart view, buy box, catalog grid and controls         |                                     |
 |                                                                    | product gallery, specs, prose       |
 |                                                                    | the order receipt                   |
 

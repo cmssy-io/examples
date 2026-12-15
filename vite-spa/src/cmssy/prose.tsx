@@ -8,5 +8,10 @@ export function Prose({
   data,
 }: BlockProps<typeof proseProps, { html: string }>) {
   if (!data?.html) return null;
-  return <div dangerouslySetInnerHTML={{ __html: data.html }} />;
+  return (
+    <div
+      className="wrap section prose"
+      dangerouslySetInnerHTML={{ __html: data.html }}
+    />
+  );
 }

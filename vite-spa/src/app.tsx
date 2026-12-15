@@ -1,3 +1,4 @@
+import { Catalog } from "./catalog";
 import { useEffect, useState } from "react";
 import { CmssyRoute } from "@cmssy/react/spa";
 import { cmssy } from "./cmssy.config";
@@ -35,13 +36,17 @@ export function App() {
         </main>
       )}
     >
-      {({ Region, Blocks }) => (
+      {({ Region, Blocks, data }) => (
         <>
           <Region id="header" />
           <main>
             <Blocks />
           </main>
           <Region id="footer" />
+          <Catalog
+            key={data.locale}
+            locales={{ current: data.locale, default: data.defaultLocale }}
+          />
         </>
       )}
     </CmssyRoute>

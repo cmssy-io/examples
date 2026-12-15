@@ -1,62 +1,77 @@
 .section {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 7%;
   align-items: center;
-  margin-bottom: 40px;
+  background: var(--muted);
+  border-radius: 26px;
+  padding: clamp(26px, 4.4vw, 66px);
+  margin-bottom: var(--section-gap);
 }
-
 .mediaFirst .body {
   order: 2;
 }
-
-.mediaFirst .media {
+.mediaFirst .media,
+.mediaFirst .panel {
   order: 1;
 }
-
+.heading {
+  margin: 0 0 18px;
+}
+.text {
+  font-size: 16px;
+  margin: 0 0 26px;
+  line-height: 1.58;
+  color: var(--muted-foreground);
+  max-width: 54ch;
+}
+.bullets {
+  margin: 0 0 26px;
+  padding: 0;
+  list-style: none;
+}
+.bullets li {
+  display: flex;
+  gap: 16px;
+  padding-block: 18px;
+  align-items: baseline;
+}
+.bullets li + li {
+  border-top: 1px solid var(--border);
+}
+.bullets li::before {
+  content: "";
+  display: block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 14px;
+  border-right: 2px solid var(--primary);
+  border-bottom: 2px solid var(--primary);
+  transform: rotate(45deg);
+}
+.media {
+  position: relative;
+  min-height: 280px;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+.panel .bullets {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 510;
+  letter-spacing: -0.016em;
+}
 @media (max-width: 860px) {
   .section {
     grid-template-columns: 1fr;
+    gap: 24px;
   }
-
   .mediaFirst .body,
-  .mediaFirst .media {
+  .mediaFirst .media,
+  .mediaFirst .panel {
     order: initial;
   }
-}
-
-.heading {
-  font-size: 24px;
-  margin: 0 0 12px;
-}
-
-.text {
-  margin: 0 0 16px;
-  color: var(--muted-foreground);
-  max-width: 52ch;
-}
-
-.bullets {
-  margin: 0 0 20px;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
-}
-
-.media {
-  position: relative;
-  min-height: 260px;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid var(--border);
-}
-
-.image {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  .panel .bullets {
+    font-size: 15px;
+  }
 }

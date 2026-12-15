@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { Icon, Mark } from "../icons";
+import { catalogLink, localizedPath } from "../lib/links";
 import { fields, type BlockProps } from "@cmssy/react";
 import type { Category } from "../services/catalog";
 import { CATEGORY_MODEL } from "../services/catalog-models";
@@ -41,6 +44,7 @@ export interface SiteHeaderData {
 export function SiteHeader({
   content,
   data,
+  context,
 }: BlockProps<typeof siteHeaderProps, SiteHeaderData>) {
   const all = data?.categories ?? [];
   const picked = (content.navCategories ?? [])
@@ -54,44 +58,79 @@ export function SiteHeader({
         .filter((category): category is Category => Boolean(category))
     : all;
 
+  const locales = context?.locale ?? {
+    current: "en",
+    default: "en",
+    enabled: ["en"],
+  };
+  const pl = locales.current === "pl";
+  useEffect(() => {
+    document.documentElement.lang = locales.current;
+    document.title = [
+      content.brandName,
+      document.querySelector("main h1,main h2")?.textContent,
+    ]
+      .filter(Boolean)
+      .join(" | ");
+  }, [locales.current, content.brandName]);
   return (
     <header>
-      <div>
-        {content.utilityNote ? <span>{content.utilityNote}</span> : null}
-        {content.hoursNote ? <span>{content.hoursNote}</span> : null}
-        {content.signInLabel ? (
-          <a href="/account">{content.signInLabel}</a>
-        ) : null}
-      </div>
-
-      <a href="/">
-        <strong>{content.brandName}</strong>
-        {content.brandKicker ? <span>{content.brandKicker}</span> : null}
-      </a>
-
-      {content.searchPlaceholder ? (
-        <form action="/c/all" method="get">
-          <input
-            type="search"
-            name="q"
-            placeholder={content.searchPlaceholder}
-          />
-        </form>
-      ) : null}
-
-      {categories.length > 0 ? (
-        <nav>
-          <ul>
-            {categories.map((category) => (
-              <li key={category.id}>
-                <a href={`/c/${category.slug}`}>{category.name}</a>
-              </li>
+      <div className="mast wrap">
+        <a className="logo" href={localizedPath("/", locales)}>
+          <Mark />
+          {content.brandName}
+        </a>
+        <details
+          className="menu"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") e.currentTarget.open = false;
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget))
+              e.currentTarget.open = false;
+          }}
+        >
+          <summary>
+            <Icon name="grid" />
+            {pl ? "Katalog" : "Catalog"}
+          </summary>
+          <nav
+            onClick={(e) =>
+              e.currentTarget.closest("details")?.removeAttribute("open")
+            }
+          >
+            <a href="#catalog">{pl ? "Wszystkie części" : "All parts"}</a>
+            {categories.map((c) => (
+              <a key={c.id} href={catalogLink(c.slug)}>
+                {c.name}
+              </a>
             ))}
-          </ul>
-        </nav>
-      ) : null}
-
-      {content.dispatchNote ? <span>{content.dispatchNote}</span> : null}
+          </nav>
+        </details>
+        <a
+          className="search"
+          href="#catalog?search"
+          aria-label={content.searchPlaceholder || (pl ? "Szukaj" : "Search")}
+        >
+          <Icon name="search" />
+          <span>{content.searchPlaceholder}</span>
+        </a>
+        {content.dispatchNote && (
+          <span className="dispatch">{content.dispatchNote}</span>
+        )}
+        {locales.enabled
+          .filter((code) => code !== locales.current)
+          .map((code) => (
+            <a
+              key={code}
+              className="language"
+              href={localizedPath(location.pathname, locales, code)}
+              hrefLang={code}
+            >
+              {code.toUpperCase()}
+            </a>
+          ))}
+      </div>
     </header>
   );
 }

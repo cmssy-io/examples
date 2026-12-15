@@ -25,6 +25,15 @@ export const shopHeroBlock = defineBlock({
   label: "Shop hero",
   component: ShopHero,
   props: shopHeroProps,
+  loader: async ({ context }) => {
+    if (!context) return { items: [] };
+    const { loadProducts } = await import("../services/catalog");
+    const products = await loadProducts(context.locale, {
+      limit: 8,
+      sort: "-price",
+    });
+    return { items: products.filter((item) => item.image) };
+  },
 });
 
 export const promoStripBlock = defineBlock({
@@ -68,13 +77,25 @@ export const categoryGridBlock = defineBlock({
   component: CategoryGrid,
   props: categoryGridProps,
   loader: async ({ context }) => {
-    const { loadCategories } = await import("../services/catalog");
     if (!context) return { items: [] };
+    const { loadCategories, loadProducts } = await import(
+      "../services/catalog"
+    );
+    const [categories, products] = await Promise.all([
+      loadCategories(context.locale),
+      loadProducts(context.locale, { limit: Infinity }),
+    ]);
+    const parents = new Set(categories.map((c) => c.parentId));
     return {
-      items: await loadCategories({
-        current: context.locale.current,
-        default: context.locale.default,
-      }),
+      items: categories
+        .filter((c) => !parents.has(c.id))
+        .map((c) => ({
+          ...c,
+          image:
+            c.image ??
+            products.find((p) => p.categoryId === c.id && p.image)?.image ??
+            null,
+        })),
     };
   },
 });

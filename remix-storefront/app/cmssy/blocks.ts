@@ -1,3 +1,4 @@
+import { leafCategories } from "../lib/category-tree";
 import { defineBlock } from "@cmssy/react";
 import { BlogIndex, blogIndexProps } from "./blog-index";
 import { CategoryGrid, categoryGridProps } from "./category-grid";
@@ -26,6 +27,15 @@ export const shopHeroBlock = defineBlock({
   label: "Shop hero",
   component: ShopHero,
   props: shopHeroProps,
+  loader: async ({ context }) => {
+    const { loadMegaMenu } = await import("./load-mega");
+    const bearing = (await loadMegaMenu(context?.locale.current)).find(
+      (c) => c.slug === "bearings",
+    );
+    return {
+      category: bearing ? { name: bearing.name, slug: bearing.slug } : null,
+    };
+  },
 });
 
 export const promoStripBlock = defineBlock({
@@ -76,8 +86,19 @@ export const categoryGridBlock = defineBlock({
   component: CategoryGrid,
   props: categoryGridProps,
   loader: async ({ context }) => {
-    const { loadCategories } = await import("../services/catalog");
-    return { items: await loadCategories(context?.locale.current) };
+    const { loadMegaMenu } = await import("./load-mega");
+    const categories = await loadMegaMenu(context?.locale.current);
+    return {
+      items: leafCategories(categories).map(
+        ({ id, name, slug, image, code }) => ({
+          id,
+          name,
+          slug,
+          image,
+          code,
+        }),
+      ),
+    };
   },
 });
 

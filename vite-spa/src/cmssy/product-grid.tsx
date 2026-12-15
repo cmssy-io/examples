@@ -1,3 +1,4 @@
+import { ProductTile } from "../catalog";
 import { fields, type BlockProps } from "@cmssy/react";
 import { CATEGORY_MODEL } from "../services/catalog-models";
 import type { Product } from "../services/catalog";
@@ -11,8 +12,8 @@ export const productGridProps = {
   }),
   sort: fields.select({
     label: "Sort",
-    options: ["title_asc", "price_asc", "price_desc"],
-    defaultValue: "title_asc",
+    options: ["title", "price", "-price"],
+    defaultValue: "title",
   }),
   limit: fields.number({ label: "Products shown", defaultValue: 8 }),
 };
@@ -25,18 +26,13 @@ export function ProductGrid({
   if (items.length === 0) return null;
 
   return (
-    <section>
+    <section className="wrap section">
       {content.heading ? <h2>{content.heading}</h2> : null}
-      <ul>
-        {items.map((product) => (
-          <li key={product.id}>
-            <a href={`/p/${product.slug}`}>
-              <strong>{product.title}</strong>
-              {product.sku ? <span>{product.sku}</span> : null}
-            </a>
-          </li>
+      <div className="products">
+        {items.map((item) => (
+          <ProductTile key={item.id} item={item} />
         ))}
-      </ul>
+      </div>
     </section>
   );
 }

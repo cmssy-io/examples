@@ -1,4 +1,9 @@
-import { createContext, useContext, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   localePath,
   stripLocalePrefix,
@@ -23,7 +28,9 @@ export function LocaleProvider({
   children: ReactNode;
 }) {
   return (
-    <LocationContext.Provider value={value}>{children}</LocationContext.Provider>
+    <LocationContext.Provider value={value}>
+      {children}
+    </LocationContext.Provider>
   );
 }
 
@@ -65,6 +72,21 @@ export function useShopPathname(): string {
   return stripLocalePrefix(location.pathname, location);
 }
 
+function subscribeSearch(notify: () => void) {
+  window.addEventListener("popstate", notify);
+  window.addEventListener("shop:search", notify);
+  return () => {
+    window.removeEventListener("popstate", notify);
+    window.removeEventListener("shop:search", notify);
+  };
+}
 export function useShopSearch(): URLSearchParams {
-  return new URLSearchParams(useShopLocation().search);
+  const { search } = useShopLocation();
+  return new URLSearchParams(
+    useSyncExternalStore(
+      subscribeSearch,
+      () => window.location.search,
+      () => search,
+    ),
+  );
 }

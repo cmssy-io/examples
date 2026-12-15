@@ -1,3 +1,4 @@
+import { Action } from "./action";
 import { fields, mediaUrl, type BlockProps } from "@cmssy/react";
 
 export const featureMediaProps = {
@@ -22,25 +23,32 @@ export const featureMediaProps = {
   }),
 };
 
-export function FeatureMedia({ content }: BlockProps<typeof featureMediaProps>) {
+export function FeatureMedia({
+  content,
+  context,
+}: BlockProps<typeof featureMediaProps>) {
   const bullets = content.bullets ?? [];
 
   const mediaSrc = mediaUrl(content.media);
 
   return (
-    <section>
-      <h2>{content.heading}</h2>
-      {content.text ? <p>{content.text}</p> : null}
-      {bullets.length > 0 ? (
-        <ul>
-          {bullets.map((bullet, index) => (
-            <li key={index}>{bullet.text}</li>
-          ))}
-        </ul>
-      ) : null}
-      {content.buttonText && content.buttonUrl ? (
-        <a href={content.buttonUrl}>{content.buttonText}</a>
-      ) : null}
+    <section className="wrap section feature">
+      <div>
+        <h2>{content.heading}</h2>
+        {content.text ? <p>{content.text}</p> : null}
+        {bullets.length > 0 ? (
+          <ul>
+            {bullets.map((bullet, index) => (
+              <li key={index}>{bullet.text}</li>
+            ))}
+          </ul>
+        ) : null}
+        <Action
+          href={content.buttonUrl}
+          label={content.buttonText}
+          locale={context?.locale}
+        />
+      </div>
       {mediaSrc ? <img src={mediaSrc} alt="" /> : null}
     </section>
   );

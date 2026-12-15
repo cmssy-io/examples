@@ -1,3 +1,4 @@
+import { link } from "../lib/links";
 import { fields, type BlockProps } from "@cmssy/react";
 import type { Post } from "../services/posts";
 
@@ -13,16 +14,22 @@ export const blogIndexProps = {
 
 export function BlogIndex({
   data,
+  context,
 }: BlockProps<typeof blogIndexProps, { items: Post[] }>) {
   const items = data?.items ?? [];
   if (items.length === 0) return null;
 
   return (
-    <section>
+    <section className="wrap section posts">
       <ul>
         {items.map((post) => (
           <li key={post.id}>
-            <a href={post.fullSlug}>
+            <a
+              href={link(
+                "/" + post.fullSlug.replace(/^\/+/, ""),
+                context?.locale,
+              )}
+            >
               <strong>{post.title}</strong>
               {post.summary ? <span>{post.summary}</span> : null}
             </a>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { fetchSiteConfig, resolveSiteLocales } from "@/services/site";
 import { splitLocaleFromPath } from "@/lib/locale-path";
+import { Journal } from "@/components/journal";
 import "@/styles/globals.css";
 
 // No layout regions here. The demo workspace's header and footer are the
@@ -20,14 +21,17 @@ export default async function SiteLayout({
   params: Promise<{ path?: string[] }>;
 }) {
   const { path } = await params;
-  const { locale } = splitLocaleFromPath(path, await resolveSiteLocales());
+  const locales = await resolveSiteLocales();
+  const { locale, path: segments } = splitLocaleFromPath(path, locales);
 
   // `lang` must be the language actually rendered - screen readers and the
   // editor smoke test both read it.
   return (
     <html lang={locale}>
       <body>
-        <main>{children}</main>
+        <Journal locale={locale} site={locales} segments={segments}>
+          {children}
+        </Journal>
       </body>
     </html>
   );

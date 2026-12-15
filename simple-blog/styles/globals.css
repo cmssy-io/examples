@@ -1,26 +1,148 @@
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/source-serif-4";
 :root {
-  --background: #ffffff;
-  --foreground: #0a0a0a;
+  --ink: #19152d;
+  --paper: #fbfaff;
+  --violet: #5c36df;
+  --line: #dbd8e6;
+  --grey: #59556c;
+  --serif: "Source Serif 4 Variable", Georgia, serif;
 }
-
-*,
-*::before,
-*::after {
+* {
   box-sizing: border-box;
 }
-
-html,
 body {
   margin: 0;
-  padding: 0;
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family:
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.5 "Space Grotesk Variable",
     system-ui,
-    -apple-system,
     sans-serif;
-  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: #d9ccff;
+  color: #160947;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:focus-visible {
+  outline: 3px solid var(--violet);
+  outline-offset: 5px;
+}
+.journal {
+  width: min(1200px, 89%);
+  margin: auto;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.masthead,
+.colophon,
+.wordmark,
+.languages,
+.colophon a,
+.back {
+  display: flex;
+  align-items: center;
+}
+.masthead,
+.colophon {
+  justify-content: space-between;
+}
+.masthead {
+  padding: 26px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wordmark {
+  font-size: clamp(23px, 2.1vw, 30px);
+  letter-spacing: -0.07em;
+  font-weight: 700;
+  line-height: 1;
+}
+.wordmark span {
+  font-weight: 430;
+  margin-left: 0.23em;
+}
+.wordmark svg,
+.colophon svg {
+  color: var(--violet);
+  margin-right: 0.35em;
+}
+.languages {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.languages a {
+  font-size: 13px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 34px;
+  border-radius: 20px;
+}
+.languages a[aria-current] {
+  background: var(--ink);
+  color: white;
+}
+.languages a:hover,
+.colophon a:hover {
+  color: var(--violet);
+}
+.languages a:hover {
+  background: #ebe5ff;
+}
+main {
+  flex: 1;
+}
+.colophon {
+  padding: 26px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: clamp(54px, 7vw, 100px);
+}
+.colophon svg {
+  width: 24px;
+}
+.colophon span,
+.back span {
+  font-size: 20px;
+  margin-inline: 6px;
+}
+.back {
+  margin: clamp(40px, 6vw, 80px) auto 22px;
+  max-width: 730px;
+  font-size: 15px;
+  color: var(--violet);
+  font-weight: 600;
+}
+.back:hover {
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  .masthead {
+    padding-block: 18px;
+  }
+  .wordmark svg {
+    width: 29px;
+  }
+  .journal {
+    width: 90%;
+  }
+  .languages a {
+    min-width: 32px;
+  }
+  .colophon {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

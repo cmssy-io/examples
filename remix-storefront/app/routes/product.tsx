@@ -93,7 +93,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
           <h1 className={styles.title}>{product.title}</h1>
           {product.brand ? (
             <p className={styles.brand}>
-              {copy.by} {product.brand}
+              {copy.by} {product.brand.name}
             </p>
           ) : null}
 

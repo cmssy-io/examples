@@ -1,3 +1,4 @@
+export { revalidateCatalog as shouldRevalidate } from "../lib/catalog-navigation";
 import { Outlet } from "react-router";
 import { Region } from "../cmssy/region";
 import { CartDrawer } from "../components/shop/cart-drawer";

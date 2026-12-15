@@ -1,3 +1,4 @@
+export { revalidateCatalog as shouldRevalidate } from "./lib/catalog-navigation";
 import {
   Links,
   Meta,
@@ -9,10 +10,7 @@ import {
 import type { Route } from "./+types/root";
 import { CartProvider } from "./components/shop/cart-provider";
 import { CartUiProvider } from "./components/shop/cart-ui";
-import {
-  CurrencyProvider,
-  LocaleProvider,
-} from "./components/shop/locale-ui";
+import { CurrencyProvider, LocaleProvider } from "./components/shop/locale-ui";
 import { shopLocale } from "./lib/locale";
 import { getCart } from "./services/cart";
 import { fetchShopSettings } from "./services/site";
@@ -29,16 +27,6 @@ import shopStyles from "./styles/shop.css?url";
 export const middleware: Route.MiddlewareFunction[] = [shopMiddleware];
 
 export const links: Route.LinksFunction = () => [
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
-  {
-    rel: "preconnect",
-    href: "https://fonts.gstatic.com",
-    crossOrigin: "anonymous",
-  },
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
-  },
   { rel: "stylesheet", href: shopStyles },
 ];
 

@@ -1,15 +1,10 @@
-/* Shared Button — mirrors the cmssy design-system Button (shadcn-style).
-   Solid near-black default, outline, and ghost variants; sm/md/lg sizes.
-   Also usable via `buttonClass()` on a Next <Link> so server-rendered
-   catalog links get the exact same treatment. */
-
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   white-space: nowrap;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
@@ -26,7 +21,9 @@
 
 .btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--ring);
 }
 
 .btn:disabled,
@@ -82,6 +79,6 @@
   padding: 0 16px;
 }
 .lg {
-  height: 40px;
+  min-height: 48px;
   padding: 0 20px;
 }

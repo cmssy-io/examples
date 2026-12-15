@@ -1,52 +1,82 @@
 .prose {
+  font-family: var(--serif);
+  font-size: clamp(19px, 1.65vw, 23px);
+  line-height: 1.64;
+  max-width: 730px;
   margin: 0 auto;
-  max-width: 42rem;
-  padding: 3rem 1.5rem;
-  font-family:
-    system-ui,
-    -apple-system,
-    sans-serif;
-  color: #0a0a0a;
-  line-height: 1.7;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.012em;
 }
-
-.prose h2 {
-  margin: 2.5rem 0 1rem;
-  font-size: 1.875rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
+.prose h2,
 .prose h3 {
-  margin: 2rem 0 0.75rem;
-  font-size: 1.375rem;
-  font-weight: 600;
+  font-family: "Space Grotesk Variable", sans-serif;
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+  margin: 1.5em 0 0.45em;
 }
-
+.prose h2 {
+  font-size: clamp(32px, 3vw, 46px);
+}
+.prose h3 {
+  font-size: clamp(25px, 2.4vw, 36px);
+}
 .prose p {
-  margin: 0 0 1.25rem;
+  margin: 0 0 1.15em;
 }
-
+.prose strong {
+  font-weight: 630;
+}
+.prose a {
+  color: var(--violet);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+.prose a:hover {
+  text-decoration-thickness: 2px;
+}
 .prose ul,
 .prose ol {
-  margin: 0 0 1.25rem;
-  padding-left: 1.5rem;
+  padding-left: 1.2em;
 }
-
-.prose li {
-  margin: 0.375rem 0;
+.prose li::marker {
+  color: var(--violet);
 }
-
-.prose a {
-  color: #7c3aed;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+:global([data-view="story"]) .prose h2:first-child {
+  margin: 0 0 0.6em;
+  font-size: clamp(46px, 6vw, 82px);
+  letter-spacing: -0.07em;
 }
-
-.prose a:hover {
-  opacity: 0.8;
+:global([data-view="index"]) main:has([data-stories]) .prose {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  max-width: none;
+  padding-block: clamp(30px, 4.2vw, 64px);
+  font:
+    500 clamp(15px, 1.22vw, 17px) / 1.58 "Space Grotesk Variable",
+    sans-serif;
+  color: var(--grey);
+  flex-wrap: wrap;
 }
-
-.prose strong {
-  font-weight: 600;
+:global([data-view="index"]) main:has([data-stories]) .prose h2 {
+  font-size: clamp(66px, 7.6vw, 112px);
+  letter-spacing: -0.085em;
+  line-height: 1;
+  margin: 0;
+  color: var(--ink);
+}
+:global([data-view="index"]) main:has([data-stories]) .prose p {
+  margin: 0;
+  max-width: 49ch;
+}
+@media (max-width: 780px) {
+  :global([data-view="index"]) main:has([data-stories]) .prose {
+    gap: 16px;
+    align-items: start;
+    flex-direction: column;
+  }
 }

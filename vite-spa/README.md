@@ -32,8 +32,10 @@ block's content and loader data, then renders it with the synchronous
 `CmssyBlocks` / `CmssyLayoutRegion`. The delivery API answers the browser
 directly: `Access-Control-Allow-Origin: *`, no cookies, no proxy.
 
-The blocks in `src/cmssy` are the same components the Remix and Astro examples
-use - block code is framework-free.
+The storefronts share their CMS block schemas. This SPA has its own layout
+and a read-only parts catalog. Open #catalog to filter by category, name, SKU
+or brand. Product details also use URL fragments, so links work on static hosts.
+The demo fetches the catalog in batches and sorts localized titles in the browser.
 
 ## What this app does not have
 

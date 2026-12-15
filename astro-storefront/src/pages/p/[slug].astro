@@ -78,7 +78,7 @@ const title = product
           <span class={styles.sku}>{product.sku}</span>
           <h1 class={styles.title}>{product.title}</h1>
           {product.brand ? (
-            <p class={styles.brand}>{copy.by} {product.brand}</p>
+            <p class={styles.brand}>{copy.by} {product.brand.name}</p>
           ) : null}
 
           <BuyBoxIsland

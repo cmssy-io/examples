@@ -17,6 +17,8 @@
     "@cmssy/core": "^19.46.1",
     "@cmssy/next": "^19.46.1",
     "@cmssy/react": "^19.46.1",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "next": "^16.3.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

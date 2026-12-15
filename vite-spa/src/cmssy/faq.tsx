@@ -19,16 +19,16 @@ export function Faq({ content }: BlockProps<typeof faqProps>) {
   if (items.length === 0) return null;
 
   return (
-    <section>
+    <section className="wrap section faq">
       {content.heading ? <h2>{content.heading}</h2> : null}
-      <dl>
+      <div>
         {items.map((item, index) => (
-          <div key={index}>
-            <dt>{item.question}</dt>
-            {item.answer ? <dd>{item.answer}</dd> : null}
-          </div>
+          <details key={index}>
+            <summary>{item.question}</summary>
+            {item.answer ? <p>{item.answer}</p> : null}
+          </details>
         ))}
-      </dl>
+      </div>
     </section>
   );
 }
