@@ -54,6 +54,12 @@ function render(locale: string, currency: string | null): string {
 }
 
 describe("ProductCard in a NOK workspace", () => {
+  it("links filtered results to the localized product path", () => {
+    expect(render("no", "NOK")).toContain(
+      'href="/no/catalog/fasteners/anchor-bolt"',
+    );
+  });
+
   it("prices in kroner on the Norwegian shop", () => {
     const html = render("no", "NOK");
     expect(html).toContain("21,00 kr");

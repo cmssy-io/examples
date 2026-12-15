@@ -1,74 +1,267 @@
-.hero :global(.shop-btn),
-.hero :global(.shop-btn):hover:not(:disabled) {
-  background: transparent;
-  border-color: color-mix(in oklab, var(--primary-foreground) 45%, transparent);
-  color: var(--primary-foreground);
-}
-
-.hero :global(.shop-btn):hover:not(:disabled) {
-  border-color: var(--primary-foreground);
-}
-
-.hero :global(.shop-btn-primary),
-.hero :global(.shop-btn-primary):hover:not(:disabled) {
-  background: var(--primary-foreground);
-  border-color: var(--primary-foreground);
-  color: var(--foreground);
-}
-
 .hero {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 32px;
+  position: relative;
+}
+.stage {
+  isolation: isolate;
+  position: relative;
+  min-height: clamp(470px, 36vw, 562px);
+  display: flex;
   align-items: center;
-  padding: 32px;
-  border-radius: var(--radius-md);
-  background: var(--foreground);
-  color: var(--primary-foreground);
-  margin-bottom: 40px;
+  background: #020820;
+  color: white;
+  padding-block: clamp(50px, 5vw, 78px);
 }
-
-@media (max-width: 860px) {
-  .hero {
-    grid-template-columns: 1fr;
-  }
+.stage::before,
+.stage::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
 }
-
+.stage::before {
+  inset-inline: 0;
+  box-shadow: 0 0 0 100vmax #020820;
+  clip-path: inset(0 -100vmax);
+  background: #020820;
+}
+.stage::after {
+  right: calc(-1 * var(--shop-gutter));
+  width: 106%;
+  background: url("/bearing.webp") center / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent 26%, black 57%);
+}
+.copy {
+  width: 51%;
+}
 .title {
-  font-size: 34px;
-  line-height: 1.15;
-  margin: 0 0 12px;
+  margin: 0;
+  font-size: clamp(46px, 4.9vw, 74px);
+  line-height: 1.035;
+  letter-spacing: -0.055em;
+  font-weight: 610;
+  text-wrap: pretty;
 }
-
 .text {
-  margin: 0 0 20px;
-  opacity: 0.85;
-  max-width: 52ch;
+  max-width: 53ch;
+  margin: 22px 0 0;
+  font-size: clamp(16px, 1.2vw, 18px);
+  line-height: 1.53;
+  letter-spacing: -0.008em;
+  color: #c2ccdf;
 }
-
 .actions {
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
 }
-
-.props {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.actions :global(.shop-btn) {
+  min-height: 50px;
+  padding: 0 23px;
+  gap: 11px;
+  font-size: 15px;
+  letter-spacing: -0.015em;
+  font-weight: 550;
+}
+.actions a:first-child svg {
+  transition: transform 0.24s;
+}
+.actions a:first-child:hover svg {
+  transform: translateX(4px);
+}
+.actions a:global(.shop-btn):not(:global(.shop-btn-primary)) {
+  color: white;
+  border-color: #ffffff52;
+  background: #ffffff08;
+}
+.actions a:global(.shop-btn):not(:global(.shop-btn-primary)):hover {
+  background: #ffffff17;
+  border-color: white;
+}
+.spot {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  align-items: center;
+  gap: 10px;
+  position: absolute;
+  bottom: 8%;
+  right: 3%;
+  padding: 6px 16px 6px 6px;
+  border-radius: 40px;
+  background: #08132e75;
+  backdrop-filter: blur(16px);
+  border: 1px solid #fff5;
+  color: white;
+  font-weight: 520;
+  transition: background 0.2s;
 }
-
+.spot span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: white;
+  border-radius: 50%;
+  color: #07132f;
+}
+.spot:hover {
+  text-decoration: none;
+  background: var(--primary);
+}
+.props {
+  padding: 26px 0;
+  margin: 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  gap: 28px;
+}
 .props li {
   display: flex;
-  flex-direction: column;
-  padding-left: 14px;
-  border-left: 3px solid var(--primary-foreground);
+  align-items: center;
+  gap: 15px;
 }
-
+.props svg {
+  color: var(--primary);
+  width: 29px;
+  height: 29px;
+  flex: none;
+  stroke-width: 1.55;
+}
+.props strong,
 .props span {
-  font-size: 14px;
-  opacity: 0.8;
+  display: block;
+}
+.props strong {
+  font-size: 16px;
+  font-weight: 610;
+  letter-spacing: -0.024em;
+}
+.props span {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  margin-top: 1px;
+}
+@media (min-width: 1537px) {
+  .stage::after {
+    mask-image: linear-gradient(
+      90deg,
+      transparent 26%,
+      black 57% 94%,
+      transparent
+    );
+  }
+}
+@media (max-width: 1100px) {
+  .copy {
+    width: 54%;
+  }
+  .stage::after {
+    background-size: cover;
+    background-position: 51% center;
+    width: 100%;
+  }
+  .actions :global(.shop-btn) {
+    font-size: 14px;
+    padding-inline: 16px;
+    gap: 7px;
+  }
+  .props {
+    gap: 19px;
+  }
+  .props li {
+    gap: 10px;
+  }
+}
+@media (max-width: 920px) {
+  .copy {
+    width: 60%;
+  }
+  .stage::after {
+    background-position: 46% center;
+    mask-image: linear-gradient(90deg, transparent 49%, black 71%);
+  }
+  .props span {
+    display: none;
+  }
+  .props strong {
+    font-size: 14px;
+  }
+  .actions :global(.shop-btn) {
+    font-size: 13px;
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .stage {
+    display: block;
+    padding-block: 38px clamp(284px, 82vw, 384px);
+  }
+  .copy {
+    width: 100%;
+  }
+  .title {
+    font-size: clamp(36px, 9.2vw, 50px);
+    max-width: 18ch;
+    text-wrap: pretty;
+  }
+  .text {
+    font-size: 15px;
+    margin-top: 14px;
+  }
+  .actions {
+    margin-top: 22px;
+    gap: 10px;
+  }
+  .actions :global(.shop-btn) {
+    min-height: 44px;
+    padding-inline: 13px;
+    font-size: 13px;
+  }
+  .actions svg {
+    width: 16px;
+  }
+  .stage::after {
+    width: calc(100% + 2 * var(--shop-gutter));
+    top: auto;
+    height: clamp(264px, 76vw, 355px);
+    background-size: max(100%, min(156vw, 730px)) auto;
+    background-position: right center;
+    background-repeat: no-repeat;
+    mask-image: linear-gradient(transparent, black 14%);
+  }
+  .spot {
+    bottom: 20px;
+    right: 0;
+    font-size: 13px;
+  }
+  .props {
+    padding-block: 18px;
+    gap: 10px;
+    align-items: start;
+  }
+  .props li {
+    flex: 1;
+    text-align: center;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .props svg {
+    width: 23px;
+    height: 23px;
+  }
+  .props strong {
+    font-size: 12px;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 410px) {
+  .actions :global(.shop-btn) {
+    padding-inline: 10px;
+    flex: 1;
+    line-height: 1.15;
+    text-align: center;
+  }
 }

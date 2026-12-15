@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { fields, type BlockProps } from "@cmssy/react";
 import { CATEGORY_MODEL } from "@/lib/catalog-models";
 import { useCart } from "@/components/shop/cart-provider";
@@ -10,9 +10,15 @@ import { useCartUi } from "@/components/shop/cart-ui";
 import { LanguageSwitcher } from "@/components/shop/language-switcher";
 import { useLocalePath, useShopCopy } from "@/components/shop/locale-ui";
 import { HeaderSearch } from "./HeaderSearch";
-import { HeaderNav } from "./HeaderNav";
 import type { MegaCategory } from "./load-mega";
-import { AccountIcon, CartIcon, QuickOrderIcon } from "./icons";
+import {
+  AccountIcon,
+  BrandMark,
+  CartIcon,
+  ChevronIcon,
+  MenuIcon,
+} from "@/components/shop/ui/icons";
+import { MegaMenu } from "./MegaMenu";
 import styles from "./SiteHeader.module.css";
 
 export const siteHeaderProps = {
@@ -85,89 +91,119 @@ export default function SiteHeader({
   const signInLabel = content.signInLabel ?? copy.tradeSignIn;
   const closeMega = () => setMegaOpen(false);
 
+  const trigger = useRef<HTMLButtonElement>(null);
+
   return (
-    <>
-      <div className={styles.utility}>
-        <div className={styles.utilityInner}>
-          <span className={styles.utilityNote}>{content.utilityNote}</span>
-          <div className={styles.utilityList}>
-            {content.hoursNote ? (
-              <span className={styles.hoursNote}>{content.hoursNote}</span>
-            ) : null}
-            {content.dispatchNote ? (
-              <span className={styles.dispatchNote}>
-                {content.dispatchNote}
-              </span>
-            ) : null}
-            <Link href={localePath("/account")}>
-              {user ? user.email : signInLabel}
-            </Link>
-            <LanguageSwitcher />
-          </div>
+    <header
+      className={styles.header}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && megaOpen) {
+          closeMega();
+          trigger.current?.focus();
+        }
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) closeMega();
+      }}
+    >
+      <div className={styles.headerInner}>
+        <Link
+          href={localePath("/")}
+          className={styles.brand}
+          title={content.brandKicker}
+          onClick={closeMega}
+        >
+          <BrandMark />
+          {brandName}
+        </Link>
+        <nav className={styles.nav} aria-label={copy.categoriesAria}>
+          <button
+            className={styles.navTrigger}
+            type="button"
+            ref={trigger}
+            aria-expanded={megaOpen}
+            aria-label={copy.catalog}
+            onClick={() => setMegaOpen(!megaOpen)}
+          >
+            <MenuIcon />
+            <span>{copy.catalog}</span>
+            <ChevronIcon />
+          </button>
+          <Link
+            className={styles.quick}
+            href={localePath("/quick-order")}
+            onClick={closeMega}
+          >
+            {copy.quickOrder}
+          </Link>
+          {megaOpen && (
+            <>
+              <div className={styles.scrim} onClick={closeMega} aria-hidden />
+              <div className={styles.menu}>
+                <div className={styles.menuLinks}>
+                  <Link href={localePath("/c/all")} onClick={closeMega}>
+                    {copy.allProducts}
+                  </Link>
+                  <Link href={localePath("/quick-order")} onClick={closeMega}>
+                    {copy.quickOrder}
+                  </Link>
+                </div>
+                <MegaMenu
+                  categories={categories}
+                  activeIndex={activeIndex}
+                  onActivate={setActiveIndex}
+                  onClose={closeMega}
+                />
+                <div className={styles.utility}>
+                  <span>{content.utilityNote}</span>
+                  <span>{content.hoursNote}</span>
+                  <span>{content.dispatchNote}</span>
+                </div>
+              </div>
+            </>
+          )}
+        </nav>
+
+        <HeaderSearch
+          placeholder={content.searchPlaceholder}
+          onFocus={closeMega}
+        />
+
+        <div className={styles.actions}>
+          <LanguageSwitcher />
+          <Link
+            href={localePath("/account")}
+            className={styles.action}
+            title={user ? user.email : signInLabel}
+            aria-label={copy.account}
+            onClick={closeMega}
+          >
+            <AccountIcon />
+            <span>{copy.account}</span>
+          </Link>
+          <Link
+            href={localePath("/cart")}
+            className={styles.action}
+            aria-label={`${copy.cart} (${itemCount})`}
+            onClick={(event) => {
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              )
+                return;
+              event.preventDefault();
+              closeMega();
+              openDrawer();
+            }}
+          >
+            <CartIcon />
+            <span>{copy.cart}</span>
+            <b className={styles.badge}>{itemCount}</b>
+          </Link>
         </div>
       </div>
-
-      <header className={styles.header} onMouseLeave={closeMega}>
-        <div className={styles.headerInner}>
-          <Link href={localePath("/")} className={styles.brand}>
-            <span className={styles.brandMark} aria-hidden>
-              {brandName.slice(0, 1)}
-            </span>
-            <span className={styles.brandText}>
-              <span className={styles.brandName}>{brandName}</span>
-              {content.brandKicker ? (
-                <span className={styles.brandKicker}>
-                  {content.brandKicker}
-                </span>
-              ) : null}
-            </span>
-          </Link>
-
-          <HeaderSearch placeholder={content.searchPlaceholder} />
-
-          <div className={styles.actions}>
-            <Link href={localePath("/quick-order")} className={styles.action}>
-              <QuickOrderIcon />
-              <span>{copy.quickOrder}</span>
-            </Link>
-            <Link href={localePath("/account")} className={styles.action}>
-              <AccountIcon />
-              <span>{copy.account}</span>
-            </Link>
-            <Link
-              href={localePath("/cart")}
-              className={`${styles.action} ${styles.actionStrong}`}
-              onClick={(event) => {
-                if (
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey
-                ) {
-                  return;
-                }
-                event.preventDefault();
-                openDrawer();
-              }}
-            >
-              <CartIcon />
-              <span>{copy.cart}</span>
-              {itemCount > 0 ? (
-                <span className={styles.badge}>{itemCount}</span>
-              ) : null}
-            </Link>
-          </div>
-        </div>
-
-        <HeaderNav
-          categories={categories}
-          megaOpen={megaOpen}
-          activeIndex={activeIndex}
-          onOpenChange={setMegaOpen}
-          onActivate={setActiveIndex}
-          onClose={closeMega}
-        />
-      </header>
-    </>
+    </header>
   );
 }

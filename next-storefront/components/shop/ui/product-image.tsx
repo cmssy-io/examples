@@ -1,4 +1,7 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import Image from "next/image";
+import { useState, type CSSProperties } from "react";
 import { ImagePlaceholder } from "./image-placeholder";
 import styles from "./image-placeholder.module.css";
 
@@ -9,6 +12,8 @@ export function ProductImage({
   className,
   codeSize,
   style,
+  eager = false,
+  sizes = "(max-width: 760px) 46vw, (max-width: 1100px) 30vw, 23vw",
 }: {
   src: string | null | undefined;
   code: string;
@@ -16,8 +21,11 @@ export function ProductImage({
   className?: string;
   codeSize?: number;
   style?: CSSProperties;
+  eager?: boolean;
+  sizes?: string;
 }) {
-  if (!src) {
+  const [failed, setFailed] = useState<string>();
+  if (!src || failed === src) {
     return (
       <ImagePlaceholder
         code={code}
@@ -28,10 +36,15 @@ export function ProductImage({
     );
   }
   return (
-    <img
+    <Image
       src={src}
+      width={1024}
+      height={1024}
+      sizes={sizes}
+      unoptimized={!src.startsWith("https://assets.cmssy.io/")}
+      onError={() => setFailed(src)}
       alt={alt ?? ""}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       className={[styles.img, className].filter(Boolean).join(" ")}
       style={style}
     />

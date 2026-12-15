@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { ProductImage } from "./ui/product-image";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/shop/cart-provider";
 import { useCmssyUser } from "@/components/shop/user-provider";
@@ -60,12 +61,12 @@ const REGION_REQUIRED = new Set(["US", "CA", "AU"]);
 function isComplete(address: ShippingAddressInput): boolean {
   return Boolean(
     address.name &&
-    address.line1 &&
-    address.postalCode &&
-    address.city &&
-    address.phone &&
-    /^[A-Z]{2}$/.test(address.country) &&
-    (address.region || !REGION_REQUIRED.has(address.country)),
+      address.line1 &&
+      address.postalCode &&
+      address.city &&
+      address.phone &&
+      /^[A-Z]{2}$/.test(address.country) &&
+      (address.region || !REGION_REQUIRED.has(address.country)),
   );
 }
 
@@ -174,7 +175,8 @@ export function CartView({
 
   function syncAddress(
     event:
-      React.FocusEvent<HTMLFormElement> | React.ChangeEvent<HTMLFormElement>,
+      | React.FocusEvent<HTMLFormElement>
+      | React.ChangeEvent<HTMLFormElement>,
   ) {
     if (preview) return;
     const field = event.target;
@@ -226,6 +228,14 @@ export function CartView({
                 key={item.id}
                 className={`${styles.line} ${flagged ? styles.lineFlagged : ""}`}
               >
+                {snapshot.imageUrl && (
+                  <ProductImage
+                    className={styles.lineImage}
+                    src={snapshot.imageUrl}
+                    code={snapshot.sku ?? ""}
+                    sizes="80px"
+                  />
+                )}
                 <div className={styles.lineInfo}>
                   <span className={styles.lineName}>
                     {productName(item.recordId, snapshot.name)}

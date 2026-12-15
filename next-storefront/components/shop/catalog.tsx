@@ -1,0 +1,276 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+  useShopCopy,
+  useShopCurrency,
+  useMoney,
+  useShopLocale,
+  useLocalePath,
+} from "./locale-ui";
+import { fill } from "@/lib/shop-copy";
+import {
+  filterListing,
+  listingQuery,
+  toggle,
+  updateListing,
+  type ListingProduct,
+} from "@/lib/listing";
+import {
+  ArrowIcon,
+  ChevronIcon,
+  CloseIcon,
+  GridIcon,
+  ListIcon,
+} from "./ui/icons";
+import { ProductCard } from "./product-card";
+import { CatalogFilters, type CategoryOption } from "./catalog-filters";
+import styles from "./catalog.module.css";
+import bar from "./catalog-filters.module.css";
+
+export function Catalog({
+  products,
+  categories,
+  categorySlug,
+  brandSlug,
+  pageSize,
+  priceNotice,
+}: {
+  products: ListingProduct[];
+  categories: CategoryOption[];
+  categorySlug: string;
+  brandSlug?: string;
+  pageSize: number;
+  priceNotice: string | null;
+}) {
+  const params = useSearchParams();
+  const copy = useShopCopy();
+  const path = useLocalePath();
+  const { locale } = useShopLocale();
+  const currency = useShopCurrency();
+  const priced = products.find(
+    (item) => item.pricing?.kind === "priced",
+  )?.pricing;
+  const shown = priced?.kind === "priced" ? priced.currency : currency;
+  const money = useMoney(shown);
+  const factor = shown
+    ? 10 **
+      (new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency: shown,
+      }).resolvedOptions().maximumFractionDigits ?? 2)
+    : 100;
+  const listing = filterListing(products, params, factor);
+  const { matches, q, brands, stocks, min, max, sort, priceVisible } = listing;
+  const count = matches.length;
+  const pages = Math.max(1, Math.ceil(count / pageSize));
+  const page = Math.min(
+    pages,
+    Math.max(1, Math.trunc(Number(params.get("page"))) || 1),
+  );
+  const list = params.get("view") === "list";
+  const stockNames = {
+    in: copy.inStock,
+    low: copy.lowStock,
+    out: copy.backorder,
+  };
+  const names = new Map(
+    products.flatMap(({ brand }) =>
+      brand ? [[brand.slug, brand.name] as const] : [],
+    ),
+  );
+  const reset = () =>
+    updateListing({ q: "", brand: [], stock: [], min: "", max: "" });
+  const chips = [
+    ...(q
+      ? [{ id: "q", label: `“${q}”`, remove: () => updateListing({ q: "" }) }]
+      : []),
+    ...brands.map((brand) => ({
+      id: "brand-" + brand,
+      label: names.get(brand) ?? brand,
+      remove: () => updateListing({ brand: toggle(brands, brand) }),
+    })),
+    ...stocks.map((state) => ({
+      id: "stock-" + state,
+      label: stockNames[state],
+      remove: () => updateListing({ stock: toggle(stocks, state) }),
+    })),
+    ...(min !== null || max !== null
+      ? [
+          {
+            id: "price",
+            label:
+              min !== null && max !== null
+                ? `${money(min)} - ${money(max)}`
+                : min !== null
+                  ? `≥ ${money(min)}`
+                  : `≤ ${money(max!)}`,
+            remove: () => updateListing({ min: "", max: "" }),
+          },
+        ]
+      : []),
+  ];
+
+  const categoryQuery = listingQuery(params.toString(), {
+    page: "",
+    ...(brandSlug ? { brand: brandSlug } : {}),
+  });
+  const categoryHref = (slug: string) =>
+    path(`/c/${slug}${categoryQuery ? "?" + categoryQuery : ""}`);
+  const sortNames: Record<string, string> = {
+    title: copy.sortName,
+    price: copy.sortPriceAsc,
+    "-price": copy.sortPriceDesc,
+  };
+  const pageTo = (number: number) => {
+    updateListing({ page: number === 1 ? "" : String(number) });
+  };
+
+  return (
+    <>
+      <div id="listing-start" className={bar.start} />
+      <div className={bar.toolbar}>
+        <div className={bar.row}>
+          <CatalogFilters
+            categories={categories}
+            categorySlug={categorySlug}
+            categoryHref={categoryHref}
+            products={products}
+            listing={listing}
+            brands={brandSlug ? new Map() : names}
+            stockNames={stockNames}
+            factor={factor}
+            currency={shown}
+            reset={reset}
+          />
+          <span role="status" className={bar.count}>
+            {fill(
+              count === 1 ? copy.productsCountOne : copy.productsCountMany,
+              { count },
+            )}
+          </span>
+          {priceVisible && (
+            <label className={bar.sort}>
+              <span>{copy.sort}</span> <b>{sortNames[sort]}</b>
+              <ChevronIcon />
+              <select
+                aria-label={copy.sort}
+                value={sort}
+                onChange={(event) =>
+                  updateListing({ sort: event.target.value })
+                }
+              >
+                {Object.entries(sortNames).map(([key, name]) => (
+                  <option value={key} key={key}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <div className={bar.views}>
+            <button
+              type="button"
+              aria-label={copy.gridView}
+              title={copy.gridView}
+              aria-pressed={!list}
+              onClick={() => updateListing({ view: "" }, true)}
+            >
+              <GridIcon />
+            </button>
+            <button
+              type="button"
+              aria-label={copy.listView}
+              title={copy.listView}
+              aria-pressed={list}
+              onClick={() => updateListing({ view: "list" }, true)}
+            >
+              <ListIcon />
+            </button>
+          </div>
+        </div>
+
+        {!!chips.length && (
+          <div
+            className={bar.chips}
+            role="group"
+            aria-label={copy.activeFilters}
+          >
+            {chips.map(({ id, label, remove }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={remove}
+                aria-label={`${copy.removeFilter} - ${label}`}
+              >
+                <span>{label}</span>
+                <CloseIcon />
+              </button>
+            ))}
+            <button type="button" className={bar.clear} onClick={reset}>
+              {copy.reset}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {priceNotice && <p className={styles.priceChange}>{priceNotice}</p>}
+      {!count ? (
+        <div className={styles.empty}>
+          <h2>{q ? copy.noProductsFound : copy.noProductsMatch}</h2>
+          <p className="shop-muted">
+            {q ? fill(copy.searchEmptyHint, { term: q }) : copy.noProductsHint}
+          </p>
+          {chips.length > 0 && (
+            <button
+              className="shop-btn shop-btn-primary"
+              type="button"
+              onClick={reset}
+            >
+              {copy.clearAllFilters}
+            </button>
+          )}
+          {(categorySlug !== "all" || brandSlug) && (
+            <Link className="shop-btn" href={path("/c/all")}>
+              {copy.allProducts}
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div className={list ? styles.list : styles.grid}>
+          {matches
+            .slice((page - 1) * pageSize, page * pageSize)
+            .map((product, index) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                eager={index < 4}
+              />
+            ))}
+        </div>
+      )}
+      {pages > 1 && (
+        <nav className={styles.pager} aria-label={copy.paginationAria}>
+          <button
+            type="button"
+            aria-label={copy.previous}
+            disabled={page === 1}
+            onClick={() => pageTo(page - 1)}
+          >
+            <ArrowIcon />
+          </button>
+          <span>{fill(copy.pageOf, { page, last: pages })}</span>
+          <button
+            type="button"
+            aria-label={copy.next}
+            disabled={page === pages}
+            onClick={() => pageTo(page + 1)}
+          >
+            <ArrowIcon />
+          </button>
+        </nav>
+      )}
+    </>
+  );
+}

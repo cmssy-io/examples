@@ -27,7 +27,10 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [toastName, setToastName] = useState<string | null>(null);
 
-  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    setToastName(null);
+  }, []);
   const openDrawer = useCallback(() => setDrawerOpen(true), []);
   const dismissToast = useCallback(() => setToastName(null), []);
 
@@ -41,15 +44,6 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
     const timer = setTimeout(() => setToastName(null), TOAST_MS);
     return () => clearTimeout(timer);
   }, [toastName]);
-
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDrawerOpen(false);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen]);
 
   const value = useMemo(
     () => ({

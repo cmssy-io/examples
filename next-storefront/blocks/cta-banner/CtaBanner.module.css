@@ -22,15 +22,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 28px 32px;
-  margin-bottom: 40px;
-  border-radius: var(--radius-md);
-  background: var(--foreground);
+  padding: clamp(26px, 4vw, 62px);
+  border-radius: 24px;
+  background: #0c42c7;
   color: var(--primary-foreground);
 }
 
 .heading {
-  font-size: 22px;
+  font-size: clamp(26px, 2.4vw, 36px);
   margin: 0 0 6px;
 }
 

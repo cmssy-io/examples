@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ProductImage } from "@/components/shop/ui/product-image";
 import { useLocalePath, useShopCopy } from "@/components/shop/locale-ui";
 import { fill } from "@/lib/shop-copy";
 import type { MegaCategory } from "./load-mega";
@@ -34,6 +35,7 @@ export function MegaMenu({
                 index === activeIndex ? styles.railItemActive : ""
               }`}
               onMouseEnter={() => onActivate(index)}
+              onFocus={() => onActivate(index)}
               onClick={onClose}
             >
               <span className={styles.railName}>
@@ -95,7 +97,15 @@ export function MegaMenu({
 
         <div className={styles.megaFeatured}>
           <span className={styles.megaThumb} aria-hidden>
-            {active.code}
+            {active.image ? (
+              <ProductImage
+                src={active.image}
+                code={active.code}
+                sizes="240px"
+              />
+            ) : (
+              active.code
+            )}
           </span>
           <span className={styles.megaLabel}>{copy.featured}</span>
           {active.featured ? (
@@ -111,7 +121,7 @@ export function MegaMenu({
                 className={styles.megaFeaturedButton}
                 onClick={onClose}
               >
-                {fill(copy.browseCategory, { name: active.name })}
+                {copy.viewProduct}
               </Link>
             </>
           ) : null}

@@ -1,7 +1,4 @@
-/* Shared Button — mirrors the cmssy design-system Button (shadcn-style).
-   Solid near-black default, outline, and ghost variants; sm/md/lg sizes.
-   Also usable via `buttonClass()` on a Next <Link> so server-rendered
-   catalog links get the exact same treatment. */
+/* Shared by buttons and links via buttonClass(). */
 
 .btn {
   display: inline-flex;
@@ -9,7 +6,7 @@
   justify-content: center;
   gap: var(--space-2);
   white-space: nowrap;
-  border-radius: var(--radius-md);
+  border-radius: 50px;
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
@@ -26,7 +23,9 @@
 
 .btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--ring);
 }
 
 .btn:disabled,
@@ -41,7 +40,7 @@
   color: var(--primary-foreground);
 }
 .default:hover {
-  background: color-mix(in oklab, var(--primary) 90%, var(--background));
+  background: var(--primary-hover);
 }
 
 .outline {
@@ -71,17 +70,17 @@
   background: color-mix(in oklab, var(--destructive) 90%, black);
 }
 
-/* sizes — heights match the design hint-sizes (sm 32 / md 36 / lg 40) */
+/* Sizes */
 .sm {
   height: 32px;
   padding: 0 12px;
   font-size: var(--text-xs);
 }
 .md {
-  height: 36px;
+  min-height: 42px;
   padding: 0 16px;
 }
 .lg {
-  height: 40px;
+  min-height: 44px;
   padding: 0 20px;
 }

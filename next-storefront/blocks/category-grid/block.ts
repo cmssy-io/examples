@@ -7,12 +7,16 @@ export const categoryGridBlock = defineBlock({
   component: CategoryGrid,
   props: categoryGridProps,
   loader: async ({ context }) => {
-    const [{ loadCategories }, { leafCategories }] = await Promise.all([
-      import("@/lib/catalog-cached"),
-      import("@/lib/category-tree"),
-    ]);
+    const { loadMegaMenu } = await import("../site-header/load-mega");
+    const categories = await loadMegaMenu(context?.locale.current);
     return {
-      items: leafCategories(await loadCategories(context?.locale.current)),
+      items: categories.map(({ id, slug, name, image, code }) => ({
+        id,
+        slug,
+        name,
+        image,
+        code,
+      })),
     };
   },
 });

@@ -14,6 +14,7 @@ export interface MegaCategory {
   slug: string;
   code: string;
   count: number;
+  image: string | null;
   lines: Array<{ slug: string; path: string; title: string }>;
   brands: BrandRef[];
   featured: { path: string; title: string } | null;
@@ -37,35 +38,38 @@ async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
     byCategory.set(product.categoryId, list);
   }
 
-  return leafCategories(categories).map((category) => {
-    const all = byCategory.get(category.id) ?? [];
-    const items = all.slice(0, LINES_PER_CATEGORY);
+  return leafCategories(categories)
+    .filter((category) => byCategory.has(category.id))
+    .map((category) => {
+      const all = byCategory.get(category.id) ?? [];
+      const items = all.slice(0, LINES_PER_CATEGORY);
 
-    const brands: BrandRef[] = [];
-    for (const product of items) {
-      const brand = product.brand;
-      if (brand && !brands.some((known) => known.id === brand.id)) {
-        brands.push(brand);
+      const brands: BrandRef[] = [];
+      for (const product of items) {
+        const brand = product.brand;
+        if (brand && !brands.some((known) => known.id === brand.id)) {
+          brands.push(brand);
+        }
       }
-    }
 
-    return {
-      id: category.id,
-      name: category.name,
-      slug: category.slug,
-      code: category.code ?? category.slug.slice(0, 3).toUpperCase(),
-      count: all.length,
-      lines: items.map((product) => ({
-        slug: product.slug,
-        path: product.path,
-        title: product.title,
-      })),
-      brands: brands.slice(0, MAX_BRANDS),
-      featured: items[0]
-        ? { path: items[0].path, title: items[0].title }
-        : null,
-    };
-  });
+      return {
+        id: category.id,
+        name: category.name,
+        slug: category.slug,
+        code: category.code ?? category.slug.slice(0, 3).toUpperCase(),
+        count: all.length,
+        image: items[0]?.image ?? items[0]?.gallery[0] ?? null,
+        lines: items.map((product) => ({
+          slug: product.slug,
+          path: product.path,
+          title: product.title,
+        })),
+        brands: brands.slice(0, MAX_BRANDS),
+        featured: items[0]
+          ? { path: items[0].path, title: items[0].title }
+          : null,
+      };
+    });
 }
 
 export function loadMegaMenu(locale?: string): Promise<MegaCategory[]> {
