@@ -221,7 +221,7 @@ export function CatalogFilters({
   function closePanel() {
     ref.current
       ?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')
-      ?.focus({ preventScroll: true });
+      ?.focus();
     setOpen(null);
   }
 
@@ -232,7 +232,7 @@ export function CatalogFilters({
         ?.querySelector<HTMLElement>(
           "input:not(:disabled), a, button:not(:disabled)",
         )
-        ?.focus({ preventScroll: true });
+        ?.focus();
     }
     function closeOutside(event: MouseEvent) {
       if (!ref.current?.contains(event.target as Node)) setOpen(null);
