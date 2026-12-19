@@ -17,7 +17,7 @@ vi.mock("@/services/site", () => ({
   fetchProductRoles: async () => null,
 }));
 
-const { loadMegaMenu } = await import("../blocks/site-header/load-mega");
+const { loadMegaMenu, loadNavigationCategories } = await import("../blocks/site-header/load-mega");
 const { loadProductBySlug, loadProducts } = await import("./catalog");
 
 type Vars = {
@@ -70,6 +70,26 @@ beforeEach(() => {
       rows.filter((row) => !slug || row.data.slug === slug).map(product),
     );
   });
+});
+
+it("includes parent categories for header selection only", async () => {
+  const locale = "en-GB";
+  queryScoped.mockImplementation(async (_doc, vars: Vars) => {
+    if (vars.modelSlug === "category")
+      return page([
+        { id: "p", data: { name: "Fluid", slug: "fluid" } },
+        { id: "c", data: { name: "Valves", slug: "valves", parent: "p" } },
+      ]);
+    if (vars.modelSlug !== "product") return page([]);
+    return page([
+      product({ ...PUBLISHED, data: { ...PUBLISHED.data, category: "c" } }),
+    ]);
+  });
+  expect(await loadNavigationCategories(locale)).toMatchObject([
+    { id: "p", isLeaf: false, count: 1 },
+    { id: "c", isLeaf: true, count: 1 },
+  ]);
+  expect(await loadMegaMenu(locale)).toMatchObject([{ id: "c" }]);
 });
 
 it("keeps scoped results available if the menu scan fails and retries on the next request", async () => {

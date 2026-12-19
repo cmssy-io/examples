@@ -1,11 +1,12 @@
 import { cache } from "react";
 import { loadProducts, type BrandRef, type Product } from "@/lib/catalog";
 import { loadCategories } from "@/lib/catalog-cached";
-import { leafCategories } from "@/lib/category-tree";
+import { categoryChain, leafCategories } from "@/lib/category-tree";
 import { previewSecret } from "@/lib/cmssy/preview-secret";
 import { ttlCache } from "@/lib/ttl-cache";
 
 export interface MegaCategory {
+  isLeaf: boolean;
   id: string;
   name: string;
   slug: string;
@@ -30,12 +31,15 @@ async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
   const byCategory = new Map<string, Product[]>();
   for (const product of products.items) {
     if (!product.categoryId) continue;
-    const list = byCategory.get(product.categoryId) ?? [];
-    list.push(product);
-    byCategory.set(product.categoryId, list);
+    for (const category of categoryChain(categories, product.categoryId)) {
+      const list = byCategory.get(category.id) ?? [];
+      list.push(product);
+      byCategory.set(category.id, list);
+    }
   }
 
-  return leafCategories(categories)
+  const leaves = new Set(leafCategories(categories));
+  return categories
     .filter((category) => byCategory.has(category.id))
     .map((category) => {
       const all = byCategory.get(category.id) ?? [];
@@ -50,6 +54,7 @@ async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
       }
 
       return {
+        isLeaf: leaves.has(category),
         id: category.id,
         name: category.name,
         slug: category.slug,
@@ -69,7 +74,7 @@ async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
     });
 }
 
-export const loadMegaMenu = cache(
+export const loadNavigationCategories = cache(
   async (locale?: string): Promise<MegaCategory[]> => {
     // Drafts can supply the only product in a category. Keep them request-local.
     const menu = (await previewSecret())
@@ -82,3 +87,9 @@ export const loadMegaMenu = cache(
     });
   },
 );
+
+
+// The grid, hero and catalog use only stocked leaves.
+export async function loadMegaMenu(locale?: string) {
+  return (await loadNavigationCategories(locale)).filter((item) => item.isLeaf);
+}
