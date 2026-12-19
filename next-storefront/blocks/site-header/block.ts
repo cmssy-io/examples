@@ -8,7 +8,7 @@ export const siteHeaderBlock = defineBlock({
   component: SiteHeader,
   props: siteHeaderProps,
   loader: async ({ context }) => {
-    const { loadMegaMenu } = await import("./load-mega");
-    return { categories: await loadMegaMenu(context?.locale.current) };
+    const { loadNavigationCategories } = await import("./load-mega");
+    return { categories: await loadNavigationCategories(context?.locale.current) };
   },
 });

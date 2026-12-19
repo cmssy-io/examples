@@ -32,19 +32,13 @@ export const siteHeaderProps = {
   brandKicker: fields.text({ label: "Brand kicker" }),
   searchPlaceholder: fields.text({ label: "Search placeholder" }),
   dispatchNote: fields.text({ label: "Dispatch note" }),
-  navCategories: fields.repeater({
+  navCategories: fields.relation({
     label: "Navigation categories",
-    itemLabel: "Category",
-    addButtonLabel: "Add category",
-    helperText: "Leave empty to show every category.",
-    itemSchema: {
-      category: fields.relation({
-        label: "Category",
-        model: CATEGORY_MODEL,
-        required: true,
-        localized: false,
-      }),
-    },
+    model: CATEGORY_MODEL,
+    multiple: true,
+    localized: false,
+    helperText:
+      "Choose categories for the Catalog menu. Leave empty to show all end categories with products.",
   }),
 };
 
@@ -52,19 +46,21 @@ export interface SiteHeaderData {
   categories: MegaCategory[];
 }
 
-type NavSelection = NonNullable<
-  BlockProps<typeof siteHeaderProps>["content"]["navCategories"]
->;
+// Older headers stored a repeater of { category } rows.
+function categoryId(value: unknown): string | undefined {
+  if (typeof value === "string") return value;
+  if (!value || typeof value !== "object") return;
+  if ("category" in value) return categoryId(value.category);
+  if ("id" in value && typeof value.id === "string") return value.id;
+}
 
 function selectCategories(
   all: MegaCategory[],
-  selection: NavSelection,
+  selection: readonly unknown[],
 ): MegaCategory[] {
-  const ids = selection
-    .map((item) => item.category?.id)
-    .filter((id): id is string => Boolean(id));
-  if (ids.length === 0) return all;
-  return ids.flatMap((id) => {
+  const ids = selection.map(categoryId).filter((id): id is string => Boolean(id));
+  if (ids.length === 0) return all.filter((category) => category.isLeaf);
+  return [...new Set(ids)].flatMap((id) => {
     const category = all.find((candidate) => candidate.id === id);
     return category ? [category] : [];
   });
