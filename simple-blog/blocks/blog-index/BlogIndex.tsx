@@ -5,10 +5,9 @@ import {
   mediaAlt,
   mediaUrl,
   type BlockProps,
-  type CmssyBlockContext,
   type MediaLike,
 } from "@cmssy/react";
-import type { Localized, Post, PostsResult } from "./load-posts";
+import type { Post, PostsResult } from "./load-posts";
 import styles from "./BlogIndex.module.css";
 
 export const blogIndexProps = {
@@ -21,16 +20,6 @@ export const blogIndexProps = {
   postsPerPage: fields.number({ label: "Posts per page", defaultValue: 9 }),
 };
 
-function pickLocale(
-  value: Localized,
-  locale?: CmssyBlockContext["locale"],
-): string {
-  if (!value) return "";
-  if (typeof value === "string") return value;
-  if (!locale) return "";
-  return value[locale.current] ?? value[locale.default] ?? "";
-}
-
 // The key of the media field on the posts' page type (Settings -> Page types).
 // A workspace without that field simply renders cards with no image.
 const COVER_FIELD = "cover_image";
@@ -38,9 +27,7 @@ const COVER_FIELD = "cover_image";
 // A resolved media field arrives as `{ url, alt, width, height, ... }`. Narrow
 // the JSON here, once, and let `mediaUrl` / `mediaAlt` read it.
 function coverOf(post: Post): MediaLike {
-  const value = post.customFields?.find(
-    (field) => field.fieldKey === COVER_FIELD,
-  )?.value;
+  const value = post.fields[COVER_FIELD];
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   return value as MediaLike;
 }
@@ -63,11 +50,8 @@ export default function BlogIndex({
   return (
     <div className={styles.grid} data-stories>
       {items.map((post: Post, index) => {
-        const title =
-          pickLocale(post.displayName, locale) ||
-          pickLocale(post.seoTitle, locale) ||
-          post.slug;
-        const excerpt = pickLocale(post.seoDescription, locale);
+        const title = post.displayName || post.seoTitle || post.slug;
+        const excerpt = post.seoDescription;
         const cover = coverOf(post);
         const coverUrl = mediaUrl(cover);
         return (

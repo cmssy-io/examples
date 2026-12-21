@@ -1,47 +1,28 @@
-import { createCmssyClient } from "@cmssy/react";
-import { cmssy } from "@/cmssy.config";
-import { PublicPagesByTypeDocument } from "@/graphql/generated/graphql";
+import type { PageItem } from "@cmssy/core";
+import { client } from "@/services/gateway";
 import { retryMode } from "@/lib/cmssy/retry-mode";
 
-const client = createCmssyClient(cmssy);
-
-export type Localized = string | Record<string, string> | null | undefined;
-
-export type Post = {
-  id: string;
-  slug: string;
-  fullSlug: string;
-  publishedAt?: string | null;
-  displayName?: Localized;
-  seoTitle?: Localized;
-  seoDescription?: Localized;
-};
-
+export type Post = PageItem;
 export type PostsResult = { items: Post[]; hasMore: boolean };
 
-export async function loadPosts(vars: {
+export async function loadPosts({
+  parentSlug,
+  limit,
+  locale,
+}: {
   parentSlug: string;
   limit: number;
-}): Promise<PostsResult | null> {
+  locale?: string;
+}): Promise<PostsResult> {
   if (typeof window !== "undefined") {
     throw new Error("loadPosts is server-only");
   }
-  const data = await client.queryScoped(
-    PublicPagesByTypeDocument,
-    { ...vars, offset: 0 },
-    { retry: retryMode() },
-  );
-  const r = data?.public?.page?.byType;
-  if (!r) return null;
-
-  const items: Post[] = r.items.map((item) => ({
-    id: item.id,
-    slug: item.slug,
-    fullSlug: item.fullSlug,
-    publishedAt: item.publishedAt,
-    displayName: item.displayName as Localized,
-    seoTitle: item.seoTitle as Localized,
-    seoDescription: item.seoDescription as Localized,
-  }));
-  return { items, hasMore: r.hasMore };
+  const { items, hasMore } = await client.pages.list({
+    parent: parentSlug,
+    locale,
+    limit: Math.min(50, Math.max(1, limit)),
+    retry: retryMode(),
+  });
+  // Only data crosses the block boundary. The page's next() stays here.
+  return { items, hasMore };
 }

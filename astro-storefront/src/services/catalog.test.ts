@@ -1,11 +1,20 @@
 import { expect, it, vi } from "vitest";
 import { loadCatalog, loadProducts, loadProductBySlug } from "./catalog";
 
-const queryScoped = vi.hoisted(() => vi.fn());
-vi.mock("../cmssy.config", () => ({ cmssy: {} }));
-vi.mock("@cmssy/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@cmssy/core")>()),
-  createCmssyClient: () => ({ queryScoped }),
+const read = vi.hoisted(() => vi.fn());
+vi.mock("./gateway", () => ({
+  client: {
+    commerce: { products: { list: (options: unknown) => read(options) } },
+    records: {
+      list: (modelSlug: string, options: object) =>
+        read({ modelSlug, ...options }),
+    },
+    graphql: {
+      query: async (_query: unknown, variables: object) => ({
+        public: { model: { records: await read(variables) } },
+      }),
+    },
+  },
 }));
 vi.mock("./site", () => ({
   fetchShopSettings: async () => ({ tax: null, lowStockThreshold: 2 }),
@@ -13,17 +22,13 @@ vi.mock("./site", () => ({
 }));
 
 function page(...items: unknown[]) {
-  return {
-    public: {
-      model: { records: { items, total: items.length, hasMore: false } },
-    },
-  };
+  return { items, total: items.length, hasMore: false };
 }
 const part = { id: "p", data: { title: "Bearing", sku: "BRG", brand: "b" } };
 const brand = { id: "b", data: { name: "SKF", slug: "skf" } };
 
 it("evicts a failed brand read and retries it without refetching products", async () => {
-  queryScoped
+  read
     .mockReset()
     .mockResolvedValueOnce(page(part))
     .mockRejectedValueOnce(new Error("offline"))
@@ -31,19 +36,25 @@ it("evicts a failed brand read and retries it without refetching products", asyn
   const partial = await loadCatalog("en");
   expect(partial.brandsAvailable).toBe(false);
   expect(partial.items[0]?.brand).toBeNull();
-  expect(queryScoped.mock.calls[1]?.[2].signal).toBeInstanceOf(AbortSignal);
+  expect(read.mock.calls[1]?.[0].signal).toBeInstanceOf(AbortSignal);
   const retry = await loadCatalog("en");
   expect(retry.brandsAvailable).toBe(true);
   expect(retry.items[0]?.brand?.name).toBe("SKF");
-  expect(queryScoped.mock.calls.map((call) => call[1].modelSlug)).toEqual([
+  expect(read.mock.calls.map((call) => call[0].modelSlug)).toEqual([
     "product",
     "brand",
     "brand",
   ]);
+  expect(read.mock.calls[0]?.[0]).toMatchObject({
+    locale: "en",
+    offset: 0,
+    limit: 50,
+  });
+  expect(read.mock.calls[2]?.[0].sort).toEqual({ name: "asc" });
 });
 
 it("refreshes the index when a later listing references a new brand", async () => {
-  queryScoped
+  read
     .mockReset()
     .mockResolvedValueOnce(page())
     .mockResolvedValueOnce(page())
@@ -53,26 +64,24 @@ it("refreshes the index when a later listing references a new brand", async () =
     (await loadProducts({ locale: "pl", categoryId: "empty" })).items,
   ).toEqual([]);
   expect((await loadCatalog("pl")).items[0]?.brand?.name).toBe("SKF");
-  queryScoped.mockResolvedValueOnce(
-    page({ ...part, variantCount: 0, variants: [] }),
-  );
+  read.mockResolvedValueOnce(page({ ...part, variantCount: 0, variants: [] }));
   expect((await loadProductBySlug("part", "pl"))?.brand?.name).toBe("SKF");
-  expect(queryScoped).toHaveBeenCalledTimes(5);
+  expect(read).toHaveBeenCalledTimes(5);
 });
 
 it("rejects missing responses and caches a genuinely empty catalog", async () => {
-  queryScoped.mockReset().mockResolvedValue(null);
+  read.mockReset().mockResolvedValue(null);
   await expect(loadCatalog("no")).rejects.toThrow(
     "Missing or repeated catalog page",
   );
-  queryScoped.mockReset().mockResolvedValue(page());
+  read.mockReset().mockResolvedValue(page());
   expect(await loadCatalog("no")).toEqual({ items: [], brandsAvailable: true });
   await loadCatalog("no");
-  expect(queryScoped).toHaveBeenCalledTimes(2);
+  expect(read).toHaveBeenCalledTimes(2);
 });
 
 it("refreshes a missing brand for a detail page and shares it with the list", async () => {
-  queryScoped
+  read
     .mockReset()
     .mockResolvedValueOnce(page({ ...part, data: { title: "Other" } }))
     .mockResolvedValueOnce(page())
@@ -82,18 +91,15 @@ it("refreshes a missing brand for a detail page and shares it with the list", as
   await loadProducts({ locale: "de", categoryId: "other" });
   expect((await loadProductBySlug("part", "de"))?.brand?.name).toBe("SKF");
   expect((await loadCatalog("de")).items[0]?.brand?.name).toBe("SKF");
-  expect(queryScoped).toHaveBeenCalledTimes(5);
+  expect(read).toHaveBeenCalledTimes(5);
 });
 
 it("shares one refresh for concurrent listings with a new brand", async () => {
-  queryScoped
-    .mockReset()
-    .mockResolvedValueOnce(page())
-    .mockResolvedValueOnce(page());
+  read.mockReset().mockResolvedValueOnce(page()).mockResolvedValueOnce(page());
   await loadProducts({ locale: "fr", categoryId: "empty" });
-  queryScoped
+  read
     .mockReset()
-    .mockImplementation(async (_, { modelSlug }) =>
+    .mockImplementation(async ({ modelSlug }) =>
       page(modelSlug === "brand" ? brand : part),
     );
   const results = await Promise.all(
@@ -101,26 +107,24 @@ it("shares one refresh for concurrent listings with a new brand", async () => {
   );
   expect(results.map((x) => x.items[0]?.brand?.name)).toEqual(["SKF", "SKF"]);
   expect(
-    queryScoped.mock.calls.filter((call) => call[1].modelSlug === "brand"),
+    read.mock.calls.filter((call) => call[0].modelSlug === "brand"),
   ).toHaveLength(1);
 });
 
 it("remembers unpublished references across alternating product reads", async () => {
   let scans = 0;
-  queryScoped
-    .mockReset()
-    .mockImplementation(async (_, { modelSlug, filter }) => {
-      if (modelSlug === "brand") {
-        scans++;
-        return page();
-      }
-      return page({
-        ...part,
-        data: { ...part.data, brand: filter.slug },
-        variantCount: 0,
-        variants: [],
-      });
+  read.mockReset().mockImplementation(async ({ modelSlug, filter }) => {
+    if (modelSlug === "brand") {
+      scans++;
+      return page();
+    }
+    return page({
+      ...part,
+      data: { ...part.data, brand: filter.slug },
+      variantCount: 0,
+      variants: [],
     });
+  });
   for (const slug of ["x", "y", "x", "y"]) {
     expect((await loadProductBySlug(slug, "es"))?.brand).toBeNull();
   }

@@ -20,9 +20,15 @@ export interface LoadPostsOptions {
 }
 
 export async function loadPosts(options: LoadPostsOptions): Promise<Post[]> {
-  const data = await client.queryScoped(
+  // Keep raw language maps so whitespace-only translations fall back, too.
+  const data = await client.graphql.query(
     PublicPagesByTypeDocument,
-    { parentSlug: options.parentSlug, limit: options.limit, offset: 0 },
+    {
+      parentSlug: options.parentSlug,
+      locale: options.locale ?? options.defaultLocale,
+      limit: Math.min(50, Math.max(1, options.limit)),
+      offset: 0,
+    },
     { retry: retryMode() },
   );
   const locale = { locale: options.locale, defaultLocale: options.defaultLocale };

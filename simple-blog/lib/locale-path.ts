@@ -1,6 +1,5 @@
 // Locale helpers. cmssy encodes the language as a path prefix and the default
-// language has none, so /about is the default and /pl/about is Polish. The SDK
-// ships no locale helper - the rules are the CMS's, the code is yours.
+// language has none, so /about is the default and /pl/about is Polish.
 
 export interface SiteLocales {
   defaultLocale: string;
@@ -44,11 +43,14 @@ export function localizedPath(
  * then whatever exists. A bare string is legacy content and still valid.
  */
 export function pickLocalized(
-  value: Record<string, string> | string | null | undefined,
+  value: unknown,
   locale: string,
   defaultLocale: string,
 ): string {
   if (!value) return "";
   if (typeof value === "string") return value;
-  return value[locale] ?? value[defaultLocale] ?? "";
+  if (typeof value !== "object" || Array.isArray(value)) return "";
+  const translations = value as Record<string, unknown>;
+  const text = translations[locale] ?? translations[defaultLocale];
+  return typeof text === "string" ? text : "";
 }

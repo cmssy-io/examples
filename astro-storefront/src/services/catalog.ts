@@ -1,16 +1,14 @@
 import { readRecordPages } from "../lib/record-pages";
-import { createCmssyClient, mediaAlt, mediaUrl, mediaUrls } from "@cmssy/core";
-import { cmssy } from "../cmssy.config";
+import { mediaAlt, mediaUrl, mediaUrls } from "@cmssy/core";
+import { client } from "./gateway";
 import {
   ProductDocument,
   ProductVariantPageDocument,
-  PublicModelProductsDocument,
-  PublicModelRecordsDocument,
 } from "../graphql/generated/graphql";
 // Generated from the workspace's models by `pnpm types`.
 import type {
-  CategoryData,
-  BrandData,
+  CategoryRecord,
+  Models,
   CmssyLocalized,
   CmssyMedia,
   ProductData,
@@ -24,8 +22,6 @@ import {
   type ShopSettings,
   type SiteTaxRates,
 } from "./site";
-
-const client = createCmssyClient(cmssy);
 
 export { PRODUCT_MODEL, CATEGORY_MODEL } from "./catalog-models";
 import { PRODUCT_MODEL, CATEGORY_MODEL } from "./catalog-models";
@@ -99,7 +95,7 @@ export type Product = {
   variants: ProductVariant[];
 };
 
-type RecordRow = { id: string; data: unknown };
+type ProductFilter = Models["product"]["filter"];
 
 /**
  * These queries carry a locale, so the field usually arrives resolved - but the
@@ -137,10 +133,8 @@ function toVariant(variant: ProductVariant): ProductVariant {
   };
 }
 
-function toCategory(row: RecordRow): Category {
-  // The one cast in the file: `data` is a JSON scalar on the wire, and
-  // `CategoryData` is generated from the model (pnpm types).
-  const data = row.data as CategoryData;
+function toCategory(row: CategoryRecord): Category {
+  const { data } = row;
   return {
     id: row.id,
     name: text(data.name, "Unnamed"),
@@ -153,34 +147,18 @@ function toCategory(row: RecordRow): Category {
   };
 }
 
-function modelRows(modelSlug: string, sort: string, locale?: string) {
-  const retry = retryMode();
-  // Bound optional brand enrichment, including all pages and retries.
-  // Build jobs have a longer delivery retry budget.
-  const signal =
-    modelSlug === "brand"
-      ? AbortSignal.timeout(retry === "build" ? 210_000 : 8_000)
-      : undefined;
-  return readRecordPages<RecordRow>(async (offset) => {
-    const data = await client.queryScoped(
-      PublicModelRecordsDocument,
-      {
-        modelSlug,
-        locale: locale ?? null,
-        limit: API_PAGE_SIZE,
-        offset,
-        sort,
-      },
-      { retry, signal },
-    );
-    return data?.public?.model?.records;
-  });
-}
-
-const categoryRows = ttlCache<RecordRow[]>(SCAN_TTL_MS);
+const categoryRows = ttlCache<CategoryRecord[]>(SCAN_TTL_MS);
 export async function loadCategories(locale?: string): Promise<Category[]> {
   const items = await categoryRows(locale ?? "", () =>
-    modelRows(CATEGORY_MODEL, "sortOrder_asc", locale),
+    readRecordPages((offset) =>
+      client.records.list(CATEGORY_MODEL, {
+        sort: { sortOrder: "asc" },
+        locale,
+        offset,
+        limit: API_PAGE_SIZE,
+        retry: retryMode(),
+      }),
+    ),
   );
   return items.map(toCategory).sort((a, b) => {
     const left = a.sortOrder ?? Number.MAX_SAFE_INTEGER;
@@ -203,7 +181,7 @@ export function resolveTaxRate(
 
 type ProductRecord = {
   id: string;
-  data: unknown;
+  data: ProductData;
   priceTiers?: PriceTier[];
   variantCount: number;
   variantPriceRange: { min: number } | null;
@@ -224,13 +202,28 @@ async function loadBrandIndex(
   const key = locale ?? "";
   const ids = new Set<string>();
   for (const row of products) {
-    const id = (row.data as ProductData).brand;
+    const id = row.data.brand;
     if (id) ids.add(id);
   }
   async function build() {
     const index = new Map<string, Brand>();
-    for (const { id, data } of await modelRows("brand", "name_asc", locale)) {
-      const { name, slug } = data as BrandData;
+    const retry = retryMode();
+    // Bound optional brand enrichment across every page and retry.
+    const signal = AbortSignal.timeout(retry === "build" ? 210_000 : 8_000);
+    const rows = await readRecordPages((offset) =>
+      client.records.list("brand", {
+        sort: { name: "asc" },
+        locale,
+        offset,
+        limit: API_PAGE_SIZE,
+        retry,
+        signal,
+      }),
+    );
+    for (const {
+      id,
+      data: { name, slug },
+    } of rows) {
       if (name?.trim() && slug?.trim()) index.set(id, { id, name, slug });
     }
     // Avoid refetching on every request for an unpublished relation.
@@ -256,7 +249,7 @@ function toProduct(
   roles: ProductRoles | null,
   brands: ReadonlyMap<string, Brand> | null,
 ): Product {
-  const data = item.data as ProductData;
+  const { data } = item;
   const price = Math.round((data.price ?? 0) * 100);
 
   return {
@@ -325,33 +318,29 @@ export function sortProducts(
   return sorted;
 }
 
-async function queryProducts(vars: {
-  filter?: Record<string, unknown>;
+function queryProducts(vars: {
+  filter?: ProductFilter;
   stockState?: StockState;
   locale?: string;
   limit?: number;
   offset?: number;
 }) {
-  const data = await client.queryScoped(
-    PublicModelProductsDocument,
-    {
-      modelSlug: PRODUCT_MODEL,
-      filter: vars.filter ?? {},
-      stockState: vars.stockState ?? null,
-      locale: vars.locale ?? null,
-      limit: vars.limit ?? API_PAGE_SIZE,
-      offset: vars.offset ?? 0,
-    },
-    { retry: retryMode() },
-  );
-  return data?.public?.model?.records;
+  return client.commerce.products.list({
+    modelSlug: PRODUCT_MODEL,
+    filter: vars.filter ?? {},
+    stockState: vars.stockState,
+    locale: vars.locale,
+    limit: vars.limit ?? API_PAGE_SIZE,
+    offset: vars.offset ?? 0,
+    retry: retryMode(),
+  });
 }
 
 // Cache model rows separately. A temporary brand failure must not poison
 // the product cache or prevent a later request from resolving the names.
 const scanCache = ttlCache<ProductRecord[]>(SCAN_TTL_MS);
 async function scanProducts(
-  filter: Record<string, unknown>,
+  filter: ProductFilter,
   stockState: StockState | undefined,
   locale: string | undefined,
 ) {
@@ -381,8 +370,8 @@ async function scanProducts(
 function productFilter(query: {
   categoryId?: string;
   brand?: string;
-}): Record<string, unknown> {
-  const filter: Record<string, unknown> = {};
+}): ProductFilter {
+  const filter: ProductFilter = {};
   if (query.categoryId) filter.category = query.categoryId;
   if (query.brand) filter.brand = query.brand;
   return filter;
@@ -438,10 +427,12 @@ export async function loadProductBySlug(
     fetchShopSettings(),
     fetchProductRoles(PRODUCT_MODEL),
   ]);
-  const record = data?.public?.model?.records?.items[0];
-  if (!record) return null;
+  const raw = data?.public?.model?.records?.items[0];
+  if (!raw) return null;
+  // Only the custom variant-detail operation returns an untyped JSON scalar.
+  const record = { ...raw, data: raw.data as ProductData };
   const read = await readAllVariants(record, async (offset) => {
-    const next = await client.queryScoped(
+    const next = await client.graphql.query(
       ProductVariantPageDocument,
       {
         modelSlug: PRODUCT_MODEL,
@@ -480,7 +471,7 @@ export async function loadProductBySlug(
 }
 
 function queryProduct(slug: string, locale: string | undefined) {
-  return client.queryScoped(
+  return client.graphql.query(
     ProductDocument,
     {
       modelSlug: PRODUCT_MODEL,

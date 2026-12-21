@@ -4,7 +4,7 @@ import { ttlCache } from "../lib/ttl-cache";
 import { mediaUrl, type MediaLike } from "@cmssy/react";
 import { pickLocalized } from "../lib/localized";
 import { CATEGORY_MODEL, PRODUCT_MODEL } from "./catalog-models";
-import { client, MODEL_RECORDS_QUERY } from "./gateway";
+import { client } from "./gateway";
 
 export interface Category {
   id: string;
@@ -34,33 +34,19 @@ type RecordRow = { id: string; data: Record<string, unknown> };
 async function records(
   modelSlug: string,
   locales: Locales,
-  extra: Record<string, unknown> = {},
+  sort?: Record<string, "asc" | "desc">,
 ): Promise<RecordRow[]> {
   const signal = modelSlug === "brand" ? AbortSignal.timeout(8_000) : undefined;
-  return readRecordPages<RecordRow>(async (offset) => {
-    const data = await client.queryScoped<{
-      public: {
-        model: {
-          records: {
-            items: RecordRow[];
-            hasMore: boolean;
-            total: number;
-          } | null;
-        } | null;
-      } | null;
-    }>(
-      MODEL_RECORDS_QUERY,
-      {
-        modelSlug,
-        locale: locales.current,
-        ...extra,
-        limit: 50,
-        offset,
-      },
-      { signal, retry: "interactive" },
-    );
-    return data?.public?.model?.records;
-  });
+  // Keep the catalogue's two-pass consistency check across changing pages.
+  return readRecordPages<RecordRow>((offset) =>
+    client.records.list(modelSlug, {
+      locale: locales.current,
+      sort,
+      limit: 50,
+      offset,
+      signal,
+    }),
+  );
 }
 
 export interface Locales {
@@ -82,7 +68,7 @@ export function loadCategories(locales: Locales): Promise<Category[]> {
 }
 async function fetchCategories(locales: Locales): Promise<Category[]> {
   const items = await records(CATEGORY_MODEL, locales, {
-    sort: "sortOrder_asc",
+    sortOrder: "asc",
   });
   return items
     .map((item) => ({
@@ -120,7 +106,7 @@ export async function loadCatalog(
   const ids = new Set(items.map((row) => row.data.brand).filter(Boolean));
   const key = JSON.stringify([locales.current, [...ids].sort()]);
   const rows = await brandRows(key, () =>
-    records("brand", locales, { sort: "name_asc" }),
+    records("brand", locales, { name: "asc" }),
   ).catch(() => null);
   const brands = new Map(
     rows?.map(({ id, data }) => [id, text(data.name, locales)]),

@@ -10,7 +10,7 @@ function page(...items) {
   };
 }
 
-test("a failed brand lookup leaves the product cache usable and can be retried", async () => {
+test("a failed brand lookup leaves the product cache usable and can be retried", async (t) => {
   const server = await createServer({
     configFile: false,
     server: { middlewareMode: true, hmr: false, watch: null },
@@ -19,30 +19,70 @@ test("a failed brand lookup leaves the product cache usable and can be retried",
       {
         name: "test-gateway",
         load(id) {
-          if (id.endsWith("/src/services/gateway.ts"))
-            return "export const client = {}; export const MODEL_RECORDS_QUERY = '';";
+          if (id.endsWith("/src/cmssy.config.ts"))
+            return "export const cmssy = { org: 'acme', workspaceSlug: 'store' };";
         },
       },
     ],
   });
   try {
-    const { client } = await server.ssrLoadModule("/src/services/gateway.ts");
+    const { loadPosts } = await server.ssrLoadModule("/src/services/posts.ts");
     const { loadCatalog } = await server.ssrLoadModule(
       "/src/services/catalog.ts",
     );
     const calls = [];
     let signal;
-    client.queryScoped = async (_, { modelSlug }, options) => {
+    let postVars;
+    t.mock.method(globalThis, "fetch", async (url, init) => {
+      assert.equal(new URL(url).pathname, "/public/acme/store/graphql");
+      const { query, variables } = JSON.parse(init.body);
+      if (query.includes("siteConfig("))
+        return Response.json({
+          data: {
+            public: {
+              siteConfig: { workspaceId: "workspace", defaultLanguage: "en" },
+            },
+          },
+        });
+      if (query.includes("byType(")) {
+        postVars = variables;
+        return Response.json({
+          data: {
+            public: {
+              page: {
+                byType: {
+                  items: [
+                    {
+                      id: "post",
+                      displayName: { pl: "Wpis", en: "Post" },
+                      customFields: [],
+                      slug: "post",
+                      fullSlug: "blog/post",
+                    },
+                  ],
+                  total: 1,
+                  hasMore: false,
+                },
+              },
+            },
+          },
+        });
+      }
+      const { modelSlug } = variables;
+      assert.equal(variables.workspaceId, "workspace");
       calls.push(modelSlug);
       if (modelSlug === "product")
-        return page({
-          id: "p",
-          data: { title: "Bearing", sku: "BRG", brand: "b" },
+        return Response.json({
+          data: page({
+            id: "p",
+            data: { title: "Bearing", sku: "BRG", brand: "b" },
+          }),
         });
-      signal = options.signal;
+      signal = init.signal;
+      assert.equal(variables.sort, "name_asc");
       if (calls.length === 2) throw new Error("offline");
-      return page({ id: "b", data: { name: "SKF" } });
-    };
+      return Response.json({ data: page({ id: "b", data: { name: "SKF" } }) });
+    });
     const locales = { current: "en", default: "en" };
     const partial = await loadCatalog(locales);
     assert.ok(signal instanceof AbortSignal);
@@ -52,6 +92,17 @@ test("a failed brand lookup leaves the product cache usable and can be retried",
     assert.equal(retry.brandsAvailable, true);
     assert.equal(retry.items[0].brand, "SKF");
     assert.deepEqual(calls, ["product", "brand", "brand"]);
+    const posts = await loadPosts(
+      { current: "pl", default: "en" },
+      { parentSlug: "blog", limit: 9 },
+    );
+    assert.equal(posts[0].title, "Wpis");
+    assert.equal(
+      postVars.locale,
+      "pl",
+      "The page locale must reach delivery for translated media",
+    );
+    assert.equal(postVars.parentSlug, "blog");
   } finally {
     await server.close();
   }

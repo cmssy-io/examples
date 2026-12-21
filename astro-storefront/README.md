@@ -37,11 +37,12 @@ ever stops being true.
   resolves the language and strips its prefix (`/no/c/bearings` renders
   `src/pages/c/[slug].astro` with the locale set), routes a verified editor request to
   `/cmssy-edit`, and applies the CSP that lets the admin frame the site.
-- `src/pages/[...path].astro` - the public cmssy page. React blocks rendered on the server,
-  **zero client JS** beyond the header and cart-drawer islands.
-- `src/pages/cmssy-edit/[...path].astro` - the editor route. The edit bridge is a React
-  island, because the editor talks over `postMessage` - and that protocol lives in
-  `@cmssy/core`, not in React.
+- `src/cmssy/site.ts` defines the block registry and delivery configuration with
+  `createSite<Models>()`. The public and editor routes both call `site.resolve(Astro)`.
+- `src/pages/[...path].astro` renders `route.Content` on the server and hydrates
+  only the header and cart drawer. Missing pages keep their navigation and HTTP 404.
+- `src/pages/cmssy-edit/[...path].astro` passes the verified editor data to a React
+  island for the page, header and footer. The block data endpoint uses `site.blockData`.
 - **Fourteen blocks** in `src/cmssy/`, each with its field schema next to the component and
   a co-located CSS Module: `hero`, `prose` (sanitized server-side), `faq`, `value-props`,
   `stats-band`, `feature-media`, `cta-banner`, `promo-strip`, `blog-index`,
@@ -53,8 +54,9 @@ ever stops being true.
 
 ### Storefront
 
-A headless commerce flow written against the delivery API - the SDK stops at the gateway,
-so every read and write here is this app's own typed GraphQL:
+The storefront uses `client.commerce.products.list` for product cards,
+`client.records.list` for brands and categories, and `client.graphql.query` for blog posts with custom translation fallback.
+The app keeps its own queries for variant detail, checkout and receipts.
 
 - **Typed queries** - `src/graphql/**/*.graphql` → `pnpm codegen` → `src/services/*.ts`.
   A field the API does not have is a build error, not a runtime `undefined`.
@@ -186,7 +188,7 @@ SMOKE_BASE_URL=http://localhost:4321 pnpm smoke:edit
 A build cannot tell you whether the editor lives. This can. It needs a server
 already running and the base URL to point at - as an argument or in
 `SMOKE_BASE_URL`. `CMSSY_DRAFT_SECRET` comes from `.env.local`, which the script
-loads itself.
+loads itself. The check expects the workspace to have an editable layout with blocks.
 
 ## Deploy
 

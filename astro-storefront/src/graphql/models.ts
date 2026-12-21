@@ -165,3 +165,126 @@ export interface CmssyRecordList<Slug extends CmssyModelSlug> {
   hasMore: boolean;
   nextCursor: string | null;
 }
+
+/** Pass to createClient<Models>() for typed delivery reads. */
+export interface Models {
+  brand: {
+    data: {
+      /** Name */
+      name: string;
+      /** Slug */
+      slug: string;
+      /** Country - Country of origin, e.g. Sweden */
+      country?: string;
+      /** Website */
+      website?: string;
+      /** Description */
+      description?: string;
+      /** Logo */
+      logo?: CmssyMedia | null;
+    };
+    populatedData: Pick<CmssyModels["brand"], keyof Models["brand"]["data"]>;
+    filter: { status?: string; name?: string; slug?: string; country?: string; website?: string; description?: string; };
+    sort: "createdAt" | "updatedAt" | "status" | "name" | "slug" | "website";
+    relations: Record<never, never>;
+  };
+  category: {
+    data: {
+      /** Name */
+      name: string;
+      /** Slug */
+      slug: string;
+      /** Code - Short catalog code, e.g. BRG */
+      code?: string;
+      /** Description */
+      description?: string;
+      /** Image */
+      image?: CmssyMedia | null;
+      /** Sort order */
+      sortOrder?: number;
+      /** Parent category - Record id(s) from `category`. */
+      parent?: string;
+    };
+    populatedData: Pick<CmssyModels["category"], keyof Models["category"]["data"]>;
+    filter: { status?: string; name?: string; slug?: string; code?: string; description?: string; sortOrder?: number; parent?: string; };
+    sort: "createdAt" | "updatedAt" | "status" | "slug" | "code" | "sortOrder";
+    relations: { parent: "category"; };
+  };
+  product: {
+    data: {
+      /** Title */
+      title: string;
+      /** Slug */
+      slug: string;
+      /** SKU */
+      sku: string;
+      /** Category - Record id(s) from `category`. */
+      category?: string;
+      /** Brand - Record id(s) from `brand`. */
+      brand?: string;
+      /** Description */
+      description?: string;
+      /** Price net (PLN) - Net unit price in PLN, e.g. 129 = 129,00 zł */
+      price: number;
+      /** Tax rate - VAT percent, e.g. 23 */
+      taxRate?: number;
+      /** Unit */
+      unit?: "pcs" | "set" | "m" | "kg" | "pair";
+      /** Packaging - e.g. box of 10 */
+      packaging?: string;
+      /** Inventory */
+      inventory?: number;
+      /** Image */
+      image?: CmssyMedia | null;
+      /** Gallery */
+      gallery?: CmssyMedia[];
+      /** Specs */
+      specs?: {
+        /** Material */
+        material?: string;
+        /** Dimensions */
+        dimensions?: string;
+        /** Weight (kg) */
+        weightKg?: number;
+        /** Standard */
+        standard?: string;
+        /** Operating temperature */
+        operatingTemp?: string;
+      };
+      /** Datasheet URL */
+      datasheetUrl?: string;
+      /** Tax rate - Cart tax rate id; empty means the cart's default rate */
+      taxRateId?: "vat23" | "vat8" | "zero";
+      /** Documents - Datasheets, manuals and certificates (PDF) */
+      documents?: CmssyMedia[];
+      /** Video - Product clip shown on the product page */
+      video?: CmssyMedia | null;
+      /** Size - Variant axis: bore, thread or length */
+      size?: "6 mm" | "8 mm" | "10 mm" | "12 mm" | "20 mm" | "25 mm" | "30 mm" | "35 mm" | "40 mm" | "M16" | "M20" | "M25" | "1250 mm" | "1400 mm" | "1600 mm";
+      /** Pack - Variant axis: units per pack */
+      pack?: "1 pc" | "10 pcs" | "50 pcs";
+    };
+    populatedData: Pick<CmssyModels["product"], keyof Models["product"]["data"]>;
+    filter: { status?: string; title?: string; slug?: string; sku?: string; category?: string; brand?: string; description?: string; price?: number; unit?: "pcs" | "set" | "m" | "kg" | "pair"; packaging?: string; datasheetUrl?: string; taxRateId?: "vat23" | "vat8" | "zero"; size?: "6 mm" | "8 mm" | "10 mm" | "12 mm" | "20 mm" | "25 mm" | "30 mm" | "35 mm" | "40 mm" | "M16" | "M20" | "M25" | "1250 mm" | "1400 mm" | "1600 mm"; pack?: "1 pc" | "10 pcs" | "50 pcs"; };
+    sort: "createdAt" | "updatedAt" | "status" | "slug" | "sku" | "price" | "unit" | "datasheetUrl" | "taxRateId" | "size" | "pack";
+    relations: { category: "category"; brand: "brand"; };
+  };
+  service: {
+    data: {
+      /** Title */
+      title: string;
+      /** Net price */
+      netPrice?: number;
+      /** Code */
+      code?: string;
+      /** Available slots */
+      slots?: number;
+      /** Lead time (days) */
+      leadDays?: number;
+    };
+    populatedData: Pick<CmssyModels["service"], keyof Models["service"]["data"]>;
+    filter: { status?: string; title?: string; netPrice?: number; code?: string; };
+    sort: "createdAt" | "updatedAt" | "status" | "title" | "netPrice" | "code";
+    relations: Record<never, never>;
+  };
+}

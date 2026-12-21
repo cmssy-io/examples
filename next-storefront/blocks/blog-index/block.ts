@@ -6,12 +6,13 @@ export const blogIndexBlock = defineBlock({
   label: "Blog index",
   component: BlogIndex,
   props: blogIndexProps,
-  loader: async ({ content }) => {
+  loader: async ({ content, context }) => {
     const parentSlug = content.parentPage?.slug;
     if (!parentSlug) return null;
     const { loadPosts } = await import("./load-posts");
     return loadPosts({
       parentSlug,
+      locale: context?.locale.current,
       limit: Number(content.postsPerPage) || 20,
     });
   },

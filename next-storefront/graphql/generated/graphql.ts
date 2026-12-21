@@ -541,16 +541,6 @@ export type MyOrderQueryVariables = Exact<{
 
 export type MyOrderQuery = { account: { order: { id: string, state: OrderState, subtotal: number, discount: number, tax: number, total: number, pricesIncludeTax: boolean, companyName: string | null, priceListSource: PriceListSource | null, currency: string, customerEmail: string, refundedAmount: number, paymentStatus: string, fulfillmentStatus: string, deliveryStatus: OrderDeliveryStatus, amountPaid: number, balanceDue: number, invoiceNumber: string | null, invoiceUrl: string | null, paidAt: string | null, fulfilledAt: string | null, deliveredAt: string | null, createdAt: string, orderNumber: number | null, poNumber: string | null, customerNote: string | null, customFields: unknown, shippingTotal: number, appliedDiscount: { code: string, type: string, value: number, amount: number } | null, channel: { key: string, name: string } | null, priceList: { name: string } | null, taxTreatment: { kind: TaxTreatmentKind, legalNote: string | null, buyerVatId: string | null, buyerVatCountry: string | null }, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shipments: Array<{ carrier: string | null, trackingNumber: string | null, trackingUrl: string | null, status: ShipmentStatus, updatedAt: string, deliveredAt: string | null, items: Array<{ itemId: string, quantity: number }> }>, returns: Array<{ id: string, number: number, status: OrderReturnStatus, requestedAt: string, receivedAt: string | null, completedAt: string | null, refundedAmount: number, carrier: string | null, trackingNumber: string | null, lines: Array<{ itemId: string, quantity: number, reason: ReturnReason, receivedQuantity: number | null }> }>, shippingMethod: { id: string, label: string, price: number } | null, shippingAddress: { name: string, company: string | null, line1: string, line2: string | null, postalCode: string, city: string, region: string | null, country: string, phone: string | null, vatId: string | null } | null, items: Array<{ id: string, name: string, price: number, listPrice: number | null, tierMinQty: number | null, currency: string, quantity: number, sku: string | null }> } | null } };
 
-export type PublicPagesByTypeQueryVariables = Exact<{
-  workspaceId: string;
-  parentSlug?: string | null | undefined;
-  limit?: number | null | undefined;
-  offset?: number | null | undefined;
-}>;
-
-
-export type PublicPagesByTypeQuery = { public: { page: { byType: { hasMore: boolean, items: Array<{ id: string, slug: string, fullSlug: string, publishedAt: string | null, displayName: unknown, seoTitle: unknown, seoDescription: unknown }> } } } };
-
 export type ProductBySkuQueryVariables = Exact<{
   workspaceId: string;
   modelSlug: string;
@@ -2505,31 +2495,6 @@ export const MyOrderDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<MyOrderQuery, MyOrderQueryVariables>;
-export const PublicPagesByTypeDocument = new TypedDocumentString(`
-    query PublicPagesByType($workspaceId: String!, $parentSlug: String, $limit: Int, $offset: Int) {
-  public {
-    page {
-      byType(
-        workspaceId: $workspaceId
-        parentSlug: $parentSlug
-        limit: $limit
-        offset: $offset
-      ) {
-        items {
-          id
-          slug
-          fullSlug
-          publishedAt
-          displayName
-          seoTitle
-          seoDescription
-        }
-        hasMore
-      }
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<PublicPagesByTypeQuery, PublicPagesByTypeQueryVariables>;
 export const ProductBySkuDocument = new TypedDocumentString(`
     query ProductBySku($workspaceId: String!, $modelSlug: String!, $sku: String!, $locale: String) {
   public {

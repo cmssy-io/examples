@@ -176,8 +176,13 @@ export const siteHeaderBlock = defineBlock({
   component: SiteHeader,
   props: siteHeaderProps,
   loader: async ({ context }) => {
-    const { loadMegaMenu } = await import("./load-mega");
-    return { categories: await loadMegaMenu(context?.locale.current) };
+    try {
+      const { loadMegaMenu } = await import("./load-mega");
+      return { categories: await loadMegaMenu(context?.locale.current) };
+    } catch (error) {
+      console.warn("Header menu unavailable", error instanceof Error ? error.name : "Unknown");
+      return { categories: [] };
+    }
   },
 });
 

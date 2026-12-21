@@ -33,14 +33,15 @@ storefront** with member sign-in, products, cart and checkout.
   with its field schema next to the component and a co-located CSS Module:
   - `hero`, `prose` (sanitized server-side with `sanitize-html`), `faq`, `value-props`,
     `stats-band`, `feature-media`, `cta-banner`, `promo-strip`
-  - `blog-index` - lists published child pages via the delivery API (`public.page.byType`)
+  - `blog-index` - loads published child pages with `client.pages.list({ parent, locale })`
   - `category-grid`, `product-grid`, `shop-hero` - catalogue blocks reading model records
   - `site-header`, `site-footer` - layout blocks, editable in place
 
 ### Storefront
 
-A headless commerce flow written against the delivery API - the SDK stops at the gateway,
-so every read and write here is this app's own typed GraphQL:
+The storefront uses `client.commerce.prices.public` for the anonymous channel
+probe and `client.pages.list` for blog cards. Custom queries handle the rest
+of the shopping flow.
 
 - **Typed queries** - `graphql/**/*.graphql` → `pnpm codegen` → `services/*.ts`. A field
   the API does not have is a build error, not a runtime `undefined`.
@@ -367,12 +368,13 @@ styles/                  plain CSS - cmssy does not control styling (no Tailwind
 - **Rendering** - `app/(shop)/[...path]/page.tsx` calls `createCmssyPage(cmssy, blocks, { editor })`.
   It fetches the published page for the current path and renders its blocks; `app/(shop)/page.tsx`
   does the same pinned to `/`. SEO is the app's own - `services/seo.ts` in `generateMetadata`.
-- **Data** - the SDK stops at the gateway (`graphqlRequest`), so every read and write is this
-  app's query: `graphql/**/*.graphql` → `pnpm codegen` → `services/*.ts`. Nothing outside
-  `services/` and `lib/cmssy/` writes GraphQL.
+- **Data** - `services/gateway.ts` creates the delivery client. Use its resources for
+  common reads and `client.graphql.query` for generated operations such as shop settings.
 - **Editing** - the cmssy editor opens your site in an iframe. `proxy.ts` verifies the edit
   request, rewrites it onto `/cmssy-edit` and applies the CSP `frame-ancestors` so only the
-  cmssy admin can frame and live-patch blocks.
+  cmssy admin can frame and live-patch blocks. Run `pnpm smoke:edit` with
+  `SMOKE_BASE_URL` set to the running storefront. It checks the layout and picks
+  a second language from `client.site.locales()` when the workspace has one.
 - **Drafts** - the editor hits `/api/draft?secret=<CMSSY_DRAFT_SECRET>` to enter preview mode
   and see unpublished content. In draft mode the product page, listings, search and facets also
   read unpublished products and brands (`lib/cmssy/preview-secret.ts`), past the shared catalog

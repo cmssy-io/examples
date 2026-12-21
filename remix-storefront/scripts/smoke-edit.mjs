@@ -4,13 +4,19 @@ const baseUrl = process.env.SMOKE_BASE_URL ?? "http://localhost:3000";
 const secret = process.env.CMSSY_DRAFT_SECRET;
 
 if (!secret) {
-  console.error("CMSSY_DRAFT_SECRET is not set - the editor cannot be checked.");
+  console.error(
+    "CMSSY_DRAFT_SECRET is not set - the editor cannot be checked.",
+  );
   process.exit(1);
 }
 
 // A build proves the site compiles. It says nothing about whether the site can
 // still be EDITED - and that is the part that breaks silently.
-const result = await checkCmssyEditMode({ baseUrl, secret });
+const result = await checkCmssyEditMode({
+  baseUrl,
+  secret,
+  expectLayoutBlocks: true,
+});
 
 if (!result.ok) {
   console.error("Editor smoke test FAILED:");

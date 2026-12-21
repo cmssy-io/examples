@@ -8,7 +8,9 @@ import {
   type OrderMailEvent,
 } from "./order-mails";
 
-vi.mock("@/cmssy.config", () => ({ cmssy: {} }));
+vi.mock("@/cmssy.config", () => ({
+  cmssy: { org: "acme", workspaceSlug: "shop" },
+}));
 
 const taxed = (net: number, tax: number) => ({ net, tax, gross: net + tax });
 

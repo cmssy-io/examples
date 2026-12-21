@@ -4,7 +4,7 @@ import {
   PublicSiteConfigDocument,
   ShopSettingsDocument,
 } from "@/graphql/generated/graphql";
-import { publicRequest, scopedRequest } from "@/services/gateway";
+import { publicRequest } from "@/services/gateway";
 import { ttlCache } from "@/lib/ttl-cache";
 import type { SiteLocales } from "@/lib/locale-path";
 import type { LocalizedValue } from "@/lib/localized";
@@ -151,7 +151,7 @@ export function fetchProductRoles(
 }
 
 async function loadProductRoles(): Promise<Map<string, ProductRoles>> {
-  const data = await scopedRequest(ProductRolesDocument, {});
+  const data = await publicRequest(ProductRolesDocument, {});
   const definitions = data?.public?.model?.definitions ?? [];
   return new Map(
     definitions.flatMap((definition) =>

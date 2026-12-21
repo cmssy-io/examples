@@ -326,20 +326,6 @@ export type CartQueryVariables = Exact<{
 
 export type CartQuery = { cart: { get: { id: string, status: string, itemCount: number, userId: string | null, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, shippingTotal: number, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
-export type PublicModelProductsQueryVariables = Exact<{
-  workspaceId: string;
-  modelSlug: string;
-  filter?: unknown;
-  stockState?: string | null | undefined;
-  locale?: string | null | undefined;
-  limit?: number | null | undefined;
-  offset?: number | null | undefined;
-  sort?: string | null | undefined;
-}>;
-
-
-export type PublicModelProductsQuery = { public: { model: { records: { total: number, hasMore: boolean, items: Array<{ id: string, data: unknown, variantCount: number, available: number | null, priceTiers: Array<{ minQty: number, price: number }>, variantPriceRange: { min: number } | null }> } } } };
-
 export type PublicOrderQueryVariables = Exact<{
   workspaceId: string | number;
   orderId: string | number;
@@ -354,6 +340,7 @@ export type PublicPagesByTypeQueryVariables = Exact<{
   parentSlug?: string | null | undefined;
   limit?: number | null | undefined;
   offset?: number | null | undefined;
+  locale?: string | null | undefined;
 }>;
 
 
@@ -1320,40 +1307,6 @@ export const CartDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<CartQuery, CartQueryVariables>;
-export const PublicModelProductsDocument = new TypedDocumentString(`
-    query PublicModelProducts($workspaceId: String!, $modelSlug: String!, $filter: JSON, $stockState: String, $locale: String, $limit: Int, $offset: Int, $sort: String) {
-  public {
-    model {
-      records(
-        workspaceId: $workspaceId
-        modelSlug: $modelSlug
-        filter: $filter
-        stockState: $stockState
-        locale: $locale
-        limit: $limit
-        offset: $offset
-        sort: $sort
-      ) {
-        items {
-          id
-          data
-          priceTiers {
-            minQty
-            price
-          }
-          variantCount
-          variantPriceRange {
-            min
-          }
-          available
-        }
-        total
-        hasMore
-      }
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<PublicModelProductsQuery, PublicModelProductsQueryVariables>;
 export const PublicOrderDocument = new TypedDocumentString(`
     query PublicOrder($workspaceId: ID!, $orderId: ID!, $accessToken: String!) {
   public {
@@ -1438,7 +1391,7 @@ export const PublicOrderDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<PublicOrderQuery, PublicOrderQueryVariables>;
 export const PublicPagesByTypeDocument = new TypedDocumentString(`
-    query PublicPagesByType($workspaceId: String!, $parentSlug: String, $limit: Int, $offset: Int) {
+    query PublicPagesByType($workspaceId: String!, $parentSlug: String, $limit: Int, $offset: Int, $locale: String) {
   public {
     page {
       byType(
@@ -1446,6 +1399,7 @@ export const PublicPagesByTypeDocument = new TypedDocumentString(`
         parentSlug: $parentSlug
         limit: $limit
         offset: $offset
+        locale: $locale
       ) {
         items {
           id

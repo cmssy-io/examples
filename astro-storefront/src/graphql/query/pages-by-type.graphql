@@ -3,6 +3,7 @@ query PublicPagesByType(
   $parentSlug: String
   $limit: Int
   $offset: Int
+  $locale: String
 ) {
   public {
     page {
@@ -11,6 +12,7 @@ query PublicPagesByType(
         parentSlug: $parentSlug
         limit: $limit
         offset: $offset
+        locale: $locale
       ) {
         items {
           id

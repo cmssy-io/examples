@@ -1,6 +1,6 @@
 import { CmssyLink } from "@/components/cmssy-link";
 import { fields, type CmssyBlockContext } from "@cmssy/react";
-import type { Localized, Post } from "./load-posts";
+import type { Post } from "./load-posts";
 import styles from "./BlogIndex.module.css";
 
 export const blogIndexProps = {
@@ -12,16 +12,6 @@ export const blogIndexProps = {
   }),
   postsPerPage: fields.number({ label: "Posts per page", defaultValue: 20 }),
 };
-
-function pickLocale(
-  value: Localized,
-  locale?: CmssyBlockContext["locale"],
-): string {
-  if (!value) return "";
-  if (typeof value === "string") return value;
-  if (!locale) return "";
-  return value[locale.current] ?? value[locale.default] ?? "";
-}
 
 export default function BlogIndex({
   data,
@@ -40,11 +30,8 @@ export default function BlogIndex({
   return (
     <div className={styles.grid}>
       {items.map((post) => {
-        const title =
-          pickLocale(post.displayName, locale) ||
-          pickLocale(post.seoTitle, locale) ||
-          post.slug;
-        const excerpt = pickLocale(post.seoDescription, locale);
+        const title = post.displayName || post.seoTitle || post.slug;
+        const excerpt = post.seoDescription;
         return (
           <CmssyLink
             key={post.id}

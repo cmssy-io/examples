@@ -35,7 +35,9 @@ directly: `Access-Control-Allow-Origin: *`, no cookies, no proxy.
 The storefronts share their CMS block schemas. This SPA has its own layout
 and a read-only parts catalog. Open #catalog to filter by category, name, SKU
 or brand. Product details also use URL fragments, so links work on static hosts.
-The demo fetches the catalog in batches and sorts localized titles in the browser.
+The demo uses `client.records.list` to fetch the catalog in batches, then sorts
+localized titles in the browser. The same client loads languages with
+`site.locales()` and blog posts with `pages.list({ parent, locale })`.
 
 ## What this app does not have
 
