@@ -4,6 +4,7 @@ import { loadMegaMenu, menuPreview } from "../cmssy/load-mega";
 import {
   loadProductSlugs,
   loadCategories,
+  loadBrandIndex,
   loadProducts,
   loadProductBySlug,
 } from "./catalog";
@@ -427,5 +428,120 @@ it("keeps SKU search and card names when brand labels exceed the API limit", asy
   expect(result).toMatchObject({
     brandsAvailable: false,
     products: [{ brand: { slug: "skf" } }],
+  });
+});
+
+it("refreshes a warm brand dictionary on a new listing reference and reuses the updated labels", async () => {
+  let published = false;
+  read
+    .mockReset()
+    .mockImplementation(({ modelSlug }) =>
+      modelSlug === "brand" && published ? page(brand) : page(),
+    );
+  await loadBrandIndex("fresh", []);
+  published = true;
+  catalog.mockReset().mockResolvedValue(pricedPage([part], 1));
+  const result = await loadListing("all", "fresh", new URLSearchParams());
+  expect(result).toMatchObject({
+    brandOptions: [{ name: "SKF", slug: "skf" }],
+    products: [{ brand: { name: "SKF" } }],
+    facets: { values: { skf: 42 } },
+  });
+  await loadListing("all", "fresh", new URLSearchParams("q=SKF&brand=skf"));
+  expect(catalog.mock.calls.map(([o]) => o.facet.labels)).toEqual([
+    {},
+    { b: "SKF" },
+  ]);
+  expect(read.mock.calls.filter(([o]) => o.modelSlug === "brand")).toHaveLength(
+    2,
+  );
+});
+
+it.each([0, 20, 45])(
+  "recalculates the final total and page after corrective reads with %i matches",
+  async (total) => {
+    read
+      .mockReset()
+      .mockImplementation(({ modelSlug }) =>
+        modelSlug === "brand" ? page(brand) : page(),
+      );
+    catalog
+      .mockReset()
+      .mockResolvedValueOnce(pricedPage([], 21))
+      .mockResolvedValueOnce(pricedPage(total > 20 ? [part] : [], total))
+      .mockResolvedValueOnce(pricedPage([part], total));
+    const result = await loadListing(
+      "all",
+      "deleted-" + total,
+      new URLSearchParams("page=3"),
+    );
+    expect(result).toMatchObject({
+      page: total > 20 ? 2 : 1,
+      pages: Math.max(1, Math.ceil(total / 20)),
+      total,
+      products: total ? [{ id: "p" }] : [],
+    });
+    expect(catalog.mock.calls.map(([o]) => o.offset)).toEqual(
+      total === 20 ? [40, 20, 0] : [40, 20],
+    );
+  },
+);
+
+it("respects selected brands in oversized dictionaries without requesting all brand facets", async () => {
+  read
+    .mockReset()
+    .mockImplementation(({ modelSlug }) =>
+      modelSlug === "brand"
+        ? page(
+            brand,
+            ...Array.from({ length: 250 }, (_, i) => ({
+              id: "b-" + i,
+              data: { name: "Other", slug: "brand-" + i },
+            })),
+          )
+        : page(
+            { id: "parent", data: { name: "Parts", slug: "parts" } },
+            { id: "leaf", data: { parent: "parent" } },
+          ),
+    );
+  catalog.mockReset().mockResolvedValue(pricedPage([part], 1));
+  const result = await loadListing(
+    "parts",
+    "oversize",
+    new URLSearchParams("brand=skf"),
+  );
+  expect(catalog.mock.calls[0]?.[0]).toMatchObject({
+    filter: { brand: "b" },
+    scope: { field: "category", values: ["parent", "leaf"] },
+    facet: { field: "brand", labels: { b: "SKF" } },
+  });
+  expect(result).toMatchObject({
+    brandsAvailable: true,
+    filters: { brands: ["skf"] },
+    brandOptions: [{ name: "SKF", slug: "skf" }],
+    products: [{ brand: { slug: "skf" } }],
+  });
+  await loadListing(
+    "all",
+    "oversize",
+    new URLSearchParams("brand=b&brand=brand-2"),
+  );
+  expect(catalog.mock.calls[1]?.[0]).toMatchObject({
+    scope: { field: "brand", values: ["b", "b-2"] },
+    facet: { field: "brand", labels: { b: "SKF", "b-2": "Other" } },
+  });
+  const nested = await loadListing(
+    "parts",
+    "oversize",
+    new URLSearchParams("brand=b&brand=brand-2"),
+  );
+  expect(catalog.mock.calls[2]?.[0]).toMatchObject({
+    scope: { field: "brand", values: ["b", "b-2"] },
+    facet: { field: "category", values: ["parent", "leaf"] },
+  });
+  expect(nested).toMatchObject({
+    chooseCategory: false,
+    filters: { brands: ["skf", "brand-2"] },
+    facets: { values: {} },
   });
 });

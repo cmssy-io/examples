@@ -19,7 +19,7 @@ vi.mock("@/services/site", () => ({
   fetchProductRoles: async () => null,
 }));
 
-const { localizedProductNames, loadProducts, productFilter } =
+const { localizedProductNames, loadProducts, productFilter, needsSubcategory } =
   await import("./catalog");
 
 const BRANDS = [
@@ -267,7 +267,7 @@ it("resolves cart titles in distinct batches of 50", async () => {
   expect(delivery.mock.calls.map(([, v]) => v.ids.length)).toEqual([50, 1]);
 });
 
-it("keeps SKU search working beyond the facet size limit", async () => {
+function mockLargeBrandSet() {
   const brands = Array.from({ length: 251 }, (_, i) => ({
     id: "b-" + i,
     data: { name: "Brand " + i, slug: "brand-" + i },
@@ -290,6 +290,10 @@ it("keeps SKU search working beyond the facet size limit", async () => {
     if (vars.modelSlug !== "product") return page([]);
     return { public: { pricing: { catalog: result(0) } } };
   });
+}
+
+it("keeps SKU search working beyond the facet size limit", async () => {
+  mockLargeBrandSet();
   const data = await loadProducts({
     locale: "es",
     params: new URLSearchParams("q=C1"),
@@ -301,4 +305,118 @@ it("keeps SKU search working beyond the facet size limit", async () => {
   expect(vars.search).toBe("C1");
   expect(vars.facetField).toBeUndefined();
   expect(vars.facetLabels).toBeUndefined();
+});
+
+it("keeps explicit brand selections when the picker is too large", async () => {
+  mockLargeBrandSet();
+  const selected = await loadProducts({
+    locale: "fr",
+    categoryIds: ["p", "c"],
+    params: new URLSearchParams("brand=brand-250"),
+  });
+  const repeated = await loadProducts({
+    locale: "fr",
+    categoryIds: ["p", "c"],
+    params: new URLSearchParams("brand=brand-250&brand=brand-12"),
+  });
+  expect(
+    delivery.mock.calls
+      .filter(([, v]) => v.modelSlug === "product")
+      .map(([, v]) => v),
+  ).toMatchObject([
+    {
+      filter: { brand: "b-250" },
+      scopeField: "category",
+      scopeValues: ["p", "c"],
+    },
+    {
+      scopeField: "brand",
+      scopeValues: ["b-250", "b-12"],
+      facetField: "category",
+      facetValues: ["p", "c"],
+    },
+  ]);
+  expect(selected.names.get("brand-250")).toBe("Brand 250");
+  expect(repeated.names.size).toBe(2);
+});
+
+it("corrects a stale currency before interpreting price bounds and page totals", async () => {
+  delivery.mockImplementation(async (_doc, vars) => {
+    if (vars.modelSlug !== "product") return page([]);
+    return {
+      public: {
+        pricing: {
+          catalog: {
+            ...result(vars.offset, vars.priceMin === 50 ? 50 : 0),
+            currency: "JPY",
+          },
+        },
+      },
+    };
+  });
+  const data = await loadProducts(
+    { params: new URLSearchParams("min=50&page=2") },
+    { channel: "jp", currency: "PLN" },
+  );
+  expect(data).toMatchObject({
+    currency: "JPY",
+    factor: 1,
+    page: 2,
+    total: 50,
+  });
+  expect(
+    delivery.mock.calls
+      .filter(([, v]) => v.modelSlug === "product")
+      .map(([, v]) => [v.offset, v.priceMin]),
+  ).toEqual([
+    [20, 5000],
+    [20, 50],
+  ]);
+});
+
+it("uses the catalogue currency after a failed channel probe even without price filters", async () => {
+  delivery.mockImplementation(async (_doc, vars) => {
+    if (vars.modelSlug !== "product") return page([]);
+    return {
+      public: { pricing: { catalog: { ...result(0), currency: "JPY" } } },
+    };
+  });
+  expect(await loadProducts({}, { channel: "jp" })).toMatchObject({
+    currency: "JPY",
+    factor: 1,
+  });
+  expect(
+    delivery.mock.calls.filter(([, v]) => v.modelSlug === "product"),
+  ).toHaveLength(1);
+});
+
+it("falls back to page one if the corrected page also disappears", async () => {
+  delivery.mockImplementation(async (_doc, vars) => {
+    if (vars.modelSlug !== "product") return page([]);
+    return {
+      public: {
+        pricing: { catalog: result(vars.offset, vars.offset === 40 ? 21 : 20) },
+      },
+    };
+  });
+  const data = await loadProducts({ params: new URLSearchParams("page=3") });
+  expect(data).toMatchObject({ page: 1, pages: 1, total: 20 });
+  expect(data.items[0].id).toBe("p3");
+  expect(
+    delivery.mock.calls
+      .filter(([, v]) => v.modelSlug === "product")
+      .map(([, v]) => v.offset),
+  ).toEqual([40, 20, 0]);
+});
+
+it("asks to narrow a branch if neither brand nor category counts fit", async () => {
+  mockLargeBrandSet();
+  const params = new URLSearchParams("brand=brand-250&brand=brand-12&page=3");
+  expect(await needsSubcategory(2, 251, params, "it")).toBe(true);
+  expect(await needsSubcategory(1, 251, params, "it")).toBe(false);
+  expect(await needsSubcategory(2, 250, params, "it")).toBe(false);
+  params.delete("brand");
+  params.append("brand", "brand-250");
+  expect(await needsSubcategory(2, 251, params, "it")).toBe(false);
+  expect(await needsSubcategory(251, 251, params, "it")).toBe(true);
 });

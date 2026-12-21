@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   useLocalePath,
+  useListingNavigation,
   useShopCopy,
   useShopPathname,
 } from "@/components/shop/locale-ui";
 import { SearchIcon } from "@/components/shop/ui/icons";
-import { listingQuery, navigateListing } from "@/lib/listing";
 import styles from "./SiteHeader.module.css";
 
 export function HeaderSearch({
@@ -19,7 +19,7 @@ export function HeaderSearch({
   onFocus: () => void;
 }) {
   const router = useRouter();
-  const params = useSearchParams();
+  const { query, updateListing } = useListingNavigation();
   const localePath = useLocalePath();
   const pathname = useShopPathname();
   const copy = useShopCopy();
@@ -30,7 +30,7 @@ export function HeaderSearch({
     pending.current = null;
   }
   function search(q: string) {
-    navigateListing(router, listingQuery(window.location.search, { q }), true);
+    updateListing({ q }, true);
   }
   useEffect(() => {
     window.addEventListener("popstate", cancelSearch);
@@ -41,7 +41,7 @@ export function HeaderSearch({
   }, [pathname]);
   const canSearchInPlace = () =>
     pathname === "/c/all" && document.getElementById("listing-start") !== null;
-  const term = params.get("q") ?? "";
+  const term = new URLSearchParams(query).get("q") ?? "";
 
   useEffect(() => {
     if (input.current && !pending.current) input.current.value = term;

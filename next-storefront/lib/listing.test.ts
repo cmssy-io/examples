@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   categoryPath,
+  narrowCategoryPath,
   channelPrice,
   listingFilters,
   listingProduct,
@@ -55,6 +56,7 @@ describe("product listing", () => {
   it("refreshes on server time even when the buyer's clock is fast and search is active", () => {
     vi.useFakeTimers();
     const refresh = vi.fn();
+    const draft = { current: "page=2&brand=skf" };
     const router = { replace: vi.fn(), push: vi.fn() };
     vi.stubGlobal("window", {
       location: { pathname: "/pl/c/all", search: "?page=2&brand=skf" },
@@ -66,18 +68,10 @@ describe("product listing", () => {
       schedulePriceRefresh("2026-12-15T10:00:00Z", serverTime, refresh);
       vi.advanceTimersByTime(999);
       expect(refresh).not.toHaveBeenCalled();
-      navigateListing(
-        router,
-        listingQuery(window.location.search, { q: "6" }),
-        true,
-      );
+      navigateListing(router, draft, { q: "6" }, true);
       vi.advanceTimersByTime(1);
       expect(refresh).toHaveBeenCalledTimes(1);
-      navigateListing(
-        router,
-        listingQuery(window.location.search, { q: "6204" }),
-        true,
-      );
+      navigateListing(router, draft, { q: "6204" }, true);
       expect(router.replace).toHaveBeenLastCalledWith(
         "/pl/c/all?brand=skf&q=6204",
         { scroll: false },
@@ -231,4 +225,34 @@ describe("product listing", () => {
     );
     expect(listingQuery("page=2", { view: "list" })).toBe("page=2&view=list");
   });
+});
+
+it("merges search and filter navigations before the router commits either URL", () => {
+  const router = { replace: vi.fn(), push: vi.fn() };
+  const draft = { current: "page=2" };
+  vi.stubGlobal("window", {
+    location: { pathname: "/pl/c/all", search: "?page=2" },
+  });
+  vi.stubGlobal("document", { getElementById: () => null });
+  try {
+    navigateListing(router, draft, { brand: ["skf"] });
+    navigateListing(router, draft, { q: "bolt" }, true);
+    expect(router.replace).toHaveBeenLastCalledWith(
+      "/pl/c/all?brand=skf&q=bolt",
+      { scroll: false },
+    );
+    navigateListing(router, draft, { stock: ["in"] });
+    expect(router.push).toHaveBeenLastCalledWith(
+      "/pl/c/all?brand=skf&q=bolt&stock=in",
+      { scroll: false },
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("keeps repeated filters but resets the page when narrowing an oversized branch", () => {
+  expect(
+    narrowCategoryPath("b/2", "brand=skf&brand=festo&page=3&stock=low"),
+  ).toBe("/c/b%2F2?brand=skf&brand=festo&stock=low");
 });

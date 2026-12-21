@@ -80,7 +80,7 @@ const en = {
   narrowCategory: "Choose a subcategory to see products.",
   narrowListing: "Narrow your search to see results beyond the last page.",
   brandLimit:
-    "Brand filtering and brand search are unavailable for this many brands.",
+    "The brand picker and brand search are unavailable for this many brands.",
   pageOf: "Page {page} of {last}",
   searchEmptyHint:
     "We couldn't find anything matching \u201c{term}\u201d. Check the SKU, try a cross-reference number, or browse the category.",
@@ -875,7 +875,7 @@ const pl: ShopCopy = {
   narrowListing:
     "Zawęź wyszukiwanie, aby zobaczyć wyniki poza ostatnią stroną.",
   brandLimit:
-    "Przy tej liczbie marek filtrowanie i wyszukiwanie po marce jest niedostępne.",
+    "Przy tej liczbie marek lista marek i wyszukiwanie po marce są niedostępne.",
   pageOf: "Strona {page} z {last}",
   searchEmptyHint:
     "Nie znaleźliśmy niczego dla „{term}”. Sprawdź indeks, wpisz numer zamiennika albo przejrzyj kategorię.",

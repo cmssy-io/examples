@@ -205,9 +205,10 @@ const brandCache = ttlCache<{
 export async function loadBrandIndex(
   locale: string | undefined,
   products: ProductRecord[],
+  facetIds: string[] = [],
 ) {
   const key = locale ?? "";
-  const ids = new Set<string>();
+  const ids = new Set(facetIds);
   for (const row of products) {
     const id = row.data.brand;
     if (id) ids.add(id);

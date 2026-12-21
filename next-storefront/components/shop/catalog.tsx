@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useOptimistic } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
+  useListingNavigation,
   usePriceRefresh,
   useShopCopy,
   useMoney,
@@ -16,8 +16,6 @@ import {
   clearListingFilters,
   listingQuery,
   listingFilters,
-  navigateListing,
-  type UpdateListing,
   type ListingSummary,
   toggle,
   type ListingProduct,
@@ -57,17 +55,8 @@ export function Catalog({
 }) {
   const router = useRouter();
   usePriceRefresh(nextChangeAt, serverTime);
-  const current = useSearchParams();
-  const [query, setQuery] = useOptimistic(current.toString());
+  const { query, updateListing } = useListingNavigation();
   const params = new URLSearchParams(query);
-  const updateListing: UpdateListing = (patch, replace) => {
-    const next = listingQuery(query, patch);
-    if (next === query) return;
-    startTransition(() => {
-      setQuery(next);
-      navigateListing(router, next, replace);
-    });
-  };
   const pathname = usePathname();
   const copy = useShopCopy();
   const path = useLocalePath();
@@ -77,7 +66,6 @@ export function Catalog({
     ...summary,
     ...listingFilters(params, factor, summary.priceVisible),
   };
-  if (!summary.brandsAvailable) listing.brands = [];
   const { q, brands, stocks, min, max, sort, priceVisible } = listing;
   const list = params.get("view") === "list";
   const stockNames = {
@@ -166,7 +154,7 @@ export function Catalog({
           categoryHref={categoryHref}
           updateListing={updateListing}
           listing={listing}
-          brands={brandSlug ? new Map() : names}
+          brands={brandSlug || !summary.brandsAvailable ? new Map() : names}
           stockNames={stockNames}
           factor={factor}
           currency={shown}

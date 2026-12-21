@@ -77,6 +77,10 @@ export function categoryPath(
   return `/c/${encodeURIComponent(slug)}${query ? "?" + query : ""}`;
 }
 
+export function narrowCategoryPath(slug: string, search: string) {
+  return categoryPath(slug, slug, listingQuery(search, { page: "" }));
+}
+
 // Back/forward navigation can remount a cached server snapshot. Keep its
 // original local arrival time so remounting never restarts the price interval.
 const snapshotArrivals = new Map<number, number>();
@@ -118,9 +122,13 @@ export function navigateListing(
     push: (href: string, options: { scroll: boolean }) => void;
     replace: (href: string, options: { scroll: boolean }) => void;
   },
-  query: string,
+  draft: { current: string },
+  patch: Patch,
   replace = false,
 ) {
+  const query = listingQuery(draft.current, patch);
+  if (query === draft.current) return;
+  draft.current = query;
   const { pathname } = window.location;
   const href = query ? pathname + "?" + query : pathname;
   if (replace) router.replace(href, { scroll: false });

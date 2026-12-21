@@ -1,13 +1,20 @@
 "use client";
 import {
   createContext,
+  startTransition,
+  useOptimistic,
+  useLayoutEffect,
   useContext,
   useEffect,
   useRef,
   type ReactNode,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { schedulePriceRefresh } from "@/lib/listing";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  schedulePriceRefresh,
+  navigateListing,
+  type UpdateListing,
+} from "@/lib/listing";
 import { localePath, type ShopLocale } from "@/lib/locale-path";
 import { copyFor, type ShopCopy } from "@/lib/shop-copy";
 import { formatMoney } from "@/lib/money";
@@ -111,4 +118,42 @@ export function usePriceRefresh(
       router.refresh();
     });
   }, [nextChangeAt, serverTime, router]);
+}
+
+const ListingNavigation = createContext<{
+  query: string;
+  updateListing: UpdateListing;
+} | null>(null);
+
+// The header and toolbar share one pending URL. A delayed search can run
+// before Next commits the previous filter navigation (and vice versa).
+export function ListingNavigationProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  const current = useSearchParams();
+  const [query, setQuery] = useOptimistic(current.toString());
+  const draft = useRef(query);
+  useLayoutEffect(() => {
+    draft.current = query;
+  }, [query]);
+  const updateListing: UpdateListing = (patch, replace) => {
+    startTransition(() => {
+      navigateListing(router, draft, patch, replace);
+      setQuery(draft.current);
+    });
+  };
+  return (
+    <ListingNavigation.Provider value={{ query, updateListing }}>
+      {children}
+    </ListingNavigation.Provider>
+  );
+}
+
+export function useListingNavigation() {
+  const navigation = useContext(ListingNavigation);
+  if (!navigation) throw new Error("Missing ListingNavigationProvider");
+  return navigation;
 }

@@ -177,11 +177,27 @@ export async function loadPricedProducts(query: ProductQuery) {
     activeChannel(),
     memberAccessToken(),
   ]);
-  return loadProducts(query, {
-    accessToken,
+  const context = {
     channel: channel?.key,
     currency: probe?.known ? probe.currency : null,
-  });
+  };
+  try {
+    return await loadProducts(query, { ...context, accessToken });
+  } catch (error) {
+    // Current catalogues return priceWithheld in-band. For an explicit
+    // member refusal, accept only the same channel's withheld public page.
+    const refusal = channelRefusal(error);
+    if (
+      !accessToken ||
+      !channel ||
+      refusal?.channel !== channel.key ||
+      !withheldBy(error)
+    )
+      throw error;
+    const fallback = await loadProducts(query, context);
+    if (fallback.priceVisible) throw error;
+    return fallback;
+  }
 }
 
 // The cart prices its own lines; this only names whose list priced each one.

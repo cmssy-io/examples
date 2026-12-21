@@ -1,10 +1,10 @@
 import { CmssyLink as Link } from "../cmssy-link";
-import { useListing } from "./use-listing";
+import type { UpdateListing } from "./use-listing";
 import { ProductImage } from "./ui/product-image";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { StockState } from "../../services/catalog";
 import type { CatalogData } from "../../services/listing";
-import { priceInput, stockStates, toggle } from "../../lib/listing";
+import { priceInput, stockStates } from "../../lib/listing";
 import { useShopCopy, useShopLocale } from "./locale-ui";
 import {
   CheckIcon,
@@ -24,17 +24,18 @@ type Listing = CatalogData["filters"] &
 
 function PriceFilter({
   listing,
+  updateListing,
   ceiling,
   factor,
   currency,
 }: {
   listing: Listing;
+  updateListing: UpdateListing;
   ceiling: number;
   factor: number;
   currency: string | null;
 }) {
   const copy = useShopCopy();
-  const { updateListing } = useListing();
   const { min, max, bins } = listing;
   const [low, setLow] = useState(min);
   const [high, setHigh] = useState(max);
@@ -164,6 +165,7 @@ export function CatalogFilters({
   categorySlug,
   categoryHref,
   listing,
+  updateListing,
   partialSearch,
   brands,
   stockNames,
@@ -176,6 +178,7 @@ export function CatalogFilters({
   categorySlug: string | null;
   categoryHref: (slug: string) => string;
   listing: Listing;
+  updateListing: UpdateListing;
   partialSearch: boolean;
   brands: Map<string, string>;
   stockNames: Record<StockState, string>;
@@ -185,7 +188,6 @@ export function CatalogFilters({
   children: ReactNode;
 }) {
   const copy = useShopCopy();
-  const { updateListing } = useListing();
   const { locale } = useShopLocale();
   const [open, setOpen] = useState<string | null>(null);
   const [brandTerm, setBrandTerm] = useState("");
@@ -256,7 +258,7 @@ export function CatalogFilters({
             data-stock={state}
             aria-pressed={checked}
             disabled={!checked && !count}
-            onClick={() => updateListing({ stock: toggle(stocks, state) })}
+            onClick={() => updateListing({ toggle: "stock", value: state })}
           >
             <span className={styles.indicator} aria-hidden>
               {checked && <CheckIcon />}
@@ -348,7 +350,7 @@ export function CatalogFilters({
                     checked={checked}
                     disabled={!checked && !count}
                     onChange={() =>
-                      updateListing({ brand: toggle(listing.brands, slug) })
+                      updateListing({ toggle: "brand", value: slug })
                     }
                   />
                   {name}
@@ -370,6 +372,7 @@ export function CatalogFilters({
         <PriceFilter
           key={`${min}:${max}:${ceiling}`}
           listing={listing}
+          updateListing={updateListing}
           ceiling={ceiling}
           factor={factor}
           currency={currency}

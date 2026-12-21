@@ -1,5 +1,10 @@
 import { cache } from "react";
-import { mediaAlt, mediaUrl, mediaUrls } from "@cmssy/core";
+import {
+  mediaAlt,
+  mediaUrl,
+  mediaUrls,
+  type CmssyCatalogOptions,
+} from "@cmssy/core";
 import { client } from "@/services/gateway";
 import {
   PublicRecordsByIdsDocument,
@@ -353,6 +358,27 @@ export function productFilter(query: {
   return filter;
 }
 
+// A category facet counts the entire workspace before its own selection.
+// Even a small branch may overflow it when the brand picker is unavailable.
+export async function needsSubcategory(
+  branchSize: number,
+  categoryCount: number,
+  params: URLSearchParams,
+  locale: string,
+) {
+  if (branchSize > MAX_CATALOG_VALUES) return true;
+  if (
+    branchSize <= 1 ||
+    categoryCount <= MAX_CATALOG_VALUES ||
+    new Set(params.getAll("brand").filter(Boolean)).size <= 1
+  )
+    return false;
+  return (
+    (await readBrands(locale, await previewSecret())).length >
+    MAX_CATALOG_VALUES
+  );
+}
+
 export async function loadProducts(
   query: ProductQuery,
   viewer?: { accessToken?: string; channel?: string; currency?: string | null },
@@ -365,18 +391,47 @@ export async function loadProducts(
     brandRefs(locale, secret),
     loadCategories(locale),
   ]);
-  const currency = viewer?.currency ?? shop.currency ?? null;
-  const factor = currency
-    ? 10 **
-      (new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency,
-      }).resolvedOptions().maximumFractionDigits ?? 2)
-    : 100;
-  const filters = listingFilters(params, factor);
+  const currencyHint = viewer?.currency ?? shop.currency ?? null;
+  const factorFor = (currency: string | null) =>
+    currency
+      ? 10 **
+        (new Intl.NumberFormat(locale, {
+          style: "currency",
+          currency,
+        }).resolvedOptions().maximumFractionDigits ?? 2)
+      : 100;
+  const filters = listingFilters(params, factorFor(currencyHint));
   const brandsAvailable = brands.size <= MAX_CATALOG_VALUES;
-  const known = brandsAvailable ? [...brands.values()] : [];
+  const known = [...brands.values()].filter(
+    (brand) => brandsAvailable || filters.brands.includes(brand.slug),
+  );
   const bySlug = new Map(known.map(({ slug, id }) => [slug, id]));
+  const selected = filters.brands.map((slug) => bySlug.get(slug) ?? "unknown");
+  type Options = CmssyCatalogOptions<Models, typeof PRODUCT_MODEL>;
+  const categoryScope: Options["scope"] = categoryIds?.length
+    ? { field: "category", values: categoryIds }
+    : undefined;
+  const filter = productFilter(query);
+  let scope: Options["scope"] = categoryScope;
+  let facet: Options["facet"];
+  if (query.params && brandsAvailable) {
+    facet = {
+      field: "brand",
+      values: selected,
+      labels: filters.q
+        ? Object.fromEntries(
+            known.map(({ id, name }) => [id, name.slice(0, 256)]),
+          )
+        : undefined,
+    };
+  } else if (selected.length === 1 && !filter.brand) {
+    // A menu link can still select a brand even without a facet dictionary.
+    filter.brand = selected[0];
+  } else if (selected.length) {
+    // Count categories within the selected brands, never all 251+ brands.
+    scope = { field: "brand", values: selected };
+    facet = categoryScope;
+  }
   const limit = Math.max(
     1,
     Math.min(CATALOG_PAGE_SIZE, Math.trunc(query.limit || PAGE_SIZE)),
@@ -386,42 +441,47 @@ export async function loadProducts(
   const requested =
     Number.isSafeInteger(rawPage) && rawPage > 0 ? Math.min(last, rawPage) : 1;
   const sort = query.sort ?? filters.sort;
-  const read = (page: number) =>
+  const read = (page: number, prices = filters) =>
     catalogClient(secret).commerce.products.catalog({
       modelSlug: PRODUCT_MODEL,
-      filter: productFilter(query),
+      filter,
       locale,
       channel: viewer?.channel,
       accessToken: viewer?.accessToken,
       search: filters.q || undefined,
       sort: sort === "price" || sort === "-price" ? sort : "title",
-      scope: categoryIds?.length
-        ? { field: "category", values: categoryIds }
-        : undefined,
-      facet:
-        query.params && brandsAvailable
-          ? {
-              field: "brand",
-              values: filters.brands.map(
-                (slug) => bySlug.get(slug) ?? "unknown",
-              ),
-              labels: filters.q
-                ? Object.fromEntries(
-                    known.map(({ id, name }) => [id, name.slice(0, 256)]),
-                  )
-                : undefined,
-            }
-          : undefined,
+      scope,
+      facet,
       stockStates: filters.stocks,
-      priceMin: filters.min ?? undefined,
-      priceMax: filters.max ?? undefined,
+      priceMin: prices.min ?? undefined,
+      priceMax: prices.max ?? undefined,
       limit,
       offset: (page - 1) * limit,
       retry: retryMode(),
     });
-  const first = await read(requested);
-  const page = Math.min(requested, Math.max(1, Math.ceil(first.total / limit)));
-  const data = first.total && page < requested ? await read(page) : first;
+  let page = requested;
+  let data = await read(page);
+  // A probe may be stale or missing. Bounds are expressed in the currency
+  // returned by the catalogue, even if the first page matched nothing.
+  const currency = data.currency ?? currencyHint;
+  const factor = factorFor(currency);
+  const prices = listingFilters(params, factor);
+  if (
+    !data.priceWithheld &&
+    (prices.min !== filters.min || prices.max !== filters.max)
+  ) {
+    data = await read(page, prices);
+  }
+  if ((page - 1) * limit >= data.total) {
+    page = Math.max(1, Math.ceil(data.total / limit));
+    if (data.total) data = await read(page, prices);
+    // A second deletion can invalidate even the corrected page. Page one
+    // remains valid, including for an empty catalogue.
+    if (page > 1 && (page - 1) * limit >= data.total) {
+      page = 1;
+      if (data.total) data = await read(page, prices);
+    }
+  }
   const { priceWithheld, nextChangeAt, serverTime, facets, total } = data;
   const overlay =
     priceWithheld || viewer?.accessToken || viewer?.channel
@@ -431,7 +491,8 @@ export async function loadProducts(
           ),
           withheld: priceWithheld,
           nextChangeAt,
-          channelCurrency: viewer?.currency ?? null,
+          channelCurrency:
+            viewer?.channel && currency !== shop.currency ? currency : null,
         }
       : null;
   return {

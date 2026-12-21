@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  catalogCorrection,
   catalogLink,
   link,
   localizedPath,
@@ -119,4 +120,32 @@ test("a details link preserves the search page and a fresh search resets it", ()
     catalogLink("parts", undefined, "new"),
     "#catalog?category=parts&q=new",
   );
+});
+
+test("CMS links keep valid catalog pages without leaking tracking parameters", () => {
+  assert.equal(
+    link("/en/c/parts?q=b&page=3&ref=test", site),
+    "#catalog?category=parts&q=b&page=3",
+  );
+  assert.equal(
+    link("/p/bolt?page=501", site),
+    "#catalog?product=bolt&page=501",
+  );
+  for (const invalid of ["0", "1", "1.5", "502", "NaN"]) {
+    assert.equal(link("/c/all?page=" + invalid, site), "#catalog");
+  }
+});
+
+test("saved pages past the end move to the last page and keep search and category", () => {
+  assert.equal(
+    catalogCorrection(5, 21, "parts", "bolt"),
+    "#catalog?category=parts&q=bolt&page=2",
+  );
+  assert.equal(
+    catalogCorrection(5, 0, "parts", "none"),
+    "#catalog?category=parts&q=none",
+  );
+  assert.equal(catalogCorrection(501, 10000), "#catalog?page=500");
+  assert.equal(catalogCorrection(500, 10000), undefined);
+  assert.equal(catalogCorrection(1, 0), undefined);
 });

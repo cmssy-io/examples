@@ -75,9 +75,24 @@ export const clearListingFilters = {
   max: "",
 } satisfies Patch;
 
-export function categoryPath(slug: string, current: string, search: string) {
+export function categoryPath(
+  slug: string,
+  current: string,
+  search: string,
+  keepBrands = false,
+) {
   const query =
-    slug === current ? search : listingQuery(search, clearListingFilters);
+    slug === current
+      ? search
+      : listingQuery(
+          search,
+          keepBrands
+            ? {
+                ...clearListingFilters,
+                brand: new URLSearchParams(search).getAll("brand"),
+              }
+            : clearListingFilters,
+        );
   return `/c/${encodeURIComponent(slug)}${query ? "?" + query : ""}`;
 }
 

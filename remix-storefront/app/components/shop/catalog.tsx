@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import type { CatalogData, CatalogResult } from "../../services/listing";
 import { CmssyLink as Link } from "../cmssy-link";
 import { useListing } from "./use-listing";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import {
   useShopCopy,
   useShopCurrency,
@@ -15,7 +15,6 @@ import {
   clearListingFilters,
   refreshPrices,
   listingQuery,
-  toggle,
 } from "../../lib/listing";
 import {
   ArrowIcon,
@@ -42,7 +41,7 @@ function CategoryPicker(
 ) {
   const copy = useShopCopy();
   const path = useLocalePath();
-  const params = useListing().params;
+  const [params] = useSearchParams();
   return (
     <>
       <h1>{data.category?.name}</h1>
@@ -52,7 +51,12 @@ function CategoryPicker(
           <li key={slug}>
             <Link
               href={path(
-                categoryPath(slug, data.categorySlug, params.toString()),
+                categoryPath(
+                  slug,
+                  data.categorySlug,
+                  params.toString(),
+                  data.preserveBrands,
+                ),
               )}
             >
               {name}
@@ -68,6 +72,7 @@ function CatalogPage({
   limited,
   products: pageItems,
   brandsAvailable,
+  brandLimit,
   categories,
   categorySlug,
   category,
@@ -84,7 +89,7 @@ function CatalogPage({
     () => refreshPrices(nextChangeAt, serverTime),
     [nextChangeAt, serverTime],
   );
-  const { params, updateListing } = useListing();
+  const { params, updateListing } = useListing(filters);
   const navigate = useNavigate();
   const copy = useShopCopy();
   const path = useLocalePath();
@@ -98,15 +103,17 @@ function CatalogPage({
   const partialSearch = !brandsAvailable && listing.hasSearchTerms;
   const brandWarning = !brandsAvailable && (
     <div role="alert">
-      <p>{copy.brandUnavailable}</p>
+      <p>{brandLimit ? copy.brandLimit : copy.brandUnavailable}</p>
       {partialSearch && !brands.length && <p>{copy.searchWithoutBrands}</p>}
-      <button
-        className="shop-btn"
-        type="button"
-        onClick={() => window.location.reload()}
-      >
-        {copy.retryBrands}
-      </button>
+      {!brandLimit && (
+        <button
+          className="shop-btn"
+          type="button"
+          onClick={() => window.location.reload()}
+        >
+          {copy.retryBrands}
+        </button>
+      )}
       {brands.length > 0 ? (
         <button
           className="shop-btn"
@@ -162,12 +169,12 @@ function CatalogPage({
     ...brands.map((brand) => ({
       id: "brand-" + brand,
       label: names.get(brand) ?? copy.brand,
-      remove: () => updateListing({ brand: toggle(brands, brand) }),
+      remove: () => updateListing({ toggle: "brand", value: brand }),
     })),
     ...stocks.map((state) => ({
       id: "stock-" + state,
       label: stockNames[state],
-      remove: () => updateListing({ stock: toggle(stocks, state) }),
+      remove: () => updateListing({ toggle: "stock", value: state }),
     })),
     ...(min !== null || max !== null
       ? [
@@ -242,6 +249,7 @@ function CatalogPage({
           factor={factor}
           currency={shown}
           reset={reset}
+          updateListing={updateListing}
         >
           <span role="status" className={bar.count}>
             {(!partialSearch || count > 0) &&

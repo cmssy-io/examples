@@ -20,7 +20,10 @@ import { channelName } from "@/lib/channel";
 import { CartUiProvider } from "@/components/shop/cart-ui";
 import { CartProvider } from "@/components/shop/cart-provider";
 import { UserProvider } from "@/components/shop/user-provider";
-import { CurrencyProvider } from "@/components/shop/locale-ui";
+import {
+  CurrencyProvider,
+  ListingNavigationProvider,
+} from "@/components/shop/locale-ui";
 import { fetchShopSettings } from "@/services/site";
 import { localizedProductNames } from "@/lib/catalog";
 import "@/styles/shop.css";
@@ -105,9 +108,11 @@ export default async function ShopLayout({
                 }
                 gone={gone}
               />
-              {slot("header")}
-              <main className="shop-main">{children}</main>
-              {slot("footer")}
+              <ListingNavigationProvider>
+                {slot("header")}
+                <main className="shop-main">{children}</main>
+                {slot("footer")}
+              </ListingNavigationProvider>
               <CartDrawer />
             </div>
           </CartUiProvider>

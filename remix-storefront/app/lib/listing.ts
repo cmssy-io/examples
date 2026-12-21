@@ -67,6 +67,35 @@ export function listingQuery(current: string, patch: Patch): string {
   return params.toString();
 }
 
+type ListingChange = Patch | { toggle: "stock" | "brand"; value: string };
+
+// Blur and click can both fire before the router commits either navigation.
+// Keep a single draft for the catalog, including legacy brand ID normalization.
+export function listingUpdates(
+  current: string,
+  filters: Pick<ReturnType<typeof listingFilters>, "brands" | "stocks">,
+) {
+  let query = current;
+  const selected: Record<"brand" | "stock", string[]> = {
+    brand: filters.brands,
+    stock: filters.stocks,
+  };
+  return (change: ListingChange) => {
+    const patch: Patch =
+      "toggle" in change
+        ? { [change.toggle]: toggle(selected[change.toggle], change.value) }
+        : change;
+    const next = listingQuery(query, patch);
+    if (query === next) return;
+    query = next;
+    for (const field of ["brand", "stock"] as const) {
+      if (field in patch)
+        selected[field] = new URLSearchParams(next).getAll(field);
+    }
+    return next;
+  };
+}
+
 export const clearListingFilters = {
   q: "",
   brand: [],
@@ -75,9 +104,24 @@ export const clearListingFilters = {
   max: "",
 } satisfies Patch;
 
-export function categoryPath(slug: string, current: string, search: string) {
+export function categoryPath(
+  slug: string,
+  current: string,
+  search: string,
+  keepBrands = false,
+) {
   const query =
-    slug === current ? search : listingQuery(search, clearListingFilters);
+    slug === current
+      ? search
+      : listingQuery(
+          search,
+          keepBrands
+            ? {
+                ...clearListingFilters,
+                brand: new URLSearchParams(search).getAll("brand"),
+              }
+            : clearListingFilters,
+        );
   return `/c/${encodeURIComponent(slug)}${query ? "?" + query : ""}`;
 }
 

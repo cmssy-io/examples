@@ -62,6 +62,11 @@ export function catalogNavigation(
         timer: browser.setTimeout(flush, 400),
       };
     },
+    correct(next: string) {
+      cancel();
+      setHash(next);
+      replace(next);
+    },
     close() {
       cancel();
       setHash("");

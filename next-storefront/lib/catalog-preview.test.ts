@@ -15,7 +15,7 @@ vi.mock("@/cmssy.config", () => ({
   },
 }));
 vi.mock("@/lib/cmssy/member-token", () => ({
-  memberAccessToken: async () => undefined,
+  memberAccessToken: vi.fn(async (): Promise<string | undefined> => undefined),
 }));
 vi.mock("@/services/channel", () => ({
   activeChannel: async () => ({ channel: { key: "trade" }, probe: null }),
@@ -238,4 +238,44 @@ it("previews only the open branch and hides restricted prices in the grid", asyn
       previewSecret: SECRET,
     },
   ]);
+});
+
+it("only recovers an explicit member refusal through the same withheld channel", async () => {
+  const { CmssyGraphqlError } = await import("@cmssy/core");
+  const { memberAccessToken } = await import("./cmssy/member-token");
+  const { loadPricedProducts } = await import("@/services/prices");
+  vi.mocked(memberAccessToken).mockResolvedValueOnce("buyer");
+  delivery.mockImplementation(async (doc, vars) => {
+    if (vars.modelSlug !== "product") return page([]);
+    if (doc.includes("MemberCatalog"))
+      throw new CmssyGraphqlError("refused", [
+        {
+          message: "refused",
+          extensions: { reason: "COMPANY_MEMBERS_ONLY", channel: "trade" },
+        },
+      ]);
+    return {
+      public: {
+        pricing: {
+          catalog: {
+            items: [{ record: product(PUBLISHED), price: null }],
+            total: 1,
+            hasMore: false,
+            priceWithheld: "COMPANY_MEMBERS_ONLY",
+            facets: { stock: {}, values: {}, bins: [], ceiling: 0 },
+          },
+        },
+      },
+    };
+  });
+  const data = await loadPricedProducts({ locale: "en", categoryId: "c" });
+  expect(calls("product")).toMatchObject([
+    { channel: "trade", filter: { category: "c" } },
+    { channel: "trade", filter: { category: "c" } },
+  ]);
+  expect(data.priceVisible).toBe(false);
+  expect(data.items[0].pricing).toEqual({
+    kind: "withheld",
+    reason: "COMPANY_MEMBERS_ONLY",
+  });
 });

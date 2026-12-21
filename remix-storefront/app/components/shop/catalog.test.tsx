@@ -23,6 +23,7 @@ function renderCatalog(
   const grid = (
     <Catalog
       brandsAvailable={brandsAvailable}
+      brandLimit={false}
       chooseCategory={false}
       limited={false}
       filters={filters}

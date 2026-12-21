@@ -63,7 +63,9 @@ of the shopping flow.
   prices before returning one page of 20 cards. The menu fetches up to eight products when
   opened. Only the sitemap walks all products by cursor. For offsets above 10,000, narrow
   the search. Branches with more than 250 categories offer subcategory links. Above 250
-  brands, title and SKU search remain available without brand facets.
+  brands, title and SKU search remain available without brand facets. Direct brand links
+  still filter products. If both dictionaries exceed 250 entries, selecting several brands
+  in a branch prompts for a subcategory and preserves the selected filters.
   Every price is formatted in the currency the API returns with it; on a channel that sells in
   another currency than the workspace default, a product with no price in that currency is not
   listed and its page is a 404.

@@ -66,7 +66,9 @@ The app keeps its own queries for variant detail, checkout and receipts.
   Opening a menu category fetches up to eight links from `/api/menu`.
   At offset 10,000, the next step is to narrow the search. Branches with more
   than 250 category IDs show a subcategory picker. With over 250 brands, SKU
-  and title search still work but the brand filter is unavailable.
+  and title search still work and direct links keep selected brands. When both
+  brand and category lists exceed 250, selecting multiple brands on a branch
+  prompts for a subcategory.
   The sitemap follows `client.commerce.products.list` cursors to the end.
 - **Cart + checkout** - [Astro Actions](https://docs.astro.build/en/guides/actions/) in
   `src/actions/index.ts`: `actions.cart.*`, inputs typed with `astro/zod`, failures thrown

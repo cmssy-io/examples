@@ -4,6 +4,7 @@ import {
   categoryPath,
   listingFilters,
   listingQuery,
+  listingUpdates,
   listingPage,
   priceInput,
   toggle,
@@ -116,5 +117,24 @@ it("recognizes localized quick order and account URLs", () => {
   expect(shopActionPath("/pl/account", locales)).toBe("/account");
   expect(shopActionPath("https://example.com/quick-order", locales)).toBe(
     "https://example.com/quick-order",
+  );
+});
+
+it("merges pending listing changes across blur, stock and multiple brand clicks", () => {
+  const update = listingUpdates(
+    "page=3&sort=price&brand=ref-skf",
+    query("brand=ref-skf"),
+  );
+  expect(update({ min: "1.05" })).toBe("sort=price&brand=ref-skf&min=1.05");
+  expect(update({ toggle: "stock", value: "in" })).toBe(
+    "sort=price&brand=ref-skf&min=1.05&stock=in",
+  );
+  update({ toggle: "brand", value: "fag" });
+  expect(update({ toggle: "brand", value: "nsk" })).toBe(
+    "sort=price&min=1.05&stock=in&brand=skf&brand=fag&brand=nsk",
+  );
+  update({ brand: [] });
+  expect(update({ toggle: "brand", value: "nsk" })).toBe(
+    "sort=price&min=1.05&stock=in&brand=nsk",
   );
 });

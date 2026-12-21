@@ -51,7 +51,12 @@ function CategoryPicker(
           <li key={slug}>
             <Link
               href={path(
-                categoryPath(slug, data.categorySlug, params.toString()),
+                categoryPath(
+                  slug,
+                  data.categorySlug,
+                  params.toString(),
+                  data.preserveBrands,
+                ),
               )}
             >
               {name}
@@ -67,6 +72,7 @@ function CatalogPage({
   limited,
   products: pageItems,
   brandsAvailable,
+  brandLimit,
   categories,
   categorySlug,
   category,
@@ -96,15 +102,17 @@ function CatalogPage({
   const partialSearch = !brandsAvailable && listing.hasSearchTerms;
   const brandWarning = !brandsAvailable && (
     <div role="alert">
-      <p>{copy.brandUnavailable}</p>
+      <p>{brandLimit ? copy.brandLimit : copy.brandUnavailable}</p>
       {partialSearch && !brands.length && <p>{copy.searchWithoutBrands}</p>}
-      <button
-        className="shop-btn"
-        type="button"
-        onClick={() => window.location.reload()}
-      >
-        {copy.retryBrands}
-      </button>
+      {!brandLimit && (
+        <button
+          className="shop-btn"
+          type="button"
+          onClick={() => window.location.reload()}
+        >
+          {copy.retryBrands}
+        </button>
+      )}
       {brands.length > 0 ? (
         <button
           className="shop-btn"

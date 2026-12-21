@@ -1,7 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { Product } from "@/lib/catalog";
-import { CurrencyProvider, LocaleProvider } from "./locale-ui";
+import {
+  ListingNavigationProvider,
+  CurrencyProvider,
+  LocaleProvider,
+} from "./locale-ui";
 import { Catalog } from "./catalog";
 import { listingProduct } from "@/lib/listing";
 import { ProductCard } from "./product-card";
@@ -65,29 +69,31 @@ describe("ProductCard in a NOK workspace", () => {
         value={{ locale: "no", defaultLocale: "en", locales: ["en", "no"] }}
       >
         <CurrencyProvider currency="NOK">
-          <Catalog
-            products={[listingProduct(PRODUCT)]}
-            categories={[]}
-            categorySlug="all"
-            summary={{
-              limited: false,
-              brandsAvailable: true,
-              page: 2,
-              pages: 2,
-              total: 2,
-              names: new Map(),
-              stockCounts: new Map(),
-              brandCounts: new Map(),
-              factor: 100,
-              currency: "NOK",
-              priceVisible: true,
-              bins: [],
-              ceiling: 2100,
-            }}
-            priceNotice="Channel price notice"
-            nextChangeAt="2026-01-01T00:00:00Z"
-            serverTime={Date.parse("2025-12-31T23:59:55Z")}
-          />
+          <ListingNavigationProvider>
+            <Catalog
+              products={[listingProduct(PRODUCT)]}
+              categories={[]}
+              categorySlug="all"
+              summary={{
+                limited: false,
+                brandsAvailable: true,
+                page: 2,
+                pages: 2,
+                total: 2,
+                names: new Map(),
+                stockCounts: new Map(),
+                brandCounts: new Map(),
+                factor: 100,
+                currency: "NOK",
+                priceVisible: true,
+                bins: [],
+                ceiling: 2100,
+              }}
+              priceNotice="Channel price notice"
+              nextChangeAt="2026-01-01T00:00:00Z"
+              serverTime={Date.parse("2025-12-31T23:59:55Z")}
+            />
+          </ListingNavigationProvider>
         </CurrencyProvider>
       </LocaleProvider>,
     );

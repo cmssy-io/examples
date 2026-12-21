@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import type { loadCatalog } from "./services/catalog";
 import { catalogNavigation } from "./lib/catalog-navigation";
-import { catalogLink } from "./lib/links";
+import {
+  CATALOG_PAGE_SIZE,
+  MAX_CATALOG_PAGE,
+  catalogCorrection,
+  catalogLink,
+  catalogPage,
+} from "./lib/links";
 import type { Category, Locales, Product } from "./services/catalog";
 
 export function ProductTile({
@@ -47,13 +53,13 @@ function categoryTree(categories: Category[], slug: string) {
   return ids;
 }
 
-function useCatalog(locales: Locales, params: URLSearchParams) {
+function useCatalog(
+  locales: Locales,
+  params: URLSearchParams,
+  correct: (hash: string) => void,
+) {
   const [categories, setCategories] = useState<Category[]>([]);
-  const requested = Number(params.get("page"));
-  const page =
-    Number.isInteger(requested) && requested > 0 && requested <= 501
-      ? requested
-      : 1;
+  const page = catalogPage(params);
   const search = params.get("q")?.slice(0, 256) ?? "";
   const focusSearch = params.has("search");
   const [attempt, setAttempt] = useState(0);
@@ -93,11 +99,22 @@ function useCatalog(locales: Locales, params: URLSearchParams) {
               : {
                   search,
                   categoryIds: ids ? [...ids] : undefined,
-                  offset: (page - 1) * 20,
+                  limit: CATALOG_PAGE_SIZE,
+                  offset: (page - 1) * CATALOG_PAGE_SIZE,
                   signal,
                 },
           );
-          if (!signal.aborted) setResult({ key, data: products });
+          if (signal.aborted) return;
+          if (!slug && !products.chooseCategory) {
+            const next = catalogCorrection(
+              page,
+              products.total,
+              category,
+              search,
+            );
+            if (next) return correct(next);
+          }
+          setResult({ key, data: products });
         } catch {
           if (!signal.aborted) setResult({ key });
         }
@@ -108,7 +125,7 @@ function useCatalog(locales: Locales, params: URLSearchParams) {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [current, fallback, key, category, page, search, slug]);
+  }, [current, fallback, key, category, page, search, slug, correct]);
 
   return {
     categories,
@@ -144,7 +161,7 @@ function CatalogPanel({
     search,
     slug,
     focusSearch,
-  } = useCatalog(locales, params);
+  } = useCatalog(locales, params, navigation.correct);
   const items = catalog?.items;
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -331,7 +348,7 @@ function CatalogPanel({
               </a>
             )}
             {catalog.hasMore &&
-              (page < 501 ? (
+              (page < MAX_CATALOG_PAGE ? (
                 <a
                   className="action"
                   href={catalogLink(category, undefined, search, page + 1)}
