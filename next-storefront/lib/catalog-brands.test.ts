@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { catalogFetch } from "./catalog-test-fetch";
 
-const queryScoped = vi.fn();
+const delivery = vi.fn();
 
 vi.mock("next/headers", () => ({
   draftMode: async () => ({ isEnabled: false }),
 }));
 vi.mock("@/cmssy.config", () => ({
-  cmssy: { org: "acme", workspaceSlug: "shop", draftSecret: "x".repeat(16) },
-}));
-vi.mock("@cmssy/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@cmssy/core")>()),
-  createCmssyClient: () => ({ queryScoped }),
+  cmssy: {
+    org: "acme",
+    workspaceSlug: "shop",
+    fetch: catalogFetch(delivery),
+    draftSecret: "x".repeat(16),
+  },
 }));
 vi.mock("@/services/site", () => ({
   fetchShopSettings: async () => ({ tax: null, lowStockThreshold: null }),
@@ -48,8 +50,8 @@ function page<T>(items: T[]) {
 }
 
 beforeEach(() => {
-  queryScoped.mockReset();
-  queryScoped.mockImplementation(
+  delivery.mockReset();
+  delivery.mockImplementation(
     async (
       _doc,
       vars: { modelSlug: string; filter?: Record<string, unknown> },
@@ -85,7 +87,7 @@ describe("brand as a related record", () => {
   });
 
   it("includes a brand first seen after row 5000", async () => {
-    queryScoped.mockImplementation(
+    delivery.mockImplementation(
       async (_doc, { modelSlug, offset, limit }) => {
         if (modelSlug === "brand") return page(BRANDS);
         if (modelSlug !== "product") return page([]);

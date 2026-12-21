@@ -1,7 +1,8 @@
 import { createClient } from "@cmssy/core";
 import { cmssy } from "../cmssy.config";
+import type { CatalogModels } from "./catalog-models";
 
-export const client = createClient(cmssy);
+export const client = createClient<CatalogModels>(cmssy);
 
 export function publicQuery<T>(
   document: string,

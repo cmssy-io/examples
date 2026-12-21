@@ -7,7 +7,7 @@ import {
 } from "../graphql/generated/graphql";
 // Generated from the workspace's models by `pnpm types`.
 import type {
-  CategoryRecord,
+  CmssyRecordOf,
   Models,
   CmssyLocalized,
   CmssyMedia,
@@ -133,16 +133,18 @@ function toVariant(variant: ProductVariant): ProductVariant {
   };
 }
 
+type CategoryRecord = CmssyRecordOf<Models["category"]["data"]>;
+
 function toCategory(row: CategoryRecord): Category {
   const { data } = row;
   return {
     id: row.id,
-    name: text(data.name, "Unnamed"),
+    name: data.name?.trim() || "Unnamed",
     slug: data.slug || row.id,
     image: mediaUrl(data.image),
     parentId: blank(data.parent),
     code: blank(data.code),
-    description: blank(text(data.description)),
+    description: data.description?.trim() || null,
     sortOrder: data.sortOrder ?? null,
   };
 }
@@ -152,6 +154,7 @@ export async function loadCategories(locale?: string): Promise<Category[]> {
   const items = await categoryRows(locale ?? "", () =>
     readRecordPages((offset) =>
       client.records.list(CATEGORY_MODEL, {
+        translations: "localized",
         sort: { sortOrder: "asc" },
         locale,
         offset,
@@ -212,6 +215,7 @@ async function loadBrandIndex(
     const signal = AbortSignal.timeout(retry === "build" ? 210_000 : 8_000);
     const rows = await readRecordPages((offset) =>
       client.records.list("brand", {
+        translations: "localized",
         sort: { name: "asc" },
         locale,
         offset,

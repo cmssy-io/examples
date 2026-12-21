@@ -248,7 +248,7 @@ export type SubmitFormMutationVariables = Exact<{
 }>;
 
 
-export type SubmitFormMutation = { public: { form: { submit: { success: boolean, message: string, submissionId: string | null, redirectUrl: string | null } } } };
+export type SubmitFormMutation = { public: { form: { submit: { success: boolean, message: string, submissionId: string | null, redirectUrl: string | null, fieldErrors: Array<{ fieldId: string, name: string, code: string, message: string }> } } } };
 
 export type BuyerPricesQueryVariables = Exact<{
   workspaceId: string | number;
@@ -676,6 +676,12 @@ export const SubmitFormDocument = new TypedDocumentString(`
         message
         submissionId
         redirectUrl
+        fieldErrors {
+          fieldId
+          name
+          code
+          message
+        }
       }
     }
   }

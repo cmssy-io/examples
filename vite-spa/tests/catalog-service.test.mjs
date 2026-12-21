@@ -27,10 +27,11 @@ test("a failed brand lookup leaves the product cache usable and can be retried",
   });
   try {
     const { loadPosts } = await server.ssrLoadModule("/src/services/posts.ts");
-    const { loadCatalog } = await server.ssrLoadModule(
+    const { loadCatalog, loadCategories } = await server.ssrLoadModule(
       "/src/services/catalog.ts",
     );
     const calls = [];
+    const translations = [];
     let signal;
     let postVars;
     t.mock.method(globalThis, "fetch", async (url, init) => {
@@ -71,6 +72,14 @@ test("a failed brand lookup leaves the product cache usable and can be retried",
       const { modelSlug } = variables;
       assert.equal(variables.workspaceId, "workspace");
       calls.push(modelSlug);
+      translations.push(variables.translations);
+      if (modelSlug === "category") {
+        assert.equal(variables.locale, "pl");
+        assert.equal(variables.sort, "sortOrder_asc");
+        return Response.json({
+          data: page({ id: "parts", data: { name: "Części", slug: "parts" } }),
+        });
+      }
       if (modelSlug === "product")
         return Response.json({
           data: page({
@@ -92,6 +101,14 @@ test("a failed brand lookup leaves the product cache usable and can be retried",
     assert.equal(retry.brandsAvailable, true);
     assert.equal(retry.items[0].brand, "SKF");
     assert.deepEqual(calls, ["product", "brand", "brand"]);
+    const categories = await loadCategories({ current: "pl", default: "en" });
+    assert.equal(categories[0].name, "Części");
+    assert.deepEqual(translations, [
+      "LOCALIZED",
+      "LOCALIZED",
+      "LOCALIZED",
+      "LOCALIZED",
+    ]);
     const posts = await loadPosts(
       { current: "pl", default: "en" },
       { parentSlug: "blog", limit: 9 },

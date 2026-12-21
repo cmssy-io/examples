@@ -157,6 +157,7 @@ query PublicForm($formId: ID!) {
   public {
     form {
       get(formId: $formId) {
+        
         id
         name
         slug
@@ -171,6 +172,7 @@ query PublicForm($formId: ID!) {
           actionType submitButtonLabel successMessage errorMessage
           redirectUrl requireLogin
         }
+
       }
     }
   }
@@ -182,6 +184,7 @@ mutation SubmitForm($formId: ID!, $input: SubmitFormInput!) {
     form {
       submit(formId: $formId, input: $input) {
         success message submissionId redirectUrl
+        fieldErrors { fieldId name code message }
       }
     }
   }

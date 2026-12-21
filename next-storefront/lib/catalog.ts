@@ -1,15 +1,13 @@
-import { createCmssyClient, mediaAlt, mediaUrl, mediaUrls } from "@cmssy/core";
-import { cmssy } from "@/cmssy.config";
+import { mediaAlt, mediaUrl, mediaUrls } from "@cmssy/core";
+import { client } from "@/services/gateway";
 import {
   ProductDocument,
   ProductVariantPageDocument,
-  PublicModelProductsDocument,
-  PublicModelRecordsDocument,
 } from "@/graphql/generated/graphql";
 // Generated from the workspace's models by `pnpm types`.
 import type {
-  BrandData,
-  CategoryData,
+  CmssyRecordOf,
+  Models,
   CmssyLocalized,
   CmssyMedia,
   ProductData,
@@ -26,8 +24,6 @@ import {
   type SiteTaxRates,
 } from "@/services/site";
 
-const client = createCmssyClient(cmssy);
-
 export { PRODUCT_MODEL, CATEGORY_MODEL, BRAND_MODEL } from "./catalog-models";
 import { PRODUCT_MODEL, CATEGORY_MODEL, BRAND_MODEL } from "./catalog-models";
 import { previewSecret } from "@/lib/cmssy/preview-secret";
@@ -37,6 +33,10 @@ export const PAGE_SIZE = 20;
 // Category scans and price overlays must cover the same range before filtering.
 export const CATALOG_PAGE_SIZE = 50;
 const SCAN_TTL_MS = 60_000;
+
+function catalogClient(secret?: string) {
+  return secret ? client.with({ preview: true, draftSecret: secret }) : client;
+}
 
 export type Category = {
   id: string;
@@ -116,7 +116,7 @@ export type Product = {
   pricing?: ProductPricing;
 };
 
-type RecordRow = { id: string; data: unknown };
+type ProductFilter = Models["product"]["filter"];
 
 /**
  * These queries carry a locale, so the field usually arrives resolved - but the
@@ -154,32 +154,29 @@ function toVariant(variant: ProductVariant): ProductVariant {
   };
 }
 
-function toCategory(row: RecordRow): Category {
-  // The one cast in the file: `data` is a JSON scalar on the wire, and
-  // `CategoryData` is generated from the model (pnpm types).
-  // `parent` is a relation of the category model to itself; like any relation
-  // it stores the related record's id.
-  const data = row.data as CategoryData & { parent?: unknown };
+function toCategory({
+  id,
+  data,
+}: CmssyRecordOf<Models["category"]["data"]>): Category {
   return {
-    id: row.id,
-    name: text(data.name, "Unnamed"),
-    slug: data.slug || row.id,
+    id,
+    name: data.name?.trim() || "Unnamed",
+    slug: data.slug || id,
     code: blank(data.code),
-    description: blank(text(data.description)),
+    description: data.description?.trim() || null,
     sortOrder: data.sortOrder ?? null,
-    parentId: typeof data.parent === "string" ? blank(data.parent) : null,
+    parentId: blank(data.parent),
   };
 }
 
-function toBrand(row: RecordRow): Brand {
-  const data = row.data as BrandData;
+function toBrand({ id, data }: CmssyRecordOf<Models["brand"]["data"]>): Brand {
   return {
-    id: row.id,
+    id,
     name: data.name || "Unnamed",
-    slug: data.slug || row.id,
-    country: blank(text(data.country)),
+    slug: data.slug || id,
+    country: data.country?.trim() || null,
     website: blank(data.website),
-    description: blank(text(data.description)),
+    description: data.description?.trim() || null,
     logo: mediaUrl(data.logo),
   };
 }
@@ -189,23 +186,18 @@ async function fetchBrands(
   secret?: string,
 ): Promise<Brand[]> {
   const brands: Brand[] = [];
+  const { records } = catalogClient(secret);
   for (let guard = 0; guard < 100; guard += 1) {
-    const data = await client.queryScoped(
-      PublicModelRecordsDocument,
-      {
-        modelSlug: BRAND_MODEL,
-        locale: locale ?? null,
-        limit: CATALOG_PAGE_SIZE,
-        offset: brands.length,
-        sort: "name_asc",
-        previewSecret: secret ?? null,
-      },
-      { retry: retryMode() },
-    );
-    const records = data?.public?.model?.records;
-    const items = records?.items ?? [];
+    const { items, hasMore } = await records.list(BRAND_MODEL, {
+      translations: "localized",
+      locale,
+      limit: CATALOG_PAGE_SIZE,
+      offset: brands.length,
+      sort: { name: "asc" },
+      retry: retryMode(),
+    });
     brands.push(...items.map(toBrand));
-    if (!records?.hasMore || items.length === 0) break;
+    if (!hasMore || items.length === 0) break;
   }
   return brands;
 }
@@ -241,21 +233,16 @@ export async function loadBrandBySlug(
 export async function loadCategories(locale?: string): Promise<Category[]> {
   const categories: Category[] = [];
   for (let guard = 0; guard < 100; guard += 1) {
-    const data = await client.queryScoped(
-      PublicModelRecordsDocument,
-      {
-        modelSlug: CATEGORY_MODEL,
-        locale: locale ?? null,
-        limit: CATALOG_PAGE_SIZE,
-        offset: categories.length,
-        sort: "sortOrder_asc",
-      },
-      { retry: retryMode() },
-    );
-    const records = data?.public?.model?.records;
-    const items = records?.items ?? [];
+    const { items, hasMore } = await client.records.list(CATEGORY_MODEL, {
+      translations: "localized",
+      locale,
+      limit: CATALOG_PAGE_SIZE,
+      offset: categories.length,
+      sort: { sortOrder: "asc" },
+      retry: retryMode(),
+    });
     categories.push(...items.map(toCategory));
-    if (!records?.hasMore || items.length === 0) break;
+    if (!hasMore || items.length === 0) break;
   }
 
   return categories.sort((a, b) => {
@@ -367,37 +354,27 @@ export function sortProducts(
   return sorted;
 }
 
-async function queryProducts(vars: {
-  filter?: Record<string, unknown>;
+function queryProducts(vars: {
+  filter?: ProductFilter;
   stockState?: StockState;
   locale?: string;
   limit?: number;
   offset?: number;
   previewSecret?: string;
-}): Promise<{ items: ProductRecord[]; total: number; hasMore: boolean }> {
-  const data = await client.queryScoped(
-    PublicModelProductsDocument,
-    {
-      modelSlug: PRODUCT_MODEL,
-      filter: vars.filter ?? {},
-      stockState: vars.stockState ?? null,
-      locale: vars.locale ?? null,
-      limit: vars.limit ?? CATALOG_PAGE_SIZE,
-      offset: vars.offset ?? 0,
-      previewSecret: vars.previewSecret ?? null,
-    },
-    { retry: retryMode() },
-  );
-  const records = data?.public?.model?.records;
-  return {
-    items: records?.items ?? [],
-    total: records?.total ?? 0,
-    hasMore: records?.hasMore ?? false,
-  };
+}) {
+  return catalogClient(vars.previewSecret).commerce.products.list({
+    modelSlug: PRODUCT_MODEL,
+    filter: vars.filter ?? {},
+    stockState: vars.stockState,
+    locale: vars.locale,
+    limit: vars.limit ?? CATALOG_PAGE_SIZE,
+    offset: vars.offset ?? 0,
+    retry: retryMode(),
+  });
 }
 
 async function fetchAllProducts(
-  filter: Record<string, unknown>,
+  filter: ProductFilter,
   stockState: StockState | undefined,
   locale: string | undefined,
   secret: string | undefined,
@@ -435,7 +412,7 @@ async function fetchAllProducts(
 const scanCache = ttlCache<Product[]>(SCAN_TTL_MS);
 
 function scanProducts(
-  filter: Record<string, unknown>,
+  filter: ProductFilter,
   stockState: StockState | undefined,
   locale: string | undefined,
   secret?: string,
@@ -450,8 +427,8 @@ function scanProducts(
 export function productFilter(query: {
   categoryId?: string;
   brandId?: string;
-}): Record<string, unknown> {
-  const filter: Record<string, unknown> = {};
+}): ProductFilter {
+  const filter: ProductFilter = {};
   if (query.categoryId) filter.category = query.categoryId;
   if (query.brandId) filter.brand = query.brandId;
   return filter;
@@ -543,7 +520,7 @@ export async function loadProductBySlug(
   const record = data?.public?.model?.records?.items[0];
   if (!record) return null;
   const read = await readAllVariants(record, async (offset) => {
-    const next = await client.queryScoped(
+    const next = await catalogClient(secret).graphql.query(
       ProductVariantPageDocument,
       {
         modelSlug: PRODUCT_MODEL,
@@ -598,7 +575,7 @@ function queryProduct(
   locale: string | undefined,
   secret: string | undefined,
 ) {
-  return client.queryScoped(
+  return catalogClient(secret).graphql.query(
     ProductDocument,
     {
       modelSlug: PRODUCT_MODEL,

@@ -265,8 +265,8 @@ export interface Models {
       pack?: "1 pc" | "10 pcs" | "50 pcs";
     };
     populatedData: Pick<CmssyModels["product"], keyof Models["product"]["data"]>;
-    filter: { status?: string; title?: string; slug?: string; sku?: string; category?: string; brand?: string; description?: string; price?: number; unit?: "pcs" | "set" | "m" | "kg" | "pair"; packaging?: string; datasheetUrl?: string; taxRateId?: "vat23" | "vat8" | "zero"; size?: "6 mm" | "8 mm" | "10 mm" | "12 mm" | "20 mm" | "25 mm" | "30 mm" | "35 mm" | "40 mm" | "M16" | "M20" | "M25" | "1250 mm" | "1400 mm" | "1600 mm"; pack?: "1 pc" | "10 pcs" | "50 pcs"; };
-    sort: "createdAt" | "updatedAt" | "status" | "slug" | "sku" | "price" | "unit" | "datasheetUrl" | "taxRateId" | "size" | "pack";
+    filter: { status?: string; title?: string; slug?: string; sku?: string; category?: string; brand?: string; description?: string; price?: number; taxRate?: number; unit?: "pcs" | "set" | "m" | "kg" | "pair"; packaging?: string; datasheetUrl?: string; taxRateId?: "vat23" | "vat8" | "zero"; size?: "6 mm" | "8 mm" | "10 mm" | "12 mm" | "20 mm" | "25 mm" | "30 mm" | "35 mm" | "40 mm" | "M16" | "M20" | "M25" | "1250 mm" | "1400 mm" | "1600 mm"; pack?: "1 pc" | "10 pcs" | "50 pcs"; };
+    sort: "createdAt" | "updatedAt" | "status" | "slug" | "sku" | "price" | "taxRate" | "unit" | "datasheetUrl" | "taxRateId" | "size" | "pack";
     relations: { category: "category"; brand: "brand"; };
   };
   service: {
@@ -283,8 +283,8 @@ export interface Models {
       leadDays?: number;
     };
     populatedData: Pick<CmssyModels["service"], keyof Models["service"]["data"]>;
-    filter: { status?: string; title?: string; netPrice?: number; code?: string; };
-    sort: "createdAt" | "updatedAt" | "status" | "title" | "netPrice" | "code";
+    filter: { status?: string; title?: string; netPrice?: number; code?: string; leadDays?: number; };
+    sort: "createdAt" | "updatedAt" | "status" | "title" | "netPrice" | "code" | "leadDays";
     relations: Record<never, never>;
   };
 }

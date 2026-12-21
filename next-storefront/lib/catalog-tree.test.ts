@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { catalogFetch } from "./catalog-test-fetch";
 
-const queryScoped = vi.fn();
+const delivery = vi.fn();
 
 vi.mock("next/headers", () => ({
   draftMode: async () => ({ isEnabled: false }),
 }));
 vi.mock("@/cmssy.config", () => ({
-  cmssy: { org: "acme", workspaceSlug: "shop", draftSecret: "x".repeat(16) },
-}));
-vi.mock("@cmssy/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@cmssy/core")>()),
-  createCmssyClient: () => ({ queryScoped }),
+  cmssy: {
+    org: "acme",
+    workspaceSlug: "shop",
+    fetch: catalogFetch(delivery),
+    draftSecret: "x".repeat(16),
+  },
 }));
 vi.mock("@/services/site", () => ({
   fetchShopSettings: async () => ({ tax: null, lowStockThreshold: null }),
@@ -75,8 +77,8 @@ function page<T>(items: T[]) {
 
 beforeEach(() => {
   categories = FLAT;
-  queryScoped.mockReset();
-  queryScoped.mockImplementation(async (_doc, vars: Vars) => {
+  delivery.mockReset();
+  delivery.mockImplementation(async (_doc, vars: Vars) => {
     if (vars.modelSlug === "category") return page(categories);
     if (vars.modelSlug === "brand") return page(BRANDS);
     const { slug, category } = vars.filter ?? {};
@@ -97,6 +99,12 @@ describe("a category's parent", () => {
 
     const loaded = await loadCategories("en");
 
+    expect(delivery.mock.calls[0]?.[1]).toMatchObject({
+      modelSlug: "category",
+      translations: "LOCALIZED",
+      locale: "en",
+      sort: "sortOrder_asc",
+    });
     expect(loaded.map((category) => [category.id, category.parentId])).toEqual([
       ["c-parts", null],
       ["c-bearings", "c-parts"],
@@ -116,7 +124,7 @@ describe("a category list longer than one page", () => {
         ...(index === 59 ? { parent: "c-0" } : {}),
       },
     }));
-    queryScoped.mockImplementation(async (_doc, vars: Vars) => {
+    delivery.mockImplementation(async (_doc, vars: Vars) => {
       const { offset = 0, limit = 50 } = vars as {
         offset?: number;
         limit?: number;
