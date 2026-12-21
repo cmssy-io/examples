@@ -1,74 +1,52 @@
+import { MAX_CATALOG_VALUES } from "../lib/listing";
 import { categoryWithDescendants } from "../lib/category-tree";
-import { ttlCache } from "../lib/ttl-cache";
-import {
-  loadAllProducts,
-  loadCategories,
-  sortProducts,
-  type Brand,
-} from "../services/catalog";
+import { loadCategories, loadProducts } from "../services/catalog";
+import { resolveSiteLocales } from "../services/site";
 
-export interface MegaCategory {
-  id: string;
-  parentId: string | null;
-  name: string;
-  slug: string;
-  code: string;
-  image: string | null;
-  count: number;
-  lines: Array<{ slug: string; title: string }>;
-  brands: Brand[];
-  featured: { slug: string; title: string } | null;
+export async function loadMegaMenu(locale?: string) {
+  const categories = await loadCategories(locale);
+  return categories.map(({ id, name, slug, parentId, image, code }) => ({
+    id,
+    name,
+    slug,
+    parentId,
+    image,
+    code: code ?? slug.slice(0, 3).toUpperCase(),
+  }));
 }
 
-const LINES_PER_CATEGORY = 8;
-const MAX_BRANDS = 5;
-// Coalesce simultaneous block loaders but leave caching to the individual models.
-const cachedMenu = ttlCache<MegaCategory[]>(0);
+export type MegaCategory = Awaited<ReturnType<typeof loadMegaMenu>>[number];
 
-async function buildMegaMenu(locale?: string): Promise<MegaCategory[]> {
-  const [categories, products] = await Promise.all([
-    loadCategories(locale),
-    loadAllProducts(locale),
-  ]);
-
-  const sorted = sortProducts(products, "title");
-  return categories.map((category) => {
-    const ids = new Set(categoryWithDescendants(categories, category.id));
-    const all = sorted.filter(
-      (product) => product.categoryId && ids.has(product.categoryId),
-    );
-    const items = all.slice(0, LINES_PER_CATEGORY);
-
-    const brands: Brand[] = [];
-    for (const product of items) {
-      if (
-        product.brand &&
-        !brands.some((brand) => brand.id === product.brand?.id)
-      ) {
-        brands.push(product.brand);
-      }
-    }
-
-    return {
-      id: category.id,
-      parentId: category.parentId,
-      name: category.name,
-      slug: category.slug,
-      code: category.code ?? category.slug.slice(0, 3).toUpperCase(),
-      image: category.image ?? items[0]?.image ?? null,
-      count: all.length,
-      lines: items.map((product) => ({
-        slug: product.slug,
-        title: product.title,
-      })),
-      brands: brands.slice(0, MAX_BRANDS),
-      featured: items[0]
-        ? { slug: items[0].slug, title: items[0].title }
-        : null,
-    };
+async function preview(categoryIds: string[], locale: string) {
+  const { items, total } = await loadProducts({
+    categoryIds,
+    locale,
+    limit: 8,
   });
+  const brands = new Map(
+    items.flatMap(({ brand }) => (brand ? [[brand.id, brand] as const] : [])),
+  );
+  return {
+    count: total,
+    lines: items.map(({ slug, title }) => ({ slug, title })),
+    brands: Array.from(brands.values()).slice(0, 5),
+    image: items[0]?.image ?? null,
+  };
 }
 
-export function loadMegaMenu(locale?: string): Promise<MegaCategory[]> {
-  return cachedMenu(locale ?? "", () => buildMegaMenu(locale));
+export type MenuPreview = Awaited<ReturnType<typeof preview>>;
+
+// Load just the highlighted branch when the menu opens.
+export async function menuPreview(request: Request) {
+  const params = new URL(request.url).searchParams;
+  const locale = params.get("locale");
+  if (!locale || !(await resolveSiteLocales()).locales.includes(locale))
+    return new Response(null, { status: 400 });
+  const categories = await loadCategories(locale);
+  const category = categories.find(({ id }) => id === params.get("category"));
+  if (!category) return new Response(null, { status: 404 });
+  const ids = categoryWithDescendants(categories, category.id);
+  if (ids.length > MAX_CATALOG_VALUES)
+    return new Response(null, { status: 422 });
+  return Response.json(await preview(ids, locale));
 }

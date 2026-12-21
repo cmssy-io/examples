@@ -1,16 +1,10 @@
 import { CmssyLink as Link } from "../cmssy-link";
-import { useListing } from "./use-listing";
+import type { UpdateListing } from "./use-listing";
 import { ProductImage } from "./ui/product-image";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { StockState } from "../../services/catalog";
-import { stockState } from "../../lib/money";
-import {
-  type filterListing,
-  priceInput,
-  stockStates,
-  toggle,
-  type ListingProduct,
-} from "../../lib/listing";
+import type { CatalogData } from "../../services/listing";
+import { priceInput, stockStates } from "../../lib/listing";
 import { useShopCopy, useShopLocale } from "./locale-ui";
 import {
   CheckIcon,
@@ -25,36 +19,32 @@ import {
 } from "./ui/icons";
 import styles from "./catalog-filters.module.css";
 
-export type CategoryOption = {
-  name: string;
-  slug: string;
-  image: string | null;
-};
-type Listing = ReturnType<typeof filterListing>;
+type Listing = CatalogData["filters"] &
+  CatalogData["facets"] & { count: number };
 
 function PriceFilter({
   listing,
+  updateListing,
   ceiling,
   factor,
   currency,
 }: {
   listing: Listing;
+  updateListing: UpdateListing;
   ceiling: number;
   factor: number;
   currency: string | null;
 }) {
   const copy = useShopCopy();
-  const { updateListing } = useListing();
-  const { min, max, prices } = listing;
+  const { min, max, bins } = listing;
+  const [low, setLow] = useState(min);
+  const [high, setHigh] = useState(max);
   const [draft, setDraft] = useState<{
     field: "min" | "max";
     value: string;
   } | null>(null);
-  const from = min ?? 0;
-  const to = max ?? ceiling;
-  const bins: number[] = Array(30).fill(0);
-  for (const price of prices)
-    bins[Math.min(29, Math.floor((30 * price) / ceiling))]++;
+  const from = low ?? 0;
+  const to = high ?? ceiling;
   const peak = Math.max(1, ...bins);
   const position = (value: number) =>
     (100 * Math.min(value, ceiling)) / ceiling;
@@ -63,9 +53,12 @@ function PriceFilter({
 
   function commitPrice() {
     setDraft(null);
-    if (min !== null && max !== null && min > max) {
-      updateListing({ min: format(max), max: format(min) }, true);
-    }
+    if (low === min && high === max) return;
+    const swap = low !== null && high !== null && low > high;
+    updateListing(
+      { min: format(swap ? high : low), max: format(swap ? low : high) },
+      true,
+    );
   }
 
   return (
@@ -93,6 +86,9 @@ function PriceFilter({
           />
           <input
             type="range"
+            onPointerUp={commitPrice}
+            onKeyUp={commitPrice}
+            onBlur={commitPrice}
             min="0"
             max={ceiling}
             step={ceiling > 100 * factor ? factor : 1}
@@ -102,11 +98,14 @@ function PriceFilter({
             style={{ zIndex: from >= ceiling ? 2 : 0 }}
             onChange={(event) => {
               const value = Math.min(to, event.target.valueAsNumber);
-              updateListing({ min: value ? format(value) : "" }, true);
+              setLow(value || null);
             }}
           />
           <input
             type="range"
+            onPointerUp={commitPrice}
+            onKeyUp={commitPrice}
+            onBlur={commitPrice}
             min="0"
             max={ceiling}
             step={ceiling > 100 * factor ? factor : 1}
@@ -116,10 +115,7 @@ function PriceFilter({
             aria-valuetext={`${format(to)} ${currency ?? ""}`}
             onChange={(event) => {
               const value = Math.max(from, event.target.valueAsNumber);
-              updateListing(
-                { max: value >= ceiling ? "" : format(value) },
-                true,
-              );
+              setHigh(value >= ceiling ? null : value);
             }}
           />
         </div>
@@ -134,7 +130,9 @@ function PriceFilter({
               aria-label={field === "min" ? copy.minPrice : copy.maxPrice}
               placeholder={field === "min" ? "0" : format(ceiling)}
               value={
-                draft?.field === field ? draft.value : format(listing[field])
+                draft?.field === field
+                  ? draft.value
+                  : format(field === "min" ? low : high)
               }
               onKeyDown={(event) => {
                 if (event.key !== "Enter") return;
@@ -147,7 +145,11 @@ function PriceFilter({
                 const next = priceInput(event.target.value);
                 if (!next) return;
                 setDraft({ field, value: next.value });
-                updateListing({ [field]: next.normalized }, true);
+                const amount = next.normalized
+                  ? Math.round(Number(next.normalized) * factor)
+                  : null;
+                if (field === "min") setLow(amount);
+                else setHigh(amount);
               }}
             />
             {currency}
@@ -162,8 +164,8 @@ export function CatalogFilters({
   categories,
   categorySlug,
   categoryHref,
-  products,
   listing,
+  updateListing,
   partialSearch,
   brands,
   stockNames,
@@ -172,11 +174,11 @@ export function CatalogFilters({
   reset,
   children,
 }: {
-  categories: CategoryOption[];
+  categories: CatalogData["categories"];
   categorySlug: string | null;
   categoryHref: (slug: string) => string;
-  products: ListingProduct[];
   listing: Listing;
+  updateListing: UpdateListing;
   partialSearch: boolean;
   brands: Map<string, string>;
   stockNames: Record<StockState, string>;
@@ -186,7 +188,6 @@ export function CatalogFilters({
   children: ReactNode;
 }) {
   const copy = useShopCopy();
-  const { updateListing } = useListing();
   const { locale } = useShopLocale();
   const [open, setOpen] = useState<string | null>(null);
   const [brandTerm, setBrandTerm] = useState("");
@@ -195,15 +196,9 @@ export function CatalogFilters({
   const panelId = useId();
   const focusOnOpen = useRef(false);
   const sheet = useRef<HTMLDialogElement>(null);
-  const { stocks, stockCounts, brandCounts, min, max } = listing;
+  const { stocks, stock: stockCounts, values: brandCounts, min, max } = listing;
   const states = stockStates.filter(
-    (state) =>
-      stocks.includes(state) ||
-      products.some(
-        (p) =>
-          p.available !== null &&
-          stockState(p.available, p.lowStockThreshold) === state,
-      ),
+    (state) => stocks.includes(state) || stockCounts[state],
   );
   const options = [...brands]
     .filter(([, name]) =>
@@ -211,14 +206,10 @@ export function CatalogFilters({
     )
     .sort(
       ([a, first], [b, second]) =>
-        Number(brandCounts.has(b)) - Number(brandCounts.has(a)) ||
+        Number(!!brandCounts?.[b]) - Number(!!brandCounts?.[a]) ||
         first.localeCompare(second, locale),
     );
-  const highestPrice = products.reduce(
-    (highest, product) => Math.max(highest, product.fromPrice),
-    1,
-  );
-  const ceiling = Math.ceil(highestPrice / factor) * factor;
+  const ceiling = Math.max(1, listing.ceiling);
 
   function closePanel() {
     ref.current
@@ -259,7 +250,7 @@ export function CatalogFilters({
     <div className={styles.stock} role="group" aria-label={copy.availability}>
       {states.map((state) => {
         const checked = stocks.includes(state);
-        const count = stockCounts.get(state) ?? 0;
+        const count = stockCounts[state] ?? 0;
         return (
           <button
             key={state}
@@ -267,7 +258,7 @@ export function CatalogFilters({
             data-stock={state}
             aria-pressed={checked}
             disabled={!checked && !count}
-            onClick={() => updateListing({ stock: toggle(stocks, state) })}
+            onClick={() => updateListing({ toggle: "stock", value: state })}
           >
             <span className={styles.indicator} aria-hidden>
               {checked && <CheckIcon />}
@@ -351,7 +342,7 @@ export function CatalogFilters({
             {!options.length && <p className="shop-muted">{copy.noBrands}</p>}
             {options.map(([slug, name]) => {
               const checked = listing.brands.includes(slug);
-              const count = brandCounts.get(slug) ?? 0;
+              const count = brandCounts ? (brandCounts[slug] ?? 0) : null;
               return (
                 <label key={slug}>
                   <input
@@ -359,11 +350,13 @@ export function CatalogFilters({
                     checked={checked}
                     disabled={!checked && !count}
                     onChange={() =>
-                      updateListing({ brand: toggle(listing.brands, slug) })
+                      updateListing({ toggle: "brand", value: slug })
                     }
                   />
                   {name}
-                  <span className={styles.quantity}>{count}</span>
+                  {count !== null && (
+                    <span className={styles.quantity}>{count}</span>
+                  )}
                 </label>
               );
             })}
@@ -379,7 +372,9 @@ export function CatalogFilters({
       clear: () => updateListing({ min: "", max: "" }),
       content: (
         <PriceFilter
+          key={`${min}:${max}:${ceiling}`}
           listing={listing}
+          updateListing={updateListing}
           ceiling={ceiling}
           factor={factor}
           currency={currency}
@@ -542,7 +537,7 @@ export function CatalogFilters({
             onClick={() => sheet.current?.close()}
           >
             {copy.showResults}
-            {!partialSearch && " (" + listing.matches.length + ")"}
+            {!partialSearch && " (" + listing.count + ")"}
           </button>
         </div>
       </dialog>

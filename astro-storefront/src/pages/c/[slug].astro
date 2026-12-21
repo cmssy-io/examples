@@ -9,7 +9,7 @@ import { shopPageState } from "../../shop/page-state";
 export const prerender = false;
 const state = await shopPageState(Astro);
 const { locale } = state.location;
-const listing = await loadListing(Astro.params.slug ?? "all", locale);
+const listing = await loadListing(Astro.params.slug ?? "all", locale, Astro.url.searchParams);
 if (!listing) Astro.response.status = 404;
 const title = (listing?.category?.name ?? copyFor(locale).allProducts) + " - MACHTEC";
 ---

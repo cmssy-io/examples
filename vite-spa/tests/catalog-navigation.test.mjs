@@ -119,3 +119,72 @@ test("a silently ignored close still removes the old fragment", () => {
   nav.sync();
   assert.equal(view.hash, "#catalog");
 });
+
+test("a stale page is replaced without creating another history entry", () => {
+  const { nav, view, location, writes } = setup();
+  location.hash = "#catalog?q=bolt&page=45";
+  nav.sync();
+  nav.correct(location.hash, "#catalog?q=bolt&page=2");
+  assert.equal(view.hash, "#catalog?q=bolt&page=2");
+  assert.equal(location.hash, view.hash);
+  assert.deepEqual(writes, [
+    { state: { editor: true }, url: "/pl?editor=1#catalog?q=bolt&page=2" },
+  ]);
+});
+
+test("late corrections preserve a new category before hashchange fires", () => {
+  const { nav, view, location, writes } = setup();
+  const previous = "#catalog?category=parts&page=5";
+  location.hash = previous;
+  nav.sync();
+  location.hash = "#catalog?category=bolts";
+  nav.correct(previous, "#catalog?category=parts&page=2");
+  assert.equal(location.hash, "#catalog?category=bolts");
+  assert.deepEqual(writes, []);
+  nav.sync();
+  assert.equal(view.hash, "#catalog?category=bolts");
+});
+
+test("late corrections preserve a newer search waiting for its history write", () => {
+  const { nav, view, location, tick } = setup();
+  const previous = "#catalog?page=5";
+  location.hash = previous;
+  nav.sync();
+  nav.search("#catalog?q=new");
+  nav.correct(previous, "#catalog?page=2");
+  assert.equal(view.hash, "#catalog?q=new");
+  tick();
+  assert.equal(location.hash, view.hash);
+});
+
+test("throttling cannot strand a second correction when inventory shrinks twice", () => {
+  const { nav, view, location, history } = setup();
+  location.hash = "#catalog?page=5";
+  nav.sync();
+  const write = history.replaceState;
+  history.replaceState = () => {};
+  nav.correct("#catalog?page=5", "#catalog?page=2");
+  assert.equal(view.hash, "#catalog?page=2");
+  assert.equal(location.hash, "#catalog?page=5");
+  history.replaceState = write;
+  nav.correct("#catalog?page=2", "#catalog");
+  assert.equal(view.hash, "#catalog");
+  assert.equal(location.hash, "#catalog");
+});
+
+test("after a throttled correction a new category still wins", () => {
+  const { nav, view, location, history } = setup();
+  location.hash = "#catalog?page=5";
+  nav.sync();
+  history.replaceState = () => {
+    throw new DOMException("Too frequent", "SecurityError");
+  };
+  nav.correct("#catalog?page=5", "#catalog?page=2");
+  nav.correct("#catalog?page=5", "#catalog?page=3");
+  assert.equal(view.hash, "#catalog?page=2");
+  location.hash = "#catalog?category=parts";
+  nav.correct("#catalog?page=2", "#catalog");
+  assert.equal(view.hash, "#catalog?page=2");
+  nav.sync();
+  assert.equal(view.hash, "#catalog?category=parts");
+});

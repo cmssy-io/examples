@@ -1,9 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import {
   localePath,
   stripLocalePrefix,
@@ -72,21 +67,6 @@ export function useShopPathname(): string {
   return stripLocalePrefix(location.pathname, location);
 }
 
-function subscribeSearch(notify: () => void) {
-  window.addEventListener("popstate", notify);
-  window.addEventListener("shop:search", notify);
-  return () => {
-    window.removeEventListener("popstate", notify);
-    window.removeEventListener("shop:search", notify);
-  };
-}
 export function useShopSearch(): URLSearchParams {
-  const { search } = useShopLocation();
-  return new URLSearchParams(
-    useSyncExternalStore(
-      subscribeSearch,
-      () => window.location.search,
-      () => search,
-    ),
-  );
+  return new URLSearchParams(useShopLocation().search);
 }

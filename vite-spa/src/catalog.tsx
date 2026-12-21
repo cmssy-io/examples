@@ -1,25 +1,33 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
-import { searchCatalog } from "./lib/catalog-search";
+import type { loadCatalog } from "./services/catalog";
 import { catalogNavigation } from "./lib/catalog-navigation";
-import { catalogLink } from "./lib/links";
+import {
+  CATALOG_PAGE_SIZE,
+  MAX_CATALOG_PAGE,
+  catalogCorrection,
+  catalogLink,
+  catalogPage,
+} from "./lib/links";
 import type { Category, Locales, Product } from "./services/catalog";
 
 export function ProductTile({
   item,
   category,
   query,
+  page,
   onNavigate,
 }: {
   item: Product;
   category?: string;
   query?: string;
+  page?: number;
   onNavigate?: () => void;
 }) {
   return (
     <a
       className="tile"
-      href={catalogLink(category, item.slug, query)}
+      href={catalogLink(category, item.slug, query, page)}
       onClick={onNavigate}
     >
       <div className="photo">
@@ -45,32 +53,119 @@ function categoryTree(categories: Category[], slug: string) {
   return ids;
 }
 
-function CatalogPanel({
-  locales,
-  params,
-  navigation,
-}: {
-  locales: Locales;
-  params: URLSearchParams;
-  navigation: ReturnType<typeof catalogNavigation>;
-}) {
-  const { close } = navigation;
-  const pl = locales.current === "pl";
+function useCatalog(
+  locales: Locales,
+  hash: string,
+  correct: (from: string, next: string) => void,
+) {
   const [categories, setCategories] = useState<Category[]>([]);
-  const [catalog, setCatalog] = useState<{
-    items: Product[];
-    brandsAvailable: boolean;
-  }>();
-  const items = catalog?.items;
-  const [failed, setFailed] = useState(false);
-  const search = params.get("q") ?? "";
+  const params = new URLSearchParams(hash.slice("#catalog".length));
+  const page = catalogPage(params);
+  const search = params.get("q")?.slice(0, 256) ?? "";
   const focusSearch = params.has("search");
   const [attempt, setAttempt] = useState(0);
   const category = params.get("category") ?? "";
   const slug = params.get("product");
+  const { current, default: fallback } = locales;
+  const key = JSON.stringify([
+    current,
+    fallback,
+    attempt,
+    category,
+    page,
+    search,
+    slug,
+  ]);
+  const [result, setResult] = useState<{
+    key: string;
+    data?: Awaited<ReturnType<typeof loadCatalog>>;
+  }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = window.setTimeout(
+      async () => {
+        try {
+          const { loadCategories, loadCatalog } =
+            await import("./services/catalog");
+          const site = { current, default: fallback };
+          const groups = await loadCategories(site);
+          if (signal.aborted) return;
+          setCategories(groups);
+          const ids = categoryTree(groups, category);
+          const products = await loadCatalog(
+            site,
+            slug
+              ? { slug, signal }
+              : {
+                  search,
+                  categoryIds: ids ? [...ids] : undefined,
+                  limit: CATALOG_PAGE_SIZE,
+                  offset: (page - 1) * CATALOG_PAGE_SIZE,
+                  signal,
+                },
+          );
+          if (signal.aborted) return;
+          if (!slug && !products.chooseCategory) {
+            const next = catalogCorrection(
+              page,
+              products.total,
+              category,
+              search,
+            );
+            if (next) return correct(hash, next);
+          }
+          setResult({ key, data: products });
+        } catch {
+          if (!signal.aborted) setResult({ key });
+        }
+      },
+      search && !slug ? 200 : 0,
+    );
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [current, fallback, key, category, page, search, slug, hash, correct]);
+
+  return {
+    categories,
+    category,
+    page,
+    search,
+    slug,
+    focusSearch,
+    catalog: result?.key === key ? result.data : undefined,
+    failed: result?.key === key && !result.data,
+    retry: () => setAttempt((n) => n + 1),
+  };
+}
+
+function CatalogPanel({
+  locales,
+  hash,
+  navigation,
+}: {
+  locales: Locales;
+  hash: string;
+  navigation: ReturnType<typeof catalogNavigation>;
+}) {
+  const { close } = navigation;
+  const pl = locales.current === "pl";
+  const {
+    categories,
+    catalog,
+    failed,
+    retry,
+    category,
+    page,
+    search,
+    slug,
+    focusSearch,
+  } = useCatalog(locales, hash, navigation.correct);
+  const items = catalog?.items;
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const { current, default: fallback } = locales;
   useEffect(() => {
     const modal = dialog.current!;
     modal.showModal();
@@ -80,42 +175,9 @@ function CatalogPanel({
     dialog.current?.scrollTo(0, 0);
     if (slug) dialog.current?.querySelector("button")?.focus();
     else if (focusSearch) input.current?.focus();
-  }, [category, slug, focusSearch]);
-  useEffect(() => {
-    let active = true;
-    import("./services/catalog")
-      .then(async ({ loadCategories, loadCatalog }) => {
-        const site = { current, default: fallback };
-        const [products, groups] = await Promise.all([
-          loadCatalog(site),
-          loadCategories(site),
-        ]);
-        if (active) {
-          setCategories(groups);
-          setCatalog(products);
-        }
-      })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [current, fallback, attempt]);
-
-  const product = items?.find((i) => i.slug === slug);
-  const ids = categoryTree(categories, category);
-  const { matches, partial } = searchCatalog(
-    items ?? [],
-    ids,
-    search,
-    catalog?.brandsAvailable ?? true,
-  );
-  const retry = () => {
-    setFailed(false);
-    setCatalog(undefined);
-    setAttempt((n) => n + 1);
-  };
+  }, [category, slug, focusSearch, page]);
+  const product = slug ? items?.[0] : undefined;
+  const partial = !!search.trim() && catalog?.brandsAvailable === false;
   const retryButton = (
     <button className="action" type="button" onClick={retry}>
       {pl ? "Spróbuj ponownie" : "Retry"}
@@ -140,7 +202,7 @@ function CatalogPanel({
           {slug ? (
             <a
               className="action"
-              href={catalogLink(category, undefined, search)}
+              href={catalogLink(category, undefined, search, page)}
             >
               <Icon name="back" />
               {title}
@@ -172,15 +234,20 @@ function CatalogPanel({
                 }
                 aria-label={placeholder}
                 placeholder={placeholder}
+                maxLength={256}
               />
             </label>
-            {items && (
+            {categories.length > 0 && (
               <select
                 value={category}
                 aria-label={pl ? "Kategoria" : "Category"}
                 onChange={(e) => {
                   navigation.flush();
-                  location.hash = catalogLink(e.target.value);
+                  location.hash = catalogLink(
+                    e.target.value,
+                    undefined,
+                    search,
+                  );
                 }}
               >
                 <option value="">
@@ -214,6 +281,10 @@ function CatalogPanel({
           retryButton
         ) : !items ? (
           <p role="status">{pl ? "Wczytywanie…" : "Loading…"}</p>
+        ) : catalog?.chooseCategory ? (
+          <p role="status">
+            {pl ? "Wybierz podkategorię." : "Choose a subcategory."}
+          </p>
         ) : product ? (
           <article className="detail">
             <div className="photo">
@@ -237,18 +308,19 @@ function CatalogPanel({
                   ))}
             </div>
           </article>
-        ) : !slug && matches.length ? (
+        ) : !slug && items.length ? (
           <>
             <p role="status">
-              {pl ? "Wyniki" : "Results"} ({matches.length})
+              {pl ? "Wyniki" : "Results"} ({catalog?.total})
             </p>
             <div className="products">
-              {matches.map((item) => (
+              {items.map((item) => (
                 <ProductTile
                   key={item.id}
                   item={item}
                   category={category}
                   query={search}
+                  page={page}
                   onNavigate={navigation.flush}
                 />
               ))}
@@ -264,6 +336,31 @@ function CatalogPanel({
           <p role="status">
             {pl ? "Nie znaleziono części." : "No parts found."}
           </p>
+        )}
+        {!slug && catalog && (page > 1 || catalog.hasMore) && (
+          <nav aria-label={pl ? "Strony katalogu" : "Catalog pages"}>
+            {page > 1 && (
+              <a
+                className="action"
+                href={catalogLink(category, undefined, search, page - 1)}
+                onClick={navigation.flush}
+              >
+                {pl ? "Poprzednia" : "Previous"}
+              </a>
+            )}
+            {catalog.hasMore &&
+              (page < MAX_CATALOG_PAGE ? (
+                <a
+                  className="action"
+                  href={catalogLink(category, undefined, search, page + 1)}
+                  onClick={navigation.flush}
+                >
+                  {pl ? "Następna" : "Next"}
+                </a>
+              ) : (
+                <p>{pl ? "Zawęź wyszukiwanie." : "Narrow your search."}</p>
+              ))}
+          </nav>
         )}
       </div>
     </dialog>
@@ -284,11 +381,5 @@ export function Catalog({ locales }: { locales: Locales }) {
     };
   }, [navigation]);
   if (!/^#catalog(?:\?|$)/.test(hash)) return null;
-  return (
-    <CatalogPanel
-      locales={locales}
-      params={new URLSearchParams(hash.split("?")[1])}
-      navigation={navigation}
-    />
-  );
+  return <CatalogPanel locales={locales} hash={hash} navigation={navigation} />;
 }

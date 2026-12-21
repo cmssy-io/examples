@@ -1,6 +1,8 @@
+import { useEffect } from "react";
+import type { CatalogData, CatalogResult } from "../../services/listing";
 import { CmssyLink as Link } from "../cmssy-link";
 import { useListing } from "./use-listing";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import {
   useShopCopy,
   useShopCurrency,
@@ -11,11 +13,8 @@ import { fill } from "../../lib/shop-copy";
 import {
   categoryPath,
   clearListingFilters,
-  filterListing,
+  refreshPrices,
   listingQuery,
-  listingPage,
-  toggle,
-  type ListingProduct,
 } from "../../lib/listing";
 import {
   ArrowIcon,
@@ -25,26 +24,72 @@ import {
   ListIcon,
 } from "./ui/icons";
 import { ProductCard } from "./product-card";
-import { CatalogFilters, type CategoryOption } from "./catalog-filters";
+import { CatalogFilters } from "./catalog-filters";
 import styles from "./catalog.module.css";
 import bar from "./catalog-filters.module.css";
 
-export function Catalog({
-  products,
+export function Catalog(data: CatalogResult) {
+  return data.chooseCategory ? (
+    <CategoryPicker {...data} />
+  ) : (
+    <CatalogPage {...data} />
+  );
+}
+
+function CategoryPicker(
+  data: Extract<CatalogResult, { chooseCategory: true }>,
+) {
+  const copy = useShopCopy();
+  const path = useLocalePath();
+  const [params] = useSearchParams();
+  return (
+    <>
+      <h1>{data.category?.name}</h1>
+      <p>{copy.chooseCategory}</p>
+      <ul>
+        {data.categories.map(({ name, slug }) => (
+          <li key={slug}>
+            <Link
+              href={path(
+                categoryPath(
+                  slug,
+                  data.categorySlug,
+                  params.toString(),
+                  data.preserveBrands,
+                ),
+              )}
+            >
+              {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function CatalogPage({
+  limited,
+  products: pageItems,
   brandsAvailable,
+  brandLimit,
   categories,
   categorySlug,
   category,
-  pageSize,
-}: {
-  products: ListingProduct[];
-  brandsAvailable: boolean;
-  categories: CategoryOption[];
-  categorySlug: string;
-  category: { name: string; description: string | null } | null;
-  pageSize: number;
-}) {
-  const { params, updateListing } = useListing();
+  filters,
+  facets,
+  brandOptions,
+  total: count,
+  page,
+  pages,
+  serverTime,
+  nextChangeAt,
+}: CatalogData) {
+  useEffect(
+    () => refreshPrices(nextChangeAt, serverTime),
+    [nextChangeAt, serverTime],
+  );
+  const { params, updateListing } = useListing(filters);
   const navigate = useNavigate();
   const copy = useShopCopy();
   const path = useLocalePath();
@@ -52,21 +97,23 @@ export function Catalog({
   const money = useMoney();
   const factor = 100;
   const pathname = path("/c/" + encodeURIComponent(categorySlug));
-  const listing = filterListing(products, params, factor);
-  const { matches, q, brands, stocks, min, max, sort } = listing;
+  const listing = { ...filters, ...facets, count };
+  const { q, brands, stocks, min, max, sort } = filters;
   const heading = category?.name ?? copy.allProducts;
   const partialSearch = !brandsAvailable && listing.hasSearchTerms;
   const brandWarning = !brandsAvailable && (
     <div role="alert">
-      <p>{copy.brandUnavailable}</p>
+      <p>{brandLimit ? copy.brandLimit : copy.brandUnavailable}</p>
       {partialSearch && !brands.length && <p>{copy.searchWithoutBrands}</p>}
-      <button
-        className="shop-btn"
-        type="button"
-        onClick={() => window.location.reload()}
-      >
-        {copy.retryBrands}
-      </button>
+      {!brandLimit && (
+        <button
+          className="shop-btn"
+          type="button"
+          onClick={() => window.location.reload()}
+        >
+          {copy.retryBrands}
+        </button>
+      )}
       {brands.length > 0 ? (
         <button
           className="shop-btn"
@@ -93,23 +140,13 @@ export function Catalog({
         {brandWarning}
       </>
     );
-  const count = matches.length;
-  const { page, pages, pageItems } = listingPage(
-    matches,
-    params.get("page"),
-    pageSize,
-  );
   const list = params.get("view") === "list";
   const stockNames = {
     in: copy.inStock,
     low: copy.lowStock,
     out: copy.backorder,
   };
-  const names = new Map(
-    products.flatMap(({ brand }) =>
-      brand ? [[brand.slug, brand.name] as const] : [],
-    ),
-  );
+  const names = new Map(brandOptions.map(({ slug, name }) => [slug, name]));
   const categoryHref = (slug: string) =>
     path(categoryPath(slug, categorySlug, params.toString()));
   const reset = () => {
@@ -132,12 +169,12 @@ export function Catalog({
     ...brands.map((brand) => ({
       id: "brand-" + brand,
       label: names.get(brand) ?? copy.brand,
-      remove: () => updateListing({ brand: toggle(brands, brand) }),
+      remove: () => updateListing({ toggle: "brand", value: brand }),
     })),
     ...stocks.map((state) => ({
       id: "stock-" + state,
       label: stockNames[state],
-      remove: () => updateListing({ stock: toggle(stocks, state) }),
+      remove: () => updateListing({ toggle: "stock", value: state }),
     })),
     ...(min !== null || max !== null
       ? [
@@ -205,7 +242,6 @@ export function Catalog({
           categories={categories}
           categorySlug={categorySlug}
           categoryHref={categoryHref}
-          products={products}
           listing={listing}
           partialSearch={partialSearch}
           brands={names}
@@ -213,6 +249,7 @@ export function Catalog({
           factor={factor}
           currency={shown}
           reset={reset}
+          updateListing={updateListing}
         >
           <span role="status" className={bar.count}>
             {(!partialSearch || count > 0) &&
@@ -311,6 +348,7 @@ export function Catalog({
           ))}
         </div>
       )}
+      {limited && page === pages && <p role="status">{copy.narrowSearch}</p>}
       {pages > 1 && (
         <nav className={styles.pager} aria-label={copy.paginationAria}>
           {pageLink(page - 1, copy.previous)}

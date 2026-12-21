@@ -1,14 +1,24 @@
+import { useMemo } from "react";
 import { useSearchParams } from "react-router";
-import { listingQuery, type Patch } from "../../lib/listing";
+import { listingUpdates } from "../../lib/listing";
+import type { CatalogData } from "../../services/listing";
 
-export function useListing() {
+export function useListing(filters: CatalogData["filters"]) {
   const [params, setParams] = useSearchParams();
-  function updateListing(patch: Patch, replace = false) {
-    const query = listingQuery(window.location.search, patch);
-    if (query === window.location.search.slice(1)) return;
+  const update = useMemo(
+    () => listingUpdates(params.toString(), filters),
+    [params, filters],
+  );
+  function updateListing(
+    change: Parameters<typeof update>[0],
+    replace = false,
+  ) {
+    const query = update(change);
+    if (query === undefined) return;
     void setParams(query, { replace, preventScrollReset: true });
     const start = document.getElementById("listing-start");
     if (start && start.getBoundingClientRect().top < 0) start.scrollIntoView();
   }
   return { params, updateListing };
 }
+export type UpdateListing = ReturnType<typeof useListing>["updateListing"];

@@ -1,7 +1,7 @@
 import { fields, type BlockProps } from "@cmssy/react";
 import catalog from "../components/shop/catalog.module.css";
 import { ProductCard } from "../components/shop/product-card";
-import type { Product } from "../services/catalog";
+import type { ListingProduct } from "../lib/listing";
 import { CATEGORY_MODEL } from "../services/catalog-models";
 import styles from "./product-grid.module.css";
 
@@ -17,13 +17,13 @@ export const productGridProps = {
     options: ["title", "price", "-price"],
     defaultValue: "title",
   }),
-  limit: fields.number({ label: "Products shown", defaultValue: 8 }),
+  limit: fields.number({ label: "Products shown (1-50)", defaultValue: 8 }),
 };
 
 export function ProductGrid({
   content,
   data,
-}: BlockProps<typeof productGridProps, { items: Product[] }>) {
+}: BlockProps<typeof productGridProps, { items: ListingProduct[] }>) {
   const items = data?.items ?? [];
   if (items.length === 0) return null;
 

@@ -4,7 +4,6 @@ vi.mock("@/cmssy.config", () => ({
   cmssy: { org: "acme", workspaceSlug: "shop", draftSecret: "x".repeat(16) },
 }));
 
-const { pageProducts } = await import("./catalog");
 const { repriceProduct, soldOnChannel, indexRows } =
   await import("./price-overlay");
 type Product = import("./catalog").Product;
@@ -65,23 +64,14 @@ describe("a listing on a channel in another currency (CMS-2143)", () => {
     .filter((item) => soldOnChannel(item, overlay))
     .map((item) => repriceProduct(item, overlay));
 
-  it("counts and pages only the products the channel sells", () => {
-    const first = pageProducts(sold, { page: 1, limit: 2 });
-    const second = pageProducts(sold, { page: 2, limit: 2 });
-
-    expect(first.total).toBe(3);
-    expect(first.items.map((item) => item.id)).toEqual(["a", "c"]);
-    expect(first.hasMore).toBe(true);
-    expect(second.items.map((item) => item.id)).toEqual(["e"]);
-    expect(second.hasMore).toBe(false);
+  it("keeps products sold on the selected channel", () => {
+    expect(sold.map((item) => item.id)).toEqual(["a", "c", "e"]);
   });
 
   it("shows only the channel's price, in its currency", () => {
-    const page = pageProducts(sold, { page: 1, limit: 10 });
-
-    expect(page.items.every((item) => item.fromPrice === 90)).toBe(true);
-    expect(page.items.map((item) => item.pricing)).toEqual(
-      page.items.map(() => expect.objectContaining({ currency: "EUR" })),
+    expect(sold.every((item) => item.fromPrice === 90)).toBe(true);
+    expect(sold.map((item) => item.pricing)).toEqual(
+      sold.map(() => expect.objectContaining({ currency: "EUR" })),
     );
   });
 

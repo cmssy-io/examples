@@ -18,6 +18,7 @@ export default [
   route("sitemap.xml", "routes/sitemap.ts"),
   route("robots.txt", "routes/robots.ts"),
   route("api/cmssy/block-data", "routes/block-data.ts"),
+  route("api/menu", "routes/menu.ts"),
   route("api/cart", "routes/api-cart.ts"),
   layout("routes/shop-layout.tsx", [
     ...shop("c/:slug", "routes/catalog.tsx"),

@@ -58,7 +58,14 @@ of the shopping flow.
 - **Order history** - `/account` and `/order/[id]`, read through `services/orders.ts`.
 - **Sales channels and buyer prices** - `/channel/<key>` enters one of the channels listed in
   `lib/channel.ts` (a cookie, a banner, a cart per channel); `services/prices.ts` lays the
-  signed-in buyer's or the channel's prices over the cached, channel-neutral catalogue.
+  buyer's or channel's prices over individual products. Listings use
+  `client.commerce.products.catalog()` to apply visibility, search, facets and effective
+  prices before returning one page of 20 cards. The menu fetches up to eight products when
+  opened. Only the sitemap walks all products by cursor. For offsets above 10,000, narrow
+  the search. Branches with more than 250 categories offer subcategory links. Above 250
+  brands, title and SKU search remain available without brand facets. Direct brand links
+  still filter products. If both dictionaries exceed 250 entries, selecting several brands
+  in a branch prompts for a subcategory and preserves the selected filters.
   Every price is formatted in the currency the API returns with it; on a channel that sells in
   another currency than the workspace default, a product with no price in that currency is not
   listed and its page is a 404.
@@ -377,7 +384,7 @@ styles/                  plain CSS - cmssy does not control styling (no Tailwind
   a second language from `client.site.locales()` when the workspace has one.
 - **Drafts** - the editor hits `/api/draft?secret=<CMSSY_DRAFT_SECRET>` to enter preview mode
   and see unpublished content. In draft mode the product page, listings, search and facets also
-  read unpublished products and brands (`lib/cmssy/preview-secret.ts`), past the shared catalog
+  read unpublished products and brands (`lib/cmssy/preview-secret.ts`), past the shared brand
   cache, so a draft never reaches a visitor. The secret stays on the server.
 - **Product addresses** - the product page is `app/(shop)/catalog/[...path]/page.tsx`. Its
   address is `/catalog/<root category slug>/.../<the product's category slug>/<product slug>`,

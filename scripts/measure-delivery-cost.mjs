@@ -346,7 +346,7 @@ function printTable(rows, opened) {
     `total: ${totalRequests} requests, ${totalSlots} slots${unmeasured ? ` (${unmeasured} page(s) unmeasured, not summed)` : ""}`,
   );
   console.log(
-    `pages ran in this order in one process: ${rows.map((row) => row.path).join(", ")} - a page after the first reads what the earlier ones cached, so its cost is marginal; a cold process pays the catalogue scan on whichever catalogue page comes first.`,
+    `One process measured ${rows.map((row) => row.path).join(", ")} in order. Later pages can reuse cached metadata. Each ranked catalogue request retrieves one product page.`,
   );
 }
 

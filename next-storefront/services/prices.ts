@@ -3,23 +3,13 @@ import {
   CMSSY_PUBLIC_PRICES_MAX_ITEMS,
   channelRefusal,
   createCmssyClient,
-  getBuyerCatalogPrices,
   getBuyerPrices,
-  getPublicCatalogPrices,
   getPublicPrices,
   type CmssyPriceQueryItem,
   type CmssyPriceWithheldReason,
 } from "@cmssy/core";
 import { cmssy } from "@/cmssy.config";
-import {
-  CATALOG_PAGE_SIZE,
-  PRODUCT_MODEL,
-  loadProducts,
-  productFilter,
-  type ProductPage,
-  type Product,
-  type ProductQuery,
-} from "@/lib/catalog";
+import { loadProducts, type Product, type ProductQuery } from "@/lib/catalog";
 import { memberAccessToken } from "@/lib/cmssy/member-token";
 import { previewSecret } from "@/lib/cmssy/preview-secret";
 import { retryMode } from "@/lib/cmssy/retry-mode";
@@ -28,15 +18,12 @@ import {
   indexRows,
   repriceProduct,
   soldOnChannel,
-  type OverlayPriceRow,
   type PriceBadge,
   type PriceOverlay,
 } from "@/lib/price-overlay";
 import { activeChannel } from "@/services/channel";
 
 const client = createCmssyClient(cmssy);
-
-const PRICE_PAGE_CONCURRENCY = 8;
 
 export interface Viewer {
   workspaceId: string;
@@ -185,132 +172,32 @@ export async function priceProduct(
   };
 }
 
-// A handful of products picked by a block, priced in one overlay read.
-export async function priceProducts(
-  products: readonly Product[],
-  locale?: string,
-): Promise<Product[]> {
-  const overlay = await loadPriceOverlay(products.flatMap(priceItems), locale);
-  return products
-    .filter((product) => soldOnChannel(product, overlay))
-    .map((product) => repriceProduct(product, overlay));
-}
-
-type CatalogQuery = Pick<
-  ProductQuery,
-  "categoryId" | "brandId" | "stockState"
-> & {
-  locale?: string;
-};
-
-interface CatalogPage {
-  rows: OverlayPriceRow[];
-  total: number;
-  withheld: CmssyPriceWithheldReason | null;
-  nextChangeAt: string | null;
-}
-
-// The category listing reads its prices through the catalogue variants, one
-// page per 50 products of the same filter the cached catalogue scan used.
-export async function loadCatalogOverlay(
-  query: CatalogQuery,
-): Promise<PriceOverlay | null> {
-  const viewer = await priceViewer();
-  if (!viewer) return null;
-  const { workspaceId, accessToken, channel } = viewer;
-  const retry = retryMode();
-  const secret = await previewSecret();
-  const listing = {
-    modelSlug: PRODUCT_MODEL,
-    filter: productFilter(query),
-    stockState: query.stockState ?? null,
-    locale: query.locale ?? null,
-    limit: CATALOG_PAGE_SIZE,
+export async function loadPricedProducts(query: ProductQuery) {
+  const [{ channel, probe }, accessToken] = await Promise.all([
+    activeChannel(),
+    memberAccessToken(),
+  ]);
+  const context = {
+    channel: channel?.key,
+    currency: probe?.known ? probe.currency : null,
   };
-
-  const readPage = async (offset: number): Promise<CatalogPage> => {
-    if (accessToken) {
-      const page = await getBuyerCatalogPrices(
-        cmssy,
-        { ...listing, offset },
-        { workspaceId, accessToken, channel, previewSecret: secret, retry },
-      );
-      return {
-        rows: page.items,
-        total: page.total,
-        withheld: null,
-        nextChangeAt: viewer.nextChangeAt,
-      };
-    }
-    const page = await getPublicCatalogPrices(
-      cmssy,
-      { ...listing, offset },
-      {
-        workspaceId,
-        channel: channel ?? undefined,
-        previewSecret: secret,
-        retry,
-      },
-    );
-    return {
-      rows: page.items.flatMap((item) => (item.price ? [item.price] : [])),
-      total: page.total,
-      withheld: page.priceWithheld,
-      nextChangeAt: page.nextChangeAt,
-    };
-  };
-
-  return settleOverlay(viewer, async () => {
-    const withheldOverlay = (page: CatalogPage): PriceOverlay => ({
-      rows: new Map(),
-      withheld: page.withheld,
-      nextChangeAt: page.nextChangeAt,
-      channelCurrency: viewer.channelCurrency,
-    });
-    const first = await readPage(0);
-    if (first.withheld) return withheldOverlay(first);
-    const rows = [...first.rows];
-    const pageCount = Math.ceil(first.total / CATALOG_PAGE_SIZE);
-    // A failed batch must not mask an access refusal on a later page.
-    let failure: PromiseRejectedResult | undefined;
-    for (let start = 1; start < pageCount; start += PRICE_PAGE_CONCURRENCY) {
-      const batch = Array.from(
-        { length: Math.min(pageCount - start, PRICE_PAGE_CONCURRENCY) },
-        (_, index) => readPage((start + index) * CATALOG_PAGE_SIZE),
-      );
-      for (const result of await Promise.allSettled(batch)) {
-        if (result.status === "rejected") {
-          if (withheldBy(result.reason)) throw result.reason;
-          failure ??= result;
-          continue;
-        }
-        const page = result.value;
-        if (page.withheld) return withheldOverlay(page);
-        rows.push(...page.rows);
-      }
-    }
-    if (failure) throw failure.reason;
-    return {
-      rows: indexRows(rows),
-      withheld: first.withheld,
-      nextChangeAt: first.nextChangeAt,
-      channelCurrency: viewer.channelCurrency,
-    };
-  });
-}
-
-export async function loadPricedProducts(
-  query: ProductQuery,
-): Promise<ProductPage & { nextChangeAt: string | null; serverTime: number }> {
-  let nextChangeAt: string | null = null;
-  const page = await loadProducts(query, async (products) => {
-    const overlay = await loadCatalogOverlay(query);
-    nextChangeAt = overlay?.nextChangeAt ?? null;
-    return products
-      .filter((product) => soldOnChannel(product, overlay))
-      .map((product) => repriceProduct(product, overlay));
-  });
-  return { ...page, nextChangeAt, serverTime: Date.now() };
+  try {
+    return await loadProducts(query, { ...context, accessToken });
+  } catch (error) {
+    // Current catalogues return priceWithheld in-band. For an explicit
+    // member refusal, accept only the same channel's withheld public page.
+    const refusal = channelRefusal(error);
+    if (
+      !accessToken ||
+      !channel ||
+      refusal?.channel !== channel.key ||
+      !withheldBy(error)
+    )
+      throw error;
+    const fallback = await loadProducts(query, context);
+    if (fallback.priceVisible) throw error;
+    return fallback;
+  }
 }
 
 // The cart prices its own lines; this only names whose list priced each one.

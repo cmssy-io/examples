@@ -1,5 +1,11 @@
+import { listingProduct } from "../lib/listing";
 import { readRecordPages } from "../lib/record-pages";
-import { mediaAlt, mediaUrl, mediaUrls } from "@cmssy/core";
+import {
+  mediaAlt,
+  mediaUrl,
+  mediaUrls,
+  type CmssyProductList,
+} from "@cmssy/core";
 import { client } from "./gateway";
 import {
   ProductDocument,
@@ -94,8 +100,6 @@ export type Product = {
   variantCount: number;
   variants: ProductVariant[];
 };
-
-type ProductFilter = Models["product"]["filter"];
 
 /**
  * These queries carry a locale, so the field usually arrives resolved - but the
@@ -198,12 +202,13 @@ const brandCache = ttlCache<{
   index: Map<string, Brand>;
   checked: Set<string>;
 }>(SCAN_TTL_MS);
-async function loadBrandIndex(
+export async function loadBrandIndex(
   locale: string | undefined,
   products: ProductRecord[],
+  facetIds: string[] = [],
 ) {
   const key = locale ?? "";
-  const ids = new Set<string>();
+  const ids = new Set(facetIds);
   for (const row of products) {
     const id = row.data.brand;
     if (id) ids.add(id);
@@ -247,7 +252,7 @@ async function loadBrandIndex(
   return cached.index;
 }
 
-function toProduct(
+export function toProduct(
   item: ProductRecord,
   shop: ShopSettings,
   roles: ProductRoles | null,
@@ -291,135 +296,65 @@ function toProduct(
 
 export type StockState = "in" | "low" | "out";
 
-export type ProductQuery = {
+interface ProductQuery {
   categoryId?: string;
-  brand?: string;
-  search?: string;
+  categoryIds?: string[];
   sort?: string;
-  page?: number;
   limit?: number;
-  stockState?: StockState;
-
   locale?: string;
-};
-
-export type ProductPage = {
-  items: Product[];
-  total: number;
-  hasMore: boolean;
-};
-
-export function sortProducts(
-  items: Product[],
-  sort: string | undefined,
-): Product[] {
-  const sorted = [...items];
-  if (sort === "price" || sort === "price_asc")
-    sorted.sort((a, b) => a.fromPrice - b.fromPrice);
-  else if (sort === "-price" || sort === "price_desc")
-    sorted.sort((a, b) => b.fromPrice - a.fromPrice);
-  else sorted.sort((a, b) => a.title.localeCompare(b.title));
-  return sorted;
 }
 
-function queryProducts(vars: {
-  filter?: ProductFilter;
-  stockState?: StockState;
-  locale?: string;
-  limit?: number;
-  offset?: number;
-}) {
-  return client.commerce.products.list({
-    modelSlug: PRODUCT_MODEL,
-    filter: vars.filter ?? {},
-    stockState: vars.stockState,
-    locale: vars.locale,
-    limit: vars.limit ?? API_PAGE_SIZE,
-    offset: vars.offset ?? 0,
-    retry: retryMode(),
-  });
-}
-
-// Cache model rows separately. A temporary brand failure must not poison
-// the product cache or prevent a later request from resolving the names.
-const scanCache = ttlCache<ProductRecord[]>(SCAN_TTL_MS);
-async function scanProducts(
-  filter: ProductFilter,
-  stockState: StockState | undefined,
-  locale: string | undefined,
-) {
-  const key = JSON.stringify([filter, stockState ?? "", locale ?? ""]);
-  const [items, shop, roles] = await Promise.all([
-    scanCache(key, () =>
-      readRecordPages<ProductRecord>((offset) =>
-        queryProducts({
-          filter,
-          stockState,
-          locale,
-          limit: API_PAGE_SIZE,
-          offset,
-        }),
-      ),
-    ),
+export async function loadProducts(query: ProductQuery) {
+  const { categoryId, categoryIds, locale, sort } = query;
+  const [page, shop, roles] = await Promise.all([
+    client.commerce.products.catalog({
+      modelSlug: PRODUCT_MODEL,
+      locale,
+      filter: categoryId ? { category: categoryId } : undefined,
+      scope: categoryIds
+        ? { field: "category", values: categoryIds }
+        : undefined,
+      sort:
+        sort === "price" || sort === "price_asc"
+          ? "price"
+          : sort === "-price" || sort === "price_desc"
+            ? "-price"
+            : "title",
+      limit: Math.min(50, Math.max(1, Math.trunc(query.limit ?? PAGE_SIZE))),
+      retry: retryMode(),
+    }),
     fetchShopSettings(),
     fetchProductRoles(PRODUCT_MODEL),
   ]);
-  const brands = await loadBrandIndex(locale, items);
+  const brands = await loadBrandIndex(
+    locale,
+    page.items.map(({ record }) => record),
+  );
   return {
-    items: items.map((item) => toProduct(item, shop, roles, brands)),
+    items: page.items.map(({ record }) =>
+      listingProduct(toProduct(record, shop, roles, brands)),
+    ),
+    total: page.total,
+    hasMore: page.hasMore,
     brandsAvailable: brands !== null,
   };
 }
 
-function productFilter(query: {
-  categoryId?: string;
-  brand?: string;
-}): ProductFilter {
-  const filter: ProductFilter = {};
-  if (query.categoryId) filter.category = query.categoryId;
-  if (query.brand) filter.brand = query.brand;
-  return filter;
-}
-
-function matchesSearch(product: Product, needle: string): boolean {
-  return [product.title, product.sku, product.brand?.name ?? ""]
-    .join(" ")
-    .toLowerCase()
-    .includes(needle);
-}
-
-export async function loadProducts(query: ProductQuery): Promise<ProductPage> {
-  const page = Math.max(1, query.page ?? 1);
-  const limit = Math.max(1, query.limit ?? PAGE_SIZE);
-  const offset = (page - 1) * limit;
-  const needle = query.search?.trim().toLowerCase();
-  const { items: all } = await scanProducts(
-    productFilter(query),
-    query.stockState,
-    query.locale,
-  );
-  const sorted = sortProducts(
-    needle ? all.filter((product) => matchesSearch(product, needle)) : all,
-    query.sort,
-  );
-  const items = sorted.slice(offset, offset + limit);
-  return {
-    items,
-    total: sorted.length,
-    hasMore: offset + items.length < sorted.length,
-  };
-}
-
-export function loadCatalog(locale?: string) {
-  return scanProducts({}, undefined, locale);
-}
-export async function loadAllProducts(locale?: string): Promise<Product[]> {
-  return (await loadCatalog(locale)).items;
-}
-
+// A sitemap needs all routes. Keep this verified scan off the storefront path.
 export async function loadProductSlugs(locale?: string): Promise<string[]> {
-  const products = await loadAllProducts(locale);
-  return products.map((product) => product.slug);
+  let page: CmssyProductList<ProductData> | null = null;
+  const products = await readRecordPages(async (offset) => {
+    page = offset
+      ? ((await page?.next()) ?? null)
+      : await client.commerce.products.list({
+          modelSlug: PRODUCT_MODEL,
+          locale,
+          limit: API_PAGE_SIZE,
+          retry: retryMode(),
+        });
+    return page;
+  });
+  return products.map(({ data, id }) => data.slug || id);
 }
 
 export async function loadProductBySlug(

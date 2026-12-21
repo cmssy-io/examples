@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
+import { listingFilters } from "../../lib/listing";
 import { Catalog } from "./catalog";
 import { copyFor } from "../../lib/shop-copy";
 import { LocaleProvider } from "./locale-ui";
@@ -9,33 +10,60 @@ vi.mock("./product-card", () => ({
     <h3>{product.title}</h3>
   ),
 }));
-function renderCatalog(brandsAvailable: boolean, search = "?brand=skf") {
+function renderCatalog(
+  brandsAvailable: boolean,
+  search = "?brand=skf",
+  total = 1,
+) {
+  const params = new URLSearchParams(search);
+  const filters = listingFilters(params, null);
+  const page = Number(params.get("page") ?? 1);
+
   const grid = (
     <Catalog
       brandsAvailable={brandsAvailable}
-      pageSize={2}
+      brandLimit={false}
+      chooseCategory={false}
+      limited={false}
+      filters={filters}
+      brandOptions={brandsAvailable ? [{ name: "SKF", slug: "skf" }] : []}
+      facets={{
+        values: { skf: 8 },
+        stock: { in: 4 },
+        ceiling: 200,
+        bins: [0, 1],
+      }}
+      serverTime={0}
+      nextChangeAt={null}
+      page={page}
+      pages={Math.max(1, Math.ceil(total / 20))}
+      total={total}
       categorySlug="all"
       category={null}
       categories={[]}
-      products={[
-        {
-          id: "part",
-          slug: "part",
-          title: "Test bearing",
-          sku: "BRG",
-          unit: "pcs",
-          fromPrice: 100,
-          available: 4,
-          lowStockThreshold: 1,
-          image: null,
-          gallery: [],
-          tiers: [],
-          hasVariants: false,
-          brand: brandsAvailable
-            ? { id: "brand-id", name: "SKF", slug: "skf" }
-            : null,
-        },
-      ]}
+      products={
+        !total
+          ? []
+          : [
+              {
+                id: "part",
+                slug: "part",
+                title: "Test bearing",
+                sku: "BRG",
+                unit: "pcs",
+                fromPrice: 100,
+                available: 4,
+                lowStockThreshold: 1,
+                image: null,
+                gallery: [],
+                tiers: [],
+                hasVariants: false,
+                brand: brandsAvailable
+                  ? { id: "brand-id", name: "SKF", slug: "skf" }
+                  : null,
+              },
+            ]
+      }
     />
   );
   return renderToStaticMarkup(
@@ -67,7 +95,7 @@ it("offers recovery instead of an empty result when the brand index fails", () =
 it("keeps a brand-only search recoverable after clearing the brand filter", () => {
   const copy = copyFor("en");
   for (const search of ["?q=SKF&brand=skf", "?q=SKF"]) {
-    const failed = renderCatalog(false, search);
+    const failed = renderCatalog(false, search, 0);
     expect(failed).toContain(copy.brandUnavailable);
     expect(failed).toContain(copy.retryBrands);
     expect(failed).not.toContain(copy.noProductsFound);
@@ -82,21 +110,31 @@ it("still shows SKU matches during an outage and real empty results after recove
   expect(partial).toContain(copyFor("en").brandUnavailable);
   expect(partial).toContain(copyFor("en").searchWithoutBrands);
   expect(partial).toContain("Test bearing");
-  expect(renderCatalog(true, "?q=missing")).toContain(
+  expect(renderCatalog(true, "?q=missing", 0)).toContain(
     copyFor("en").noProductsFound,
   );
 });
 
 it("keeps price controls mounted when an intermediate maximum hides all SKU matches", () => {
   const copy = copyFor("en");
-  const limited = renderCatalog(false, "?q=BRG&max=0.1");
+  const limited = renderCatalog(false, "?q=BRG&max=0.1", 0);
   expect(limited).toContain(copy.noNameOrSku);
   expect(limited).toContain(">" + copy.price + "<");
   expect(limited).toContain(copy.filtersToggle);
-  expect(renderCatalog(false, "?q=-&max=0.1")).not.toContain(copy.noNameOrSku);
+  expect(renderCatalog(false, "?q=-&max=0.1", 0)).not.toContain(
+    copy.noNameOrSku,
+  );
   expect(limited).toContain(copy.clearSearch);
   expect(limited).not.toContain(copy.noProductsFound);
   expect(limited).not.toContain(copy.showResults + " (0)");
   expect(limited).not.toContain("Test bearing");
   expect(renderCatalog(false, "?q=BRG&max=1")).toContain("Test bearing");
+});
+
+it("renders server rows and navigation without slicing a second time", () => {
+  const html = renderCatalog(true, "?brand=skf&page=2", 41);
+  expect(html).toContain("Test bearing");
+  expect(html).toContain("41 products");
+  expect(html).toContain('href="/c/all?brand=skf&amp;page=3"');
+  expect(html).toContain('href="/c/all?brand=skf"');
 });

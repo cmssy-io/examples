@@ -7,11 +7,8 @@ export function useListing() {
     const query = listingQuery(window.location.search, patch);
     if (query === window.location.search.slice(1)) return;
     const href = window.location.pathname + (query ? "?" + query : "");
-    if (replace) window.history.replaceState(null, "", href);
-    else window.history.pushState(null, "", href);
-    window.dispatchEvent(new Event("shop:search"));
-    const start = document.getElementById("listing-start");
-    if (start && start.getBoundingClientRect().top < 0) start.scrollIntoView();
+    if (replace) window.location.replace(href);
+    else window.location.assign(href);
   }
   return { params, updateListing };
 }

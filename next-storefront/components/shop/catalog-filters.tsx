@@ -4,14 +4,12 @@ import Link from "next/link";
 import { ProductImage } from "./ui/product-image";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { StockState } from "@/lib/catalog";
-import { stockState } from "@/lib/money";
 import {
-  type filterListing,
+  type Listing,
   priceInput,
   stockStates,
   toggle,
-  updateListing,
-  type ListingProduct,
+  type UpdateListing,
 } from "@/lib/listing";
 import { useShopCopy, useShopLocale } from "./locale-ui";
 import {
@@ -32,30 +30,26 @@ export type CategoryOption = {
   slug: string;
   image: string | null;
 };
-type Listing = ReturnType<typeof filterListing>;
 
 function PriceFilter({
   listing,
-  ceiling,
+  updateListing,
   factor,
   currency,
 }: {
   listing: Listing;
-  ceiling: number;
+  updateListing: UpdateListing;
   factor: number;
   currency: string | null;
 }) {
   const copy = useShopCopy();
-  const { min, max, prices } = listing;
+  const { min, max, bins, ceiling } = listing;
   const [draft, setDraft] = useState<{
     field: "min" | "max";
     value: string;
   } | null>(null);
   const from = min ?? 0;
   const to = max ?? ceiling;
-  const bins: number[] = Array(30).fill(0);
-  for (const price of prices)
-    bins[Math.min(29, Math.floor((30 * price) / ceiling))]++;
   const peak = Math.max(1, ...bins);
   const position = (value: number) =>
     (100 * Math.min(value, ceiling)) / ceiling;
@@ -163,7 +157,7 @@ export function CatalogFilters({
   categories,
   categorySlug,
   categoryHref,
-  products,
+  updateListing,
   listing,
   brands,
   stockNames,
@@ -175,7 +169,7 @@ export function CatalogFilters({
   categories: CategoryOption[];
   categorySlug: string | null;
   categoryHref: (slug: string) => string;
-  products: ListingProduct[];
+  updateListing: UpdateListing;
   listing: Listing;
   brands: Map<string, string>;
   stockNames: Record<StockState, string>;
@@ -195,13 +189,7 @@ export function CatalogFilters({
   const sheet = useRef<HTMLDialogElement>(null);
   const { stocks, stockCounts, brandCounts, min, max, priceVisible } = listing;
   const states = stockStates.filter(
-    (state) =>
-      stocks.includes(state) ||
-      products.some(
-        (p) =>
-          p.available !== null &&
-          stockState(p.available, p.lowStockThreshold) === state,
-      ),
+    (state) => stocks.includes(state) || stockCounts.has(state),
   );
   const options = [...brands]
     .filter(([, name]) =>
@@ -212,12 +200,6 @@ export function CatalogFilters({
         Number(brandCounts.has(b)) - Number(brandCounts.has(a)) ||
         first.localeCompare(second, locale),
     );
-  const highestPrice = products.reduce(
-    (highest, product) => Math.max(highest, product.fromPrice),
-    1,
-  );
-  const ceiling = Math.ceil(highestPrice / factor) * factor;
-
   function closePanel() {
     ref.current
       ?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')
@@ -371,7 +353,7 @@ export function CatalogFilters({
       content: (
         <PriceFilter
           listing={listing}
-          ceiling={ceiling}
+          updateListing={updateListing}
           factor={factor}
           currency={currency}
         />
@@ -532,7 +514,7 @@ export function CatalogFilters({
             className="shop-btn shop-btn-primary"
             onClick={() => sheet.current?.close()}
           >
-            {copy.showResults} ({listing.matches.length})
+            {copy.showResults} ({listing.total})
           </button>
         </div>
       </dialog>

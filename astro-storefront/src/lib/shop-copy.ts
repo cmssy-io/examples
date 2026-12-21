@@ -11,6 +11,8 @@ const en = {
   filtersToggle: "Filters",
   viewProduct: "View product",
   search: "Search",
+  brandLimit:
+    "There are too many brands to list. Open a brand link to filter by brand.",
   brandUnavailable: "Brand information is temporarily unavailable.",
   retryBrands: "Reload",
   searchWithoutBrands: "Search is limited to product names and SKUs.",
@@ -68,6 +70,8 @@ const en = {
   productsCountMany: "{count} products",
   fromBrand: "from {brand}",
   pageOf: "Page {page} of {last}",
+  chooseCategory: "Choose a subcategory to see its products.",
+  narrowSearch: "Narrow your search to see more results.",
   searchEmptyHint:
     "We couldn't find anything matching \u201c{term}\u201d. Check the SKU, try a cross-reference number, or browse the category.",
   browseX: "Browse {what}",
@@ -198,6 +202,8 @@ const no: ShopCopy = {
   filtersToggle: "Filtre",
   viewProduct: "Se produkt",
   search: "Søk",
+  brandLimit:
+    "Det er for mange merker til å vise alle. Velg en merkelenke for å filtrere.",
   brandUnavailable: "Merkeinformasjon er midlertidig utilgjengelig.",
   retryBrands: "Last på nytt",
   searchWithoutBrands: "Søket er begrenset til produktnavn og varenummer.",
@@ -256,6 +262,8 @@ const no: ShopCopy = {
   productsCountMany: "{count} produkter",
   fromBrand: "fra {brand}",
   pageOf: "Side {page} av {last}",
+  chooseCategory: "Velg en underkategori for å se produktene.",
+  narrowSearch: "Avgrens søket for å se flere resultater.",
   searchEmptyHint:
     "Vi fant ingenting som matcher \u201c{term}\u201d. Sjekk varenummeret, prøv et kryssreferansenummer, eller bla i kategorien.",
   browseX: "Se {what}",
@@ -385,6 +393,8 @@ const pl: ShopCopy = {
   filtersToggle: "Filtry",
   viewProduct: "Zobacz produkt",
   search: "Szukaj",
+  brandLimit:
+    "Marek jest zbyt wiele, aby wyświetlić je wszystkie. Wybierz link marki, aby zawęzić wyniki.",
   brandUnavailable: "Dane marek są chwilowo niedostępne.",
   retryBrands: "Odśwież",
   searchWithoutBrands:
@@ -442,6 +452,8 @@ const pl: ShopCopy = {
   productsCountMany: "Produkty: {count}",
   fromBrand: "marki {brand}",
   pageOf: "Strona {page} z {last}",
+  chooseCategory: "Wybierz podkategorię, aby zobaczyć produkty.",
+  narrowSearch: "Zawęź wyszukiwanie, aby zobaczyć więcej wyników.",
   searchEmptyHint:
     "Nie znaleźliśmy niczego dla „{term}”. Sprawdź indeks, wpisz numer zamiennika albo przejrzyj kategorię.",
   browseX: "Przeglądaj {what}",

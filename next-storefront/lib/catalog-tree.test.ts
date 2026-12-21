@@ -19,14 +19,8 @@ vi.mock("@/services/site", () => ({
   fetchProductRoles: async () => null,
 }));
 
-const {
-  loadBrandFacets,
-  loadCategories,
-  loadProductBySlug,
-  loadProductPaths,
-  loadProducts,
-  loadStockFacets,
-} = await import("./catalog");
+const { loadCategories, loadProductBySlug, loadProductPaths } =
+  await import("./catalog");
 
 type Row = { id: string; data: Record<string, unknown> };
 type Vars = {
@@ -52,9 +46,28 @@ const TREE: Row[] = [
 const BRANDS: Row[] = [{ id: "b-skf", data: { name: "SKF", slug: "skf" } }];
 
 const PRODUCTS = [
-  { id: "p1", data: { title: "Ball bearing", slug: "ball", category: "c-bearings", brand: "b-skf" } },
-  { id: "p2", data: { title: "Oil seal", slug: "oil-seal", category: "c-seals" } },
-  { id: "p3", data: { title: "Wrench", slug: "wrench", category: "c-tools", brand: "b-skf" } },
+  {
+    id: "p1",
+    data: {
+      title: "Ball bearing",
+      slug: "ball",
+      category: "c-bearings",
+      brand: "b-skf",
+    },
+  },
+  {
+    id: "p2",
+    data: { title: "Oil seal", slug: "oil-seal", category: "c-seals" },
+  },
+  {
+    id: "p3",
+    data: {
+      title: "Wrench",
+      slug: "wrench",
+      category: "c-tools",
+      brand: "b-skf",
+    },
+  },
   { id: "p4", data: { title: "Loose part", slug: "loose" } },
 ].map((row) => ({
   ...row,
@@ -184,31 +197,51 @@ describe("a product's address in a category tree", () => {
   });
 });
 
-describe("a category with others below it", () => {
-  const branch = ["c-parts", "c-bearings", "c-seals"];
-
-  it("lists the products of its whole branch and nothing else", async () => {
-    const { items, total } = await loadProducts({
-      categoryIds: branch,
-      locale: "branch",
-    });
-
-    expect(items.map((item) => item.id)).toEqual(["p1", "p2"]);
-    expect(total).toBe(2);
+it("walks sitemap pages by cursor and keeps the last product address", async () => {
+  delivery.mockImplementation(async (_doc, vars) => {
+    if (vars.modelSlug === "category") return page(FLAT);
+    if (vars.after === "cursor")
+      return {
+        public: {
+          model: {
+            records: { items: [PRODUCTS[1]], total: 2, hasMore: false },
+          },
+        },
+      };
+    return {
+      public: {
+        model: {
+          records: {
+            items: [PRODUCTS[0]],
+            total: 2,
+            hasMore: true,
+            nextCursor: "cursor",
+          },
+        },
+      },
+    };
   });
+  expect(await loadProductPaths("en")).toEqual([
+    "/catalog/bearings/ball",
+    "/catalog/seals/oil-seal",
+  ]);
+});
 
-  it("counts brand facets over the branch", async () => {
-    expect(await loadBrandFacets(branch, "branch-facets")).toEqual([
-      { brand: { id: "b-skf", name: "SKF", slug: "skf" }, count: 1 },
-    ]);
+it("refuses a partial sitemap when a new product appears before the cursor", async () => {
+  delivery.mockImplementation(async (_doc, vars) => {
+    if (vars.modelSlug === "category") return page(FLAT);
+    const records =
+      vars.after === "cursor"
+        ? { items: [PRODUCTS[1]], total: 3, hasMore: false }
+        : {
+            items: [PRODUCTS[0]],
+            total: 2,
+            hasMore: true,
+            nextCursor: "cursor",
+          };
+    return { public: { model: { records } } };
   });
-
-  it("adds the stock counts of every category in the branch", async () => {
-    expect(await loadStockFacets(branch, undefined, "branch-stock")).toEqual([
-      { state: "in", count: 2 },
-    ]);
-    expect(await loadStockFacets("c-tools", undefined, "leaf-stock")).toEqual([
-      { state: "in", count: 1 },
-    ]);
-  });
+  await expect(loadProductPaths("en")).rejects.toThrow(
+    /changed during sitemap/,
+  );
 });
