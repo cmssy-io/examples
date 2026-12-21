@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { catalogFetch } from "./catalog-test-fetch";
 
 const SECRET = "s".repeat(32);
-const queryScoped = vi.fn();
+const delivery = vi.fn();
 const draft = { isEnabled: false };
 
 vi.mock("next/headers", () => ({ draftMode: async () => draft }));
 vi.mock("@/cmssy.config", () => ({
-  cmssy: { org: "acme", workspaceSlug: "shop", draftSecret: SECRET },
-}));
-vi.mock("@cmssy/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@cmssy/core")>()),
-  createCmssyClient: () => ({ queryScoped }),
+  cmssy: {
+    org: "acme",
+    workspaceSlug: "shop",
+    fetch: catalogFetch(delivery),
+    draftSecret: SECRET,
+  },
 }));
 vi.mock("@/services/site", () => ({
   fetchShopSettings: async () => ({ tax: null, lowStockThreshold: null }),
@@ -53,15 +55,15 @@ function page<T>(items: T[]) {
 }
 
 function calls(modelSlug: string): Vars[] {
-  return queryScoped.mock.calls
+  return delivery.mock.calls
     .map(([, vars]) => vars as Vars)
     .filter((vars) => vars.modelSlug === modelSlug);
 }
 
 beforeEach(() => {
   draft.isEnabled = false;
-  queryScoped.mockReset();
-  queryScoped.mockImplementation(async (_doc, vars: Vars) => {
+  delivery.mockReset();
+  delivery.mockImplementation(async (_doc, vars: Vars) => {
     const preview = vars.previewSecret === SECRET;
     if (vars.modelSlug === "brand") return page(preview ? [BRAND] : []);
     const slug = vars.filter?.slug;
@@ -74,7 +76,7 @@ beforeEach(() => {
 
 it("includes parent categories for header selection only", async () => {
   const locale = "en-GB";
-  queryScoped.mockImplementation(async (_doc, vars: Vars) => {
+  delivery.mockImplementation(async (_doc, vars: Vars) => {
     if (vars.modelSlug === "category")
       return page([
         { id: "p", data: { name: "Fluid", slug: "fluid" } },
@@ -95,7 +97,7 @@ it("includes parent categories for header selection only", async () => {
 it("keeps scoped results available if the menu scan fails and retries on the next request", async () => {
   const locale = "fr-CA";
   let fail = true;
-  queryScoped.mockImplementation(async (_doc, vars: Vars) => {
+  delivery.mockImplementation(async (_doc, vars: Vars) => {
     if (vars.modelSlug === "category")
       return page([{ id: "c1", data: { name: "Valves", slug: "valves" } }]);
     if (vars.modelSlug !== "product") return page([]);
@@ -121,7 +123,7 @@ it("keeps scoped results available if the menu scan fails and retries on the nex
 
 describe("a draft product in Next draft mode", () => {
   it("keeps a category with only a draft product in preview and out of the public menu", async () => {
-    queryScoped.mockImplementation(async (_doc, vars: Vars) => {
+    delivery.mockImplementation(async (_doc, vars: Vars) => {
       if (vars.modelSlug === "category")
         return page([{ id: "c1", data: { name: "Valves", slug: "valves" } }]);
       if (vars.modelSlug === "product" && vars.previewSecret === SECRET) {
@@ -155,14 +157,21 @@ describe("a draft product in Next draft mode", () => {
     expect(calls("product").map((vars) => vars.previewSecret)).toEqual([
       SECRET,
     ]);
-    expect(calls("brand").map((vars) => vars.previewSecret)).toEqual([SECRET]);
+    expect(calls("brand")).toMatchObject([
+      {
+        previewSecret: SECRET,
+        translations: "LOCALIZED",
+        locale: "en",
+        sort: "name_asc",
+      },
+    ]);
   });
 
   it("never sends the secret outside draft mode", async () => {
     await loadProductBySlug("valve-52-g14", "de");
 
-    expect(queryScoped).toHaveBeenCalled();
-    for (const [, vars] of queryScoped.mock.calls) {
+    expect(delivery).toHaveBeenCalled();
+    for (const [, vars] of delivery.mock.calls) {
       expect((vars as Vars).previewSecret ?? null).toBeNull();
     }
   });
@@ -183,7 +192,7 @@ describe("a draft product in Next draft mode", () => {
     await loadProducts({ locale: "pl" });
 
     expect(visitor.items.map((item) => item.id)).toEqual(["p-live"]);
-    expect(calls("product").map((vars) => vars.previewSecret)).toEqual([
+    expect(calls("product").map((vars) => vars.previewSecret ?? null)).toEqual([
       SECRET,
       SECRET,
       null,

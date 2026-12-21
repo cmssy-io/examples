@@ -4,9 +4,10 @@ import {
   encodeCmssyRecordDraft,
   mintCmssyRecordDraftToken,
 } from "@cmssy/core";
+import { catalogFetch } from "./catalog-test-fetch";
 
 const SECRET = "s".repeat(32);
-const queryScoped = vi.fn();
+const delivery = vi.fn();
 const draft = { isEnabled: false };
 let taxKey = "taxRate";
 let stockItem: Record<string, unknown>;
@@ -17,11 +18,12 @@ vi.mock("next/headers", () => ({
   headers: async () => sent,
 }));
 vi.mock("@/cmssy.config", () => ({
-  cmssy: { org: "acme", workspaceSlug: "shop", draftSecret: SECRET },
-}));
-vi.mock("@cmssy/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@cmssy/core")>()),
-  createCmssyClient: () => ({ queryScoped }),
+  cmssy: {
+    org: "acme",
+    workspaceSlug: "shop",
+    fetch: catalogFetch(delivery),
+    draftSecret: SECRET,
+  },
 }));
 vi.mock("@/services/site", () => ({
   fetchShopSettings: async () => ({
@@ -86,8 +88,8 @@ beforeEach(() => {
   stockItem = STORED;
   taxKey = "taxRate";
   sent = new Headers();
-  queryScoped.mockReset();
-  queryScoped.mockImplementation(async (_doc, vars: { modelSlug: string }) => ({
+  delivery.mockReset();
+  delivery.mockImplementation(async (_doc, vars: { modelSlug: string }) => ({
     public: {
       model: {
         records: {

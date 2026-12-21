@@ -15,14 +15,14 @@ importers:
         specifier: ^11.0.5
         version: 11.0.5(astro@7.2.2(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.2)(@types/node@26.2.0)(@vercel/functions@3.9.3(ws@8.22.0))(jiti@2.7.0)(yaml@2.9.0))(react@19.2.8)(ws@8.22.0)
       '@cmssy/astro':
-        specifier: 20.0.1
-        version: 20.0.1(@cmssy/react@20.0.1(react@19.2.8))(astro@7.2.2(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.2)(@types/node@26.2.0)(@vercel/functions@3.9.3(ws@8.22.0))(jiti@2.7.0)(yaml@2.9.0))
+        specifier: 20.1.0
+        version: 20.1.0(@cmssy/react@20.1.0(react@19.2.8))(astro@7.2.2(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.2)(@types/node@26.2.0)(@vercel/functions@3.9.3(ws@8.22.0))(jiti@2.7.0)(yaml@2.9.0))
       '@cmssy/core':
-        specifier: 20.0.1
-        version: 20.0.1
+        specifier: 20.1.0
+        version: 20.1.0
       '@cmssy/react':
-        specifier: 20.0.1
-        version: 20.0.1(react@19.2.8)
+        specifier: 20.1.0
+        version: 20.1.0(react@19.2.8)
       '@fontsource-variable/geist':
         specifier: ^5.3.1
         version: 5.3.1
@@ -55,8 +55,8 @@ importers:
         specifier: ^11.1.2
         version: 11.1.2(astro@7.2.2(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.2)(@types/node@26.2.0)(@vercel/functions@3.9.3(ws@8.22.0))(jiti@2.7.0)(yaml@2.9.0))
       '@cmssy/cli':
-        specifier: 20.0.1
-        version: 20.0.1
+        specifier: 20.1.0
+        version: 20.1.0
       '@graphql-codegen/cli':
         specifier: ^7.4.6
         version: 7.4.6(@types/node@26.2.0)(crossws@0.3.5)(graphql@17.0.2)(typescript@5.9.3)
@@ -361,24 +361,24 @@ packages:
     resolution: {integrity: sha512-y7/yvZ2TPAnR9+jnc00klvNNLkJiXFFrQA/hlLCcxA9a2A4zQIOimyFQ9XfwYKiGD1fb5GY8vbKIIgO8d5Tb2A==}
     engines: {node: '>= 20.12.0'}
 
-  '@cmssy/astro@20.0.1':
-    resolution: {integrity: sha512-KkT+Iv6nqCXhnE4s6uG6yQ+i2Hm5gz1CpvLfuJiahtFU3hybSGaL1I/SWW6Wb5yOObR7O5vSvsZ2c9A/EUzL6A==}
+  '@cmssy/astro@20.1.0':
+    resolution: {integrity: sha512-UxCAl0RUKwkgixMvNpCschMZF/8meZRSlPeeb9dBMkq24eiSsuPs150UBdsVKbGTbpYAnjRhWAvTxiYP7Lju1w==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@cmssy/react': ^20.0.1
+      '@cmssy/react': ^20.1.0
       astro: '>=4.16'
 
-  '@cmssy/cli@20.0.1':
-    resolution: {integrity: sha512-f89shlC99JzYarWO0zWl/7Tc4JR1rHBHwEgShI+NSPoJWKvOIiajjoTcxep+DqdTpqkI4RRI8Bz7GyiJefm7+w==}
+  '@cmssy/cli@20.1.0':
+    resolution: {integrity: sha512-EXv7CWZ1hnZJYpb8AQEOWVIa9kor3Eza9k63nCM8ppej2l+9DsXASUYgSiZNISYBMGenYGmKU4s6GxESjeun2Q==}
     engines: {node: '>=20'}
     hasBin: true
 
-  '@cmssy/core@20.0.1':
-    resolution: {integrity: sha512-lPZ69+wOkB2Qna0OCxzT0w+yffpUIs755UTf2LPF9fZyVWpGm466UDDRPjBnMvM7SexNwnhf6fOMx63oa/g3fw==}
+  '@cmssy/core@20.1.0':
+    resolution: {integrity: sha512-6TKg0MjTjezPohheyDO6hIzzlD/1a+2xrgBI4XJzo1Bc7q56S1Eo+CzAqCyYmPehZDlt3AJ2v3+zjOo6Xz/tSw==}
     engines: {node: '>=20'}
 
-  '@cmssy/react@20.0.1':
-    resolution: {integrity: sha512-ec3lZ/JvatzN9j8tWU2Fnrr3UZJwRl8+u2toc4zkHBJI9tXnFyPUkay46rj84nKSHkriDLyHAiWwBaUrf9mg5Q==}
+  '@cmssy/react@20.1.0':
+    resolution: {integrity: sha512-Dv3YmpxknYBGM4yhgB5fIryvNhEl0mOurg40cLbacFn4UIer3em84RhFF4jzYvCRhf/wX9iogIesy8pL0QN0Lw==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^18.2.0 || ^19.0.0
@@ -4000,26 +4000,26 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 1.0.5
 
-  '@cmssy/astro@20.0.1(@cmssy/react@20.0.1(react@19.2.8))(astro@7.2.2(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.2)(@types/node@26.2.0)(@vercel/functions@3.9.3(ws@8.22.0))(jiti@2.7.0)(yaml@2.9.0))':
+  '@cmssy/astro@20.1.0(@cmssy/react@20.1.0(react@19.2.8))(astro@7.2.2(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.2)(@types/node@26.2.0)(@vercel/functions@3.9.3(ws@8.22.0))(jiti@2.7.0)(yaml@2.9.0))':
     dependencies:
-      '@cmssy/core': 20.0.1
-      '@cmssy/react': 20.0.1(react@19.2.8)
+      '@cmssy/core': 20.1.0
+      '@cmssy/react': 20.1.0(react@19.2.8)
       astro: 7.2.2(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.2)(@types/node@26.2.0)(@vercel/functions@3.9.3(ws@8.22.0))(jiti@2.7.0)(yaml@2.9.0)
 
-  '@cmssy/cli@20.0.1':
+  '@cmssy/cli@20.1.0':
     dependencies:
-      '@cmssy/core': 20.0.1
+      '@cmssy/core': 20.1.0
       esbuild: 0.27.7
       graphql: 16.15.0
 
-  '@cmssy/core@20.0.1':
+  '@cmssy/core@20.1.0':
     dependencies:
       '@cmssy/types': 0.78.0
       jose: 6.2.8
 
-  '@cmssy/react@20.0.1(react@19.2.8)':
+  '@cmssy/react@20.1.0(react@19.2.8)':
     dependencies:
-      '@cmssy/core': 20.0.1
+      '@cmssy/core': 20.1.0
       '@cmssy/types': 0.78.0
       react: 19.2.8
 

@@ -1,5 +1,10 @@
 import { expect, it, vi } from "vitest";
-import { loadCatalog, loadProducts, loadProductBySlug } from "./catalog";
+import {
+  loadCatalog,
+  loadCategories,
+  loadProducts,
+  loadProductBySlug,
+} from "./catalog";
 
 const read = vi.hoisted(() => vi.fn());
 vi.mock("./gateway", () => ({
@@ -27,6 +32,37 @@ function page(...items: unknown[]) {
 const part = { id: "p", data: { title: "Bearing", sku: "BRG", brand: "b" } };
 const brand = { id: "b", data: { name: "SKF", slug: "skf" } };
 
+it("requests localized category rows and leaves default-language fallback to delivery", async () => {
+  read
+    .mockReset()
+    .mockResolvedValue(
+      page(
+        {
+          id: "c",
+          data: { name: " Łożyska ", description: " Części ", parent: "parts" },
+        },
+        { id: "other", data: { name: " ", description: "" } },
+      ),
+    );
+  expect(await loadCategories("pl")).toMatchObject([
+    { name: "Łożyska", description: "Części", parentId: "parts" },
+    { name: "Unnamed", description: null, parentId: null },
+  ]);
+  expect(read.mock.calls[0]?.[0]).toMatchObject({
+    modelSlug: "category",
+    locale: "pl",
+    translations: "localized",
+    sort: { sortOrder: "asc" },
+  });
+  await loadCategories();
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(read.mock.calls[1]?.[0]).toMatchObject({
+    modelSlug: "category",
+    translations: "localized",
+    locale: undefined,
+  });
+});
+
 it("evicts a failed brand read and retries it without refetching products", async () => {
   read
     .mockReset()
@@ -50,7 +86,11 @@ it("evicts a failed brand read and retries it without refetching products", asyn
     offset: 0,
     limit: 50,
   });
-  expect(read.mock.calls[2]?.[0].sort).toEqual({ name: "asc" });
+  expect(read.mock.calls[2]?.[0]).toMatchObject({
+    sort: { name: "asc" },
+    translations: "localized",
+    locale: "en",
+  });
 });
 
 it("refreshes the index when a later listing references a new brand", async () => {
