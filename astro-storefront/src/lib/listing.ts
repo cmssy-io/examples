@@ -1,5 +1,4 @@
 import type { Product, StockState } from "../services/catalog";
-import { stockState } from "./money";
 
 export type ListingProduct = Pick<
   Product,
@@ -103,107 +102,80 @@ export function priceInput(value: string) {
     .replace(",", ".")
     .replace(/^\./, "0.")
     .replace(/\.$/, "");
+  if (normalized && amount(normalized, 100) === null) return null;
   return { value, normalized };
 }
 
 function amount(value: string | null, factor: number) {
   if (!value || !/^\d+([.,]\d+)?$/.test(value)) return null;
   const minor = Math.round(Number(value.replace(",", ".")) * factor);
-  return Number.isSafeInteger(minor) ? minor : null;
+  return Number.isSafeInteger(minor) && minor <= 2_147_483_647 ? minor : null;
 }
 
+export const MAX_CATALOG_VALUES = 250;
+export const MAX_SEARCH_LENGTH = 256;
 export const stockStates: StockState[] = ["in", "low", "out"];
 
-export function filterListing(
-  products: ListingProduct[],
+export function listingFilters(
   params: Pick<URLSearchParams, "get" | "getAll">,
-  factor: number,
+  brandsById: ReadonlyMap<string, { slug: string }> | null,
 ) {
-  const q = params.get("q")?.trim() ?? "";
-  const terms = normalize(q).split(" ").filter(Boolean);
-  // Old shared links contain record IDs. Use slugs in new links and names in the UI.
-  const slugById = new Map(
-    products.flatMap(({ brand }) =>
-      brand ? [[brand.id, brand.slug] as const] : [],
-    ),
-  );
-  const brands = [
-    ...new Set(
-      params
-        .getAll("brand")
-        .filter(Boolean)
-        .map((value) => slugById.get(value) ?? value),
-    ),
-  ];
-  const stocks = stockStates.filter((state) =>
-    params.getAll("stock").includes(state),
-  );
-  const min = amount(params.get("min"), factor);
-  const max = amount(params.get("max"), factor);
-  const sort = ["price", "-price"].includes(params.get("sort") ?? "")
-    ? params.get("sort")!
-    : "title";
-  const brandCounts = new Map<string, number>();
-  const stockCounts = new Map<StockState, number>();
-  const prices: number[] = [];
-  const matches: ListingProduct[] = [];
-
-  // A facet's counts take the other groups into account, never its own selection.
-  for (const product of products) {
-    const brand = product.brand?.slug;
-    const state =
-      product.available === null
-        ? null
-        : stockState(product.available, product.lowStockThreshold);
-    const price = product.fromPrice;
-    if (terms.length) {
-      const haystack = normalize(
-        [product.title, product.sku, product.brand?.name].join(" "),
-      );
-      if (!terms.every((term) => haystack.includes(term))) continue;
-    }
-    const brandOk = !brands.length || (brand && brands.includes(brand));
-    const stockOk = !stocks.length || (state && stocks.includes(state));
-    const priceOk =
-      (min === null || price >= min) && (max === null || price <= max);
-
-    if (stockOk && priceOk && brand)
-      brandCounts.set(brand, (brandCounts.get(brand) ?? 0) + 1);
-    if (brandOk && priceOk && state)
-      stockCounts.set(state, (stockCounts.get(state) ?? 0) + 1);
-    if (brandOk && stockOk) {
-      prices.push(price);
-      if (priceOk) matches.push(product);
-    }
-  }
-  // The server provides title order, including for ties.
-  if (sort === "price") matches.sort((a, b) => a.fromPrice - b.fromPrice);
-  if (sort === "-price") matches.sort((a, b) => b.fromPrice - a.fromPrice);
+  const q = params.get("q")?.trim().slice(0, MAX_SEARCH_LENGTH) ?? "";
+  const sort = params.get("sort");
+  const order: "price" | "-price" | "title" =
+    sort === "price" || sort === "-price" ? sort : "title";
   return {
-    matches,
-    hasSearchTerms: terms.length > 0,
     q,
-    brands,
-    stocks,
-    min,
-    max,
-    sort,
-    brandCounts,
-    stockCounts,
-    prices,
+    hasSearchTerms: !!normalize(q).trim(),
+    brands: [
+      ...new Set(
+        params
+          .getAll("brand")
+          .filter(Boolean)
+          .map((value) => brandsById?.get(value)?.slug ?? value),
+      ),
+    ].slice(0, MAX_CATALOG_VALUES),
+    stocks: stockStates.filter((state) =>
+      params.getAll("stock").includes(state),
+    ),
+    min: amount(params.get("min"), 100),
+    max: amount(params.get("max"), 100),
+    sort: order,
   };
 }
 
-export function listingPage(
-  matches: ListingProduct[],
-  requested: string | null,
-  pageSize: number,
-) {
-  const pages = Math.max(1, Math.ceil(matches.length / pageSize));
-  const page = Math.min(pages, Math.max(1, Math.trunc(Number(requested)) || 1));
-  return {
-    page,
-    pages,
-    pageItems: matches.slice((page - 1) * pageSize, page * pageSize),
+export function lastCatalogPage(pageSize: number) {
+  return 1 + Math.floor(10_000 / pageSize);
+}
+
+export function listingPage(requested: string | null, pageSize: number) {
+  const value = Number(requested);
+  return Math.min(
+    lastCatalogPage(pageSize),
+    Number.isSafeInteger(value) && value > 0 ? value : 1,
+  );
+}
+
+export function refreshPrices(nextChangeAt: string | null, serverTime: number) {
+  if (!nextChangeAt) return;
+  const remaining = Date.parse(nextChangeAt) - serverTime;
+  if (!Number.isFinite(remaining) || remaining <= 0) return;
+  const deadline = Date.now() + remaining;
+  let timer: ReturnType<typeof setTimeout>;
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(
+      () => {
+        if (Date.now() < deadline) schedule();
+        else window.location.reload();
+      },
+      Math.min(Math.max(0, deadline - Date.now()), 2_147_483_647),
+    );
+  }
+  schedule();
+  window.addEventListener("pageshow", schedule);
+  return () => {
+    clearTimeout(timer);
+    window.removeEventListener("pageshow", schedule);
   };
 }

@@ -35,9 +35,14 @@ directly: `Access-Control-Allow-Origin: *`, no cookies, no proxy.
 The storefronts share their CMS block schemas. This SPA has its own layout
 and a read-only parts catalog. Open #catalog to filter by category, name, SKU
 or brand. Product details also use URL fragments, so links work on static hosts.
-The demo uses `client.records.list` to fetch the catalog in batches, then sorts
-localized titles in the browser. The same client loads languages with
-`site.locales()` and blog posts with `pages.list({ parent, locale })`.
+The catalog uses `client.commerce.products.catalog` for one 20-item page.
+The API searches and sorts before paging. Open `#catalog?page=2` to jump
+to the second page. Search and category changes start at page 1. The back
+link from a detail preserves the query and page. With more than 250 brands,
+search uses names and SKUs. For larger category trees, select a subcategory.
+The category grid prefers the saved category image, with a fallback from
+the first 20 products. The same client loads languages with `site.locales()`
+and blog posts with `pages.list({ parent, locale })`.
 
 ## What this app does not have
 

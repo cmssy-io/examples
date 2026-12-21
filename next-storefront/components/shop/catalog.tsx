@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { startTransition, useOptimistic } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  usePriceRefresh,
   useShopCopy,
-  useShopCurrency,
   useMoney,
-  useShopLocale,
   useLocalePath,
 } from "./locale-ui";
 import { fill } from "@/lib/shop-copy";
@@ -15,11 +14,12 @@ import {
   categoryPath,
   channelPrice,
   clearListingFilters,
-  filterListing,
   listingQuery,
-  schedulePriceRefresh,
+  listingFilters,
+  navigateListing,
+  type UpdateListing,
+  type ListingSummary,
   toggle,
-  updateListing,
   type ListingProduct,
 } from "@/lib/listing";
 import {
@@ -40,7 +40,7 @@ export function Catalog({
   categorySlug,
   categoryName,
   brandSlug,
-  pageSize,
+  summary,
   priceNotice,
   nextChangeAt,
   serverTime,
@@ -50,65 +50,41 @@ export function Catalog({
   categorySlug: string;
   categoryName?: string;
   brandSlug?: string;
-  pageSize: number;
+  summary: ListingSummary;
   priceNotice: string | null;
   nextChangeAt: string | null;
   serverTime: number;
 }) {
   const router = useRouter();
-  const refreshed = useRef<string | null>(null);
-  useEffect(() => {
-    if (!nextChangeAt) return;
-    // A repeat of the same expired deadline must not trigger a refresh loop.
-    if (
-      refreshed.current === nextChangeAt &&
-      Date.parse(nextChangeAt) <= serverTime
-    )
-      return;
-    return schedulePriceRefresh(nextChangeAt, serverTime, () => {
-      refreshed.current = nextChangeAt;
-      router.refresh();
+  usePriceRefresh(nextChangeAt, serverTime);
+  const current = useSearchParams();
+  const [query, setQuery] = useOptimistic(current.toString());
+  const params = new URLSearchParams(query);
+  const updateListing: UpdateListing = (patch, replace) => {
+    const next = listingQuery(query, patch);
+    if (next === query) return;
+    startTransition(() => {
+      setQuery(next);
+      navigateListing(router, next, replace);
     });
-  }, [nextChangeAt, serverTime, router]);
-
-  const params = useSearchParams();
+  };
   const pathname = usePathname();
   const copy = useShopCopy();
   const path = useLocalePath();
-  const { locale } = useShopLocale();
-  const currency = useShopCurrency();
-  const priced = products.find(
-    (item) => item.pricing?.kind === "priced",
-  )?.pricing;
-  const shown = priced?.kind === "priced" ? priced.currency : currency;
+  const { names, total: count, pages, page, currency: shown, factor } = summary;
   const money = useMoney(shown);
-  const factor = shown
-    ? 10 **
-      (new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency: shown,
-      }).resolvedOptions().maximumFractionDigits ?? 2)
-    : 100;
-  const listing = filterListing(products, params, factor);
-  const { matches, q, brands, stocks, min, max, sort, priceVisible } = listing;
-  const count = matches.length;
-  const pages = Math.max(1, Math.ceil(count / pageSize));
-  const page = Math.min(
-    pages,
-    Math.max(1, Math.trunc(Number(params.get("page"))) || 1),
-  );
-  const pageItems = matches.slice((page - 1) * pageSize, page * pageSize);
+  const listing = {
+    ...summary,
+    ...listingFilters(params, factor, summary.priceVisible),
+  };
+  if (!summary.brandsAvailable) listing.brands = [];
+  const { q, brands, stocks, min, max, sort, priceVisible } = listing;
   const list = params.get("view") === "list";
   const stockNames = {
     in: copy.inStock,
     low: copy.lowStock,
     out: copy.backorder,
   };
-  const names = new Map(
-    products.flatMap(({ brand }) =>
-      brand ? [[brand.slug, brand.name] as const] : [],
-    ),
-  );
   const categoryHref = (slug: string) =>
     path(
       categoryPath(slug, brandSlug ? null : categorySlug, params.toString()),
@@ -188,7 +164,7 @@ export function Catalog({
           categories={categories}
           categorySlug={brandSlug ? null : categorySlug}
           categoryHref={categoryHref}
-          products={products}
+          updateListing={updateListing}
           listing={listing}
           brands={brandSlug ? new Map() : names}
           stockNames={stockNames}
@@ -268,7 +244,9 @@ export function Catalog({
         )}
       </div>
 
-      {priceNotice && channelPrice(pageItems) && (
+      {!summary.brandsAvailable && !brandSlug && <p>{copy.brandLimit}</p>}
+      {summary.limited && <p>{copy.narrowListing}</p>}
+      {priceNotice && channelPrice(products) && (
         <p className={styles.priceChange}>{priceNotice}</p>
       )}
       {!count ? (
@@ -294,7 +272,7 @@ export function Catalog({
         </div>
       ) : (
         <div className={list ? styles.list : styles.grid}>
-          {pageItems.map((product, index) => (
+          {products.map((product, index) => (
             <ProductCard key={product.id} product={product} eager={index < 4} />
           ))}
         </div>

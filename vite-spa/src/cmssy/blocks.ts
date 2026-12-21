@@ -78,24 +78,22 @@ export const categoryGridBlock = defineBlock({
   props: categoryGridProps,
   loader: async ({ context }) => {
     if (!context) return { items: [] };
-    const { loadCategories, loadProducts } = await import(
-      "../services/catalog"
-    );
-    const [categories, products] = await Promise.all([
-      loadCategories(context.locale),
-      loadProducts(context.locale, { limit: Infinity }),
-    ]);
+    const { loadCategories, loadProducts } =
+      await import("../services/catalog");
+    const categories = await loadCategories(context.locale);
     const parents = new Set(categories.map((c) => c.parentId));
+    const leaves = categories.filter((c) => !parents.has(c.id));
+    const products = leaves.some((c) => !c.image)
+      ? await loadProducts(context.locale, { limit: 20 })
+      : [];
     return {
-      items: categories
-        .filter((c) => !parents.has(c.id))
-        .map((c) => ({
-          ...c,
-          image:
-            c.image ??
-            products.find((p) => p.categoryId === c.id && p.image)?.image ??
-            null,
-        })),
+      items: leaves.map((c) => ({
+        ...c,
+        image:
+          c.image ??
+          products.find((p) => p.categoryId === c.id && p.image)?.image ??
+          null,
+      })),
     };
   },
 });

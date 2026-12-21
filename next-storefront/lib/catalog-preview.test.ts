@@ -14,12 +14,20 @@ vi.mock("@/cmssy.config", () => ({
     draftSecret: SECRET,
   },
 }));
+vi.mock("@/lib/cmssy/member-token", () => ({
+  memberAccessToken: async () => undefined,
+}));
+vi.mock("@/services/channel", () => ({
+  activeChannel: async () => ({ channel: { key: "trade" }, probe: null }),
+}));
 vi.mock("@/services/site", () => ({
+  resolveSiteLocales: async () => ({ locales: ["en"] }),
   fetchShopSettings: async () => ({ tax: null, lowStockThreshold: null }),
   fetchProductRoles: async () => null,
 }));
 
-const { loadMegaMenu, loadNavigationCategories } = await import("../blocks/site-header/load-mega");
+const { loadMegaMenu, loadNavigationCategories } =
+  await import("../blocks/site-header/load-mega");
 const { loadProductBySlug, loadProducts } = await import("./catalog");
 
 type Vars = {
@@ -68,6 +76,20 @@ beforeEach(() => {
     if (vars.modelSlug === "brand") return page(preview ? [BRAND] : []);
     const slug = vars.filter?.slug;
     const rows = preview ? [PUBLISHED, DRAFT] : [PUBLISHED];
+    if (_doc.includes("ProductCatalog")) {
+      return {
+        public: {
+          pricing: {
+            catalog: {
+              items: rows.map((row) => ({ record: product(row), price: null })),
+              total: rows.length,
+              hasMore: false,
+              facets: { stock: {}, values: {}, bins: [], ceiling: 0 },
+            },
+          },
+        },
+      };
+    }
     return page(
       rows.filter((row) => !slug || row.data.slug === slug).map(product),
     );
@@ -88,61 +110,21 @@ it("includes parent categories for header selection only", async () => {
     ]);
   });
   expect(await loadNavigationCategories(locale)).toMatchObject([
-    { id: "p", isLeaf: false, count: 1 },
-    { id: "c", isLeaf: true, count: 1 },
+    { id: "p", isLeaf: false },
+    { id: "c", isLeaf: true },
   ]);
   expect(await loadMegaMenu(locale)).toMatchObject([{ id: "c" }]);
 });
 
-it("keeps scoped results available if the menu scan fails and retries on the next request", async () => {
-  const locale = "fr-CA";
-  let fail = true;
-  delivery.mockImplementation(async (_doc, vars: Vars) => {
-    if (vars.modelSlug === "category")
-      return page([{ id: "c1", data: { name: "Valves", slug: "valves" } }]);
-    if (vars.modelSlug !== "product") return page([]);
-    if (fail && !vars.filter?.category)
-      throw new Error("menu scan unavailable");
-    return page([
-      product({ ...PUBLISHED, data: { ...PUBLISHED.data, category: "c1" } }),
-    ]);
-  });
-  const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  try {
-    expect(await loadMegaMenu(locale)).toEqual([]);
-    const result = await loadProducts({ locale, categoryId: "c1" });
-    expect(result.items.map((item) => item.id)).toEqual(["p-live"]);
-    fail = false;
-    expect(await loadMegaMenu(locale)).toMatchObject([
-      { slug: "valves", count: 1 },
-    ]);
-  } finally {
-    log.mockRestore();
-  }
+it("renders menu metadata without reading any products", async () => {
+  delivery.mockImplementation(async () =>
+    page([{ id: "c", data: { name: "Bearings", slug: "bearings" } }]),
+  );
+  expect(await loadMegaMenu("fr")).toMatchObject([{ slug: "bearings" }]);
+  expect(calls("product")).toHaveLength(0);
 });
 
 describe("a draft product in Next draft mode", () => {
-  it("keeps a category with only a draft product in preview and out of the public menu", async () => {
-    delivery.mockImplementation(async (_doc, vars: Vars) => {
-      if (vars.modelSlug === "category")
-        return page([{ id: "c1", data: { name: "Valves", slug: "valves" } }]);
-      if (vars.modelSlug === "product" && vars.previewSecret === SECRET) {
-        return page([
-          product({ ...DRAFT, data: { ...DRAFT.data, category: "c1" } }),
-        ]);
-      }
-      return page([]);
-    });
-    const locale = "no";
-    expect(await loadMegaMenu(locale)).toEqual([]);
-    draft.isEnabled = true;
-    expect(await loadMegaMenu(locale)).toMatchObject([
-      { slug: "valves", count: 1 },
-    ]);
-    draft.isEnabled = false;
-    expect(await loadMegaMenu(locale)).toEqual([]);
-  });
-
   it("reads the product and its brand with the draft secret", async () => {
     draft.isEnabled = true;
 
@@ -196,6 +178,64 @@ describe("a draft product in Next draft mode", () => {
       SECRET,
       SECRET,
       null,
+      null,
     ]);
   });
+});
+
+it("previews only the open branch and hides restricted prices in the grid", async () => {
+  const { menuPreviewAction, productGridAction } =
+    await import("./actions/prices");
+  draft.isEnabled = true;
+  delivery.mockImplementation(async (_doc, vars) => {
+    if (vars.modelSlug === "brand") return page([BRAND]);
+    if (vars.modelSlug === "category")
+      return page([
+        { id: "c", data: { slug: "parent", name: "Parent" } },
+        { id: "d", data: { slug: "child", name: "Child", parent: "c" } },
+      ]);
+    return {
+      public: {
+        pricing: {
+          catalog: {
+            items: [{ record: product(DRAFT), price: null }],
+            total: 5001,
+            hasMore: true,
+            priceWithheld: "MEMBERS_ONLY",
+            facets: { stock: {}, values: {}, bins: [], ceiling: 0 },
+          },
+        },
+      },
+    };
+  });
+  const preview = await menuPreviewAction("c", "en");
+  expect(preview).toMatchObject({
+    count: 5001,
+    lines: [{ title: "Valve 52" }],
+    brands: [{ name: "Draftco" }],
+  });
+  expect(preview?.lines[0]).not.toHaveProperty("price");
+  const grid = await productGridAction("d", "-price", 500, "en");
+  expect(grid.items[0]).toMatchObject({
+    fromPrice: 0,
+    tiers: [],
+    pricing: { kind: "withheld" },
+  });
+  expect(calls("product")).toMatchObject([
+    {
+      limit: 8,
+      offset: 0,
+      scopeValues: ["c", "d"],
+      channel: "trade",
+      previewSecret: SECRET,
+    },
+    {
+      limit: 50,
+      offset: 0,
+      filter: { category: "d" },
+      sort: "-price",
+      channel: "trade",
+      previewSecret: SECRET,
+    },
+  ]);
 });

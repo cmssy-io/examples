@@ -1,3 +1,4 @@
+import type { RouteQuery } from "@/lib/product-route";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { loadBrandBySlug } from "@/lib/catalog-cached";
@@ -28,7 +29,9 @@ export async function generateMetadata({
 
 export default async function BrandPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<RouteQuery>;
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
@@ -60,7 +63,11 @@ export default async function BrandPage({
         </p>
       ) : null}
 
-      <CatalogResults brand={brand} locale={locale} />
+      <CatalogResults
+        searchParams={searchParams}
+        brand={brand}
+        locale={locale}
+      />
     </>
   );
 }

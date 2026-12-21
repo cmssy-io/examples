@@ -1,5 +1,6 @@
 import { useNavigate, useSearchParams } from "react-router";
 import { useLocalePath, useShopCopy } from "../components/shop/locale-ui";
+import { MAX_SEARCH_LENGTH } from "../lib/listing";
 import { SearchIcon } from "./icons";
 import styles from "./site-header.module.css";
 
@@ -33,6 +34,7 @@ export function HeaderSearch({ placeholder }: { placeholder?: string }) {
         key={params.get("q") ?? ""}
         className={styles.searchInput}
         type="search"
+        maxLength={MAX_SEARCH_LENGTH}
         name="q"
         placeholder={placeholder ?? copy.searchPlaceholder}
         defaultValue={params.get("q") ?? ""}

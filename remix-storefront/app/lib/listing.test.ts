@@ -1,82 +1,70 @@
 import { shopActionPath } from "./locale-path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   categoryPath,
-  filterListing,
+  listingFilters,
   listingQuery,
   listingPage,
   priceInput,
   toggle,
-  type ListingProduct,
+  refreshPrices,
 } from "./listing";
-function part(
-  id: string,
-  brand: string,
-  fromPrice: number,
-  stock: number | null,
-): ListingProduct {
-  return {
-    id,
-    slug: id,
-    title: "Łożysko " + id,
-    sku: "BRG-" + id,
-    brand: { id: "ref-" + brand, name: brand.toUpperCase(), slug: brand },
-    unit: "pcs",
-    image: null,
-    gallery: [],
-    available: stock,
-    lowStockThreshold: 10,
-    fromPrice,
-    tiers: [],
-    hasVariants: false,
-  };
-}
 
-const parts = [
-  part("6204", "skf", 2910, 100),
-  part("6205", "fag", 2875, 5),
-  part("6206", "nsk", 1340, 0),
-  part("6207", "skf", 3600, null),
-];
-const query = (s: string) => filterListing(parts, new URLSearchParams(s), 100);
+const query = (s: string) =>
+  listingFilters(
+    new URLSearchParams(s),
+    new Map([["ref-skf", { slug: "skf" }]]),
+  );
 
 describe("product listing", () => {
-  it("combines selections within and across groups", () => {
-    const data = query("brand=fag&brand=skf&stock=in&stock=low&sort=price");
-    expect(data.matches.map((p) => p.id)).toEqual(["6205", "6204"]);
-    expect(data.brands).toEqual(["fag", "skf"]);
-    expect(data.stocks).toEqual(["in", "low"]);
-  });
-
-  it("pages only matching items and clamps a stale page number", () => {
-    const data = query("brand=nsk");
-    const result = listingPage(data.matches, "2", 2);
-    expect(result).toEqual({ page: 1, pages: 1, pageItems: [parts[2]] });
-    expect(listingPage(query("").matches, "2", 2).pageItems).toEqual(
-      parts.slice(2),
-    );
-  });
-  it("counts possible alternatives using the other active filters", () => {
-    const data = query("brand=skf&stock=low&min=28");
-    expect(data.matches).toHaveLength(0);
-    expect([...data.brandCounts]).toEqual([["fag", 1]]);
-    expect([...data.stockCounts]).toEqual([["in", 1]]);
-    expect(query("stock=out").matches.map((p) => p.id)).toEqual(["6206"]);
-  });
-
-  it("finds SKU fragments, brand names and Polish words without diacritics", () => {
-    expect(query("q=lozysko+skf+brg-6204").matches.map((p) => p.id)).toEqual([
-      "6204",
-    ]);
-    expect(query("q=ŁOŻYSKO").matches).toHaveLength(4);
-  });
-
-  it("compares visible prices with inclusive decimal bounds", () => {
+  it("normalizes filters for the catalog and maps legacy brand IDs to slugs", () => {
     expect(
-      query("min=28,75&max=29.1&sort=-price").matches.map((p) => p.id),
-    ).toEqual(["6204", "6205"]);
-    expect(query("min=bad&max=Infinity").matches).toHaveLength(4);
-    expect(query("max=0").matches).toHaveLength(0);
+      query(
+        "brand=ref-skf&brand=fag&brand=skf&stock=in&stock=low&stock=x&min=28,75&max=29.1&sort=-price&q=ŁOŻYSKO",
+      ),
+    ).toEqual({
+      brands: ["skf", "fag"],
+      stocks: ["in", "low"],
+      min: 2875,
+      max: 2910,
+      sort: "-price",
+      q: "ŁOŻYSKO",
+      hasSearchTerms: true,
+    });
+    expect(query("min=bad&max=Infinity&sort=unknown")).toMatchObject({
+      min: null,
+      max: null,
+      sort: "title",
+    });
+    expect(query("max=0").max).toBe(0);
+  });
+
+  it("rejects fractional and invalid pages and caps the server offset", () => {
+    expect(
+      ["-1", "1.5", "bad", "2", "999999"].map((page) => listingPage(page, 20)),
+    ).toEqual([1, 1, 1, 2, 501]);
+  });
+
+  it("refreshes on the scheduled price change using server time and cancels on navigation", () => {
+    const reload = vi.fn();
+    vi.useFakeTimers();
+    vi.stubGlobal("window", {
+      location: { reload },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    try {
+      const cleanup = refreshPrices(new Date(3500).toISOString(), 3000);
+      refreshPrices(new Date(3200).toISOString(), 3000)?.();
+      vi.advanceTimersByTime(499);
+      expect(reload).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(reload).toHaveBeenCalledTimes(1);
+      cleanup?.();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
   it("retains a zero after the decimal separator", () => {
@@ -108,23 +96,6 @@ describe("product listing", () => {
     );
   });
 
-  it("maps old brand IDs to slugs and never searches by record ID", () => {
-    expect(query("brand=ref-skf&brand=skf").brands).toEqual(["skf"]);
-    expect(query("brand=ref-skf").matches.map((p) => p.brand?.name)).toEqual([
-      "SKF",
-      "SKF",
-    ]);
-    expect(query("q=ref-skf").matches).toHaveLength(0);
-  });
-  it("keeps products without a resolved brand in the catalog", () => {
-    const data = filterListing(
-      [{ ...parts[0]!, brand: null }],
-      new URLSearchParams(),
-      100,
-    );
-    expect(data.matches).toHaveLength(1);
-    expect(data.brandCounts.size).toBe(0);
-  });
   it("preserves other filters and drops stale pagination when refining", () => {
     const next = listingQuery("q=620&page=3&brand=skf&sort=price", {
       brand: toggle(["skf"], "fag"),

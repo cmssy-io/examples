@@ -1,4 +1,3 @@
-export { revalidateCatalog as shouldRevalidate } from "../lib/catalog-navigation";
 import { data } from "react-router";
 import { Catalog } from "../components/shop/catalog";
 import { ShopErrorBoundary } from "../components/shop/shop-error";
@@ -9,7 +8,11 @@ import type { Route } from "./+types/catalog";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { locale, defaultLocale } = await shopRouteLocale(request, params);
-  const listing = await loadListing(params.slug ?? "all", locale);
+  const listing = await loadListing(
+    params.slug ?? "all",
+    locale,
+    new URL(request.url).searchParams,
+  );
   if (!listing) throw data(null, { status: 404 });
   return { locale, defaultLocale, ...listing };
 }

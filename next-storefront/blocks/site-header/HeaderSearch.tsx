@@ -8,7 +8,7 @@ import {
   useShopPathname,
 } from "@/components/shop/locale-ui";
 import { SearchIcon } from "@/components/shop/ui/icons";
-import { updateListing } from "@/lib/listing";
+import { listingQuery, navigateListing } from "@/lib/listing";
 import styles from "./SiteHeader.module.css";
 
 export function HeaderSearch({
@@ -24,12 +24,27 @@ export function HeaderSearch({
   const pathname = useShopPathname();
   const copy = useShopCopy();
   const input = useRef<HTMLInputElement>(null);
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function cancelSearch() {
+    if (pending.current) clearTimeout(pending.current);
+    pending.current = null;
+  }
+  function search(q: string) {
+    navigateListing(router, listingQuery(window.location.search, { q }), true);
+  }
+  useEffect(() => {
+    window.addEventListener("popstate", cancelSearch);
+    return () => {
+      window.removeEventListener("popstate", cancelSearch);
+      cancelSearch();
+    };
+  }, [pathname]);
   const canSearchInPlace = () =>
     pathname === "/c/all" && document.getElementById("listing-start") !== null;
   const term = params.get("q") ?? "";
 
   useEffect(() => {
-    if (input.current) input.current.value = term;
+    if (input.current && !pending.current) input.current.value = term;
   }, [term, pathname]);
 
   useEffect(() => {
@@ -51,9 +66,10 @@ export function HeaderSearch({
       action={localePath("/c/all")}
       onSubmit={(event) => {
         event.preventDefault();
+        cancelSearch();
         const q = input.current?.value.trim() ?? "";
         if (canSearchInPlace()) {
-          updateListing({ q }, true);
+          search(q);
           input.current?.blur();
         } else {
           router.push(
@@ -74,14 +90,20 @@ export function HeaderSearch({
         className={styles.searchInput}
         type="search"
         name="q"
+        maxLength={256}
         placeholder={placeholder || copy.searchPlaceholder}
         title={placeholder}
         defaultValue={term}
         aria-label={copy.searchAria}
         onFocus={onFocus}
         onChange={(event) => {
-          if (canSearchInPlace())
-            updateListing({ q: event.target.value }, true);
+          if (!canSearchInPlace()) return;
+          cancelSearch();
+          const q = event.target.value;
+          pending.current = setTimeout(() => {
+            pending.current = null;
+            if (canSearchInPlace()) search(q);
+          }, 250);
         }}
       />
       {placeholder && placeholder.length > 32 && (

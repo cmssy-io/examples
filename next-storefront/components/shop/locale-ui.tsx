@@ -1,7 +1,13 @@
 "use client";
-
-import { createContext, useContext, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { schedulePriceRefresh } from "@/lib/listing";
 import { localePath, type ShopLocale } from "@/lib/locale-path";
 import { copyFor, type ShopCopy } from "@/lib/shop-copy";
 import { formatMoney } from "@/lib/money";
@@ -84,4 +90,25 @@ export function useShopPathname(): string {
     return `/${segments.slice(1).join("/")}`;
   }
   return pathname;
+}
+
+export function usePriceRefresh(
+  nextChangeAt: string | null,
+  serverTime: number,
+) {
+  const router = useRouter();
+  const refreshed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!nextChangeAt) return;
+    // A repeat of the same expired deadline must not trigger a refresh loop.
+    if (
+      refreshed.current === nextChangeAt &&
+      Date.parse(nextChangeAt) <= serverTime
+    )
+      return;
+    return schedulePriceRefresh(nextChangeAt, serverTime, () => {
+      refreshed.current = nextChangeAt;
+      router.refresh();
+    });
+  }, [nextChangeAt, serverTime, router]);
 }

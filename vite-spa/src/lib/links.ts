@@ -4,11 +4,13 @@ export function catalogLink(
   category?: string,
   product?: string,
   query?: string,
+  page = 1,
 ) {
   const params = new URLSearchParams();
   if (category && category !== "all") params.set("category", category);
   if (product) params.set("product", product);
   if (query) params.set("q", query);
+  if (page > 1) params.set("page", String(page));
   return "#catalog" + (params.size ? "?" + params.toString() : "");
 }
 

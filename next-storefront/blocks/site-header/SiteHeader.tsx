@@ -38,7 +38,7 @@ export const siteHeaderProps = {
     multiple: true,
     localized: false,
     helperText:
-      "Choose categories for the Catalog menu. Leave empty to show all end categories with products.",
+      "Choose categories for the Catalog menu. Leave empty to show all end categories.",
   }),
 };
 
@@ -58,7 +58,9 @@ function selectCategories(
   all: MegaCategory[],
   selection: readonly unknown[],
 ): MegaCategory[] {
-  const ids = selection.map(categoryId).filter((id): id is string => Boolean(id));
+  const ids = selection
+    .map(categoryId)
+    .filter((id): id is string => Boolean(id));
   if (ids.length === 0) return all.filter((category) => category.isLeaf);
   return [...new Set(ids)].flatMap((id) => {
     const category = all.find((candidate) => candidate.id === id);

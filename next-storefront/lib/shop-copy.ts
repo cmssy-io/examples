@@ -77,6 +77,10 @@ const en = {
   productsCountOne: "{count} product",
   productsCountMany: "{count} products",
   fromBrand: "from {brand}",
+  narrowCategory: "Choose a subcategory to see products.",
+  narrowListing: "Narrow your search to see results beyond the last page.",
+  brandLimit:
+    "Brand filtering and brand search are unavailable for this many brands.",
   pageOf: "Page {page} of {last}",
   searchEmptyHint:
     "We couldn't find anything matching \u201c{term}\u201d. Check the SKU, try a cross-reference number, or browse the category.",
@@ -472,6 +476,9 @@ const no: ShopCopy = {
   productsCountOne: "{count} produkt",
   productsCountMany: "{count} produkter",
   fromBrand: "fra {brand}",
+  narrowCategory: "Velg en underkategori for å se produkter.",
+  narrowListing: "Avgrens søket for å se resultater utover siste side.",
+  brandLimit: "Merkevalget og merkesøk er utilgjengelige med så mange merker.",
   pageOf: "Side {page} av {last}",
   searchEmptyHint:
     "Vi fant ingenting som matcher \u201c{term}\u201d. Sjekk varenummeret, prøv et kryssreferansenummer, eller bla i kategorien.",
@@ -864,6 +871,11 @@ const pl: ShopCopy = {
   productsCountOne: "{count} produkt",
   productsCountMany: "Produkty: {count}",
   fromBrand: "marki {brand}",
+  narrowCategory: "Wybierz podkategorię, aby zobaczyć produkty.",
+  narrowListing:
+    "Zawęź wyszukiwanie, aby zobaczyć wyniki poza ostatnią stroną.",
+  brandLimit:
+    "Przy tej liczbie marek filtrowanie i wyszukiwanie po marce jest niedostępne.",
   pageOf: "Strona {page} z {last}",
   searchEmptyHint:
     "Nie znaleźliśmy niczego dla „{term}”. Sprawdź indeks, wpisz numer zamiennika albo przejrzyj kategorię.",

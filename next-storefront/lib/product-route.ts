@@ -15,7 +15,7 @@ export function requestedProductSlug(segments: readonly string[]): string {
   return decodeSegment(segments.at(-1) ?? "");
 }
 
-function queryString(query: RouteQuery): string {
+export function queryString(query: RouteQuery): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     for (const item of Array.isArray(value) ? value : [value]) {

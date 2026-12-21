@@ -22,7 +22,7 @@ import { CartProvider } from "@/components/shop/cart-provider";
 import { UserProvider } from "@/components/shop/user-provider";
 import { CurrencyProvider } from "@/components/shop/locale-ui";
 import { fetchShopSettings } from "@/services/site";
-import { loadAllProducts } from "@/lib/catalog";
+import { localizedProductNames } from "@/lib/catalog";
 import "@/styles/shop.css";
 
 const geist = Geist({
@@ -61,7 +61,10 @@ export default async function ShopLayout({
 
   const productNames =
     locale !== defaultLocale && initialCart?.items.length
-      ? await localizedProductNames(locale)
+      ? await localizedProductNames(
+          locale,
+          initialCart.items.map((item) => item.recordId),
+        ).catch(() => ({}))
       : {};
 
   // No `path` here - a route-group layout has no params - so the language is
@@ -111,14 +114,5 @@ export default async function ShopLayout({
         </CartProvider>
       </UserProvider>
     </CurrencyProvider>
-  );
-}
-
-async function localizedProductNames(
-  locale: string,
-): Promise<Record<string, string>> {
-  const products = await loadAllProducts(locale).catch(() => []);
-  return Object.fromEntries(
-    products.map((product) => [product.id, product.title]),
   );
 }

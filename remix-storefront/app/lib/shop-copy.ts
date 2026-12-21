@@ -69,6 +69,8 @@ const en = {
   productsCountMany: "{count} products",
   fromBrand: "from {brand}",
   pageOf: "Page {page} of {last}",
+  chooseCategory: "Choose a subcategory to see its products.",
+  narrowSearch: "Narrow your search to see more results.",
   searchEmptyHint:
     "We couldn't find anything matching \u201c{term}\u201d. Check the SKU, try a cross-reference number, or browse the category.",
   browseX: "Browse {what}",
@@ -254,6 +256,8 @@ const no: ShopCopy = {
   productsCountMany: "{count} produkter",
   fromBrand: "fra {brand}",
   pageOf: "Side {page} av {last}",
+  chooseCategory: "Velg en underkategori for å se produktene.",
+  narrowSearch: "Avgrens søket for å se flere resultater.",
   searchEmptyHint:
     "Vi fant ingenting som matcher \u201c{term}\u201d. Sjekk varenummeret, prøv et kryssreferansenummer, eller bla i kategorien.",
   browseX: "Se {what}",
@@ -437,6 +441,8 @@ const pl: ShopCopy = {
   productsCountMany: "Produkty: {count}",
   fromBrand: "marki {brand}",
   pageOf: "Strona {page} z {last}",
+  chooseCategory: "Wybierz podkategorię, aby zobaczyć produkty.",
+  narrowSearch: "Zawęź wyszukiwanie, aby zobaczyć więcej wyników.",
   searchEmptyHint:
     "Nie znaleźliśmy niczego dla „{term}”. Sprawdź indeks, wpisz numer zamiennika albo przejrzyj kategorię.",
   browseX: "Przeglądaj {what}",

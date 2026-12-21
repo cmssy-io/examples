@@ -52,15 +52,20 @@ Needs Node 22.22 or newer - react-router 8 says so itself.
 
 ### Storefront
 
-The storefront uses `client.commerce.products.list` for product cards,
+The storefront uses `client.commerce.products.catalog` for product cards,
 `client.records.list` for brands and categories, and `client.graphql.query` for blog posts with custom translation fallback.
 The app keeps its own queries for variant detail, checkout and receipts.
 
 - **Typed queries** - `app/graphql/**/*.graphql` → `pnpm codegen` → `app/services/*.ts`.
   A field the API does not have is a build error, not a runtime `undefined`.
 - **Products** - `app/services/catalog.ts` resolves the product, category and brand models.
-  The server loads cards for the selected category and its descendants. The catalog
-  handles search, filters, sorting, pagination and quick add in the browser.
+  Search, category branches, filters, sorting and pagination come from the URL.
+  The server returns 20 cards per page plus totals and facets across all matches.
+  Opening a menu category fetches up to eight links from `/api/menu`.
+  At offset 10,000, the next step is to narrow the search. Branches with more
+  than 250 category IDs show a subcategory picker. With over 250 brands, SKU
+  and title search still work but the brand filter is unavailable.
+  The sitemap follows `client.commerce.products.list` cursors to the end.
 - **Cart + checkout** - one resource route, `app/routes/api-cart.ts`, whose actions are
   told apart by `intent`; the browser calls it from `app/lib/actions/cart.ts`. Optimistic
   UI with `useOptimistic`; the cart is bound to an httpOnly cart cookie that

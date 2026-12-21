@@ -1,8 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { link, localizedPath, supported } from "../src/lib/links.ts";
-import { compareProducts } from "../src/lib/product-sort.ts";
-import { searchCatalog } from "../src/lib/catalog-search.ts";
+import {
+  catalogLink,
+  link,
+  localizedPath,
+  supported,
+} from "../src/lib/links.ts";
+import { catalogSort } from "../src/lib/product-sort.ts";
 import { readRecordPages } from "../src/lib/record-pages.ts";
 
 const site = { current: "en", default: "pl", enabled: ["pl", "en"] };
@@ -24,14 +28,12 @@ test("CMS paths use the configured default language", () => {
   assert.equal(link("https://example.com", site), "https://example.com");
 });
 test("price sorting accepts shared and legacy keys", () => {
-  const items = [
-    { title: "Z", price: 99 },
-    { title: "A", price: 1 },
-  ];
-  for (const key of ["price", "price_asc", "-price", "price_desc"]) {
-    const first = [...items].sort(compareProducts("en", key))[0];
-    assert.equal(first.price, ["price", "price_asc"].includes(key) ? 1 : 99);
-  }
+  assert.equal(catalogSort("title"), "title");
+  for (const key of ["price", "price_asc", "-price", "price_desc"])
+    assert.equal(
+      catalogSort(key),
+      ["price", "price_asc"].includes(key) ? "price" : "-price",
+    );
 });
 test("catalog pagination reads beyond 5000 rows", async () => {
   const items = Array.from({ length: 5001 }, (_, id) => ({ id: String(id) }));
@@ -108,30 +110,13 @@ test("does not re-read a single page", async () => {
   assert.equal(calls, 1);
 });
 
-test("brand downtime distinguishes incomplete search from true empty results", () => {
-  const part = {
-    title: "Łożysko",
-    sku: "BRG-6205",
-    brand: null,
-    categoryId: "parts",
-  };
-  const ids = new Set(["parts"]);
-  assert.deepEqual(searchCatalog([part], ids, "SKF", false), {
-    matches: [],
-    partial: true,
-  });
-  assert.deepEqual(searchCatalog([part], ids, "6205", false), {
-    matches: [part],
-    partial: true,
-  });
-  assert.equal(searchCatalog([part], ids, "", false).partial, false);
-  assert.deepEqual(searchCatalog([part], ids, "SKF", true), {
-    matches: [],
-    partial: false,
-  });
-  const recovered = { ...part, brand: "SKF" };
-  assert.deepEqual(searchCatalog([recovered], ids, "lozysko skf", true), {
-    matches: [recovered],
-    partial: false,
-  });
+test("a details link preserves the search page and a fresh search resets it", () => {
+  assert.equal(
+    catalogLink("parts", "item", "SKF", 3),
+    "#catalog?category=parts&product=item&q=SKF&page=3",
+  );
+  assert.equal(
+    catalogLink("parts", undefined, "new"),
+    "#catalog?category=parts&q=new",
+  );
 });

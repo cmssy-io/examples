@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import {
   categoryPath,
   channelPrice,
-  filterListing,
+  listingFilters,
   listingProduct,
   listingQuery,
   priceInput,
   toggle,
   schedulePriceRefresh,
-  updateListing,
+  navigateListing,
   type ListingProduct,
 } from "./listing";
 import type { Product } from "./catalog";
@@ -42,12 +42,12 @@ const parts = [
   part("6206", "nsk", 1340, 0),
   part("6207", "skf", 3600, null),
 ];
-const query = (s: string) => filterListing(parts, new URLSearchParams(s), 100);
+const query = (s: string) => listingFilters(new URLSearchParams(s), 100);
 
 describe("product listing", () => {
   it("combines selections within and across groups before paging", () => {
     const data = query("brand=fag&brand=skf&stock=in&stock=low&sort=price");
-    expect(data.matches.map((p) => p.id)).toEqual(["6205", "6204"]);
+    expect(data.sort).toBe("price");
     expect(data.brands).toEqual(["fag", "skf"]);
     expect(data.stocks).toEqual(["in", "low"]);
   });
@@ -55,10 +55,9 @@ describe("product listing", () => {
   it("refreshes on server time even when the buyer's clock is fast and search is active", () => {
     vi.useFakeTimers();
     const refresh = vi.fn();
-    const replaceState = vi.fn();
+    const router = { replace: vi.fn(), push: vi.fn() };
     vi.stubGlobal("window", {
       location: { pathname: "/pl/c/all", search: "?page=2&brand=skf" },
-      history: { replaceState },
     });
     vi.stubGlobal("document", { getElementById: () => null });
     try {
@@ -67,14 +66,21 @@ describe("product listing", () => {
       schedulePriceRefresh("2026-12-15T10:00:00Z", serverTime, refresh);
       vi.advanceTimersByTime(999);
       expect(refresh).not.toHaveBeenCalled();
-      updateListing({ q: "6" }, true);
+      navigateListing(
+        router,
+        listingQuery(window.location.search, { q: "6" }),
+        true,
+      );
       vi.advanceTimersByTime(1);
       expect(refresh).toHaveBeenCalledTimes(1);
-      updateListing({ q: "6204" }, true);
-      expect(replaceState).toHaveBeenLastCalledWith(
-        null,
-        "",
+      navigateListing(
+        router,
+        listingQuery(window.location.search, { q: "6204" }),
+        true,
+      );
+      expect(router.replace).toHaveBeenLastCalledWith(
         "/pl/c/all?brand=skf&q=6204",
+        { scroll: false },
       );
       vi.advanceTimersByTime(1000);
       expect(refresh).toHaveBeenCalledTimes(1);
@@ -127,27 +133,17 @@ describe("product listing", () => {
     }
   });
 
-  it("counts possible alternatives using the other active filters", () => {
-    const data = query("brand=skf&stock=low&min=28");
-    expect(data.matches).toHaveLength(0);
-    expect([...data.brandCounts]).toEqual([["fag", 1]]);
-    expect([...data.stockCounts]).toEqual([["in", 1]]);
-    expect(query("stock=out").matches.map((p) => p.id)).toEqual(["6206"]);
-  });
-
-  it("finds SKU fragments, brand names and Polish words without diacritics", () => {
-    expect(query("q=lozysko+skf+brg-6204").matches.map((p) => p.id)).toEqual([
-      "6204",
-    ]);
-    expect(query("q=ŁOŻYSKO").matches).toHaveLength(4);
-  });
-
-  it("compares visible prices with inclusive decimal bounds", () => {
-    expect(
-      query("min=28,75&max=29.1&sort=-price").matches.map((p) => p.id),
-    ).toEqual(["6204", "6205"]);
-    expect(query("min=bad&max=Infinity").matches).toHaveLength(4);
-    expect(query("max=0").matches).toHaveLength(0);
+  it("keeps minor unit bounds in GraphQL Int range and preserves zero", () => {
+    expect(query("min=28,75&max=29.1&sort=-price")).toMatchObject({
+      min: 2875,
+      max: 2910,
+      sort: "-price",
+    });
+    expect(query("min=bad&max=Infinity")).toMatchObject({
+      min: null,
+      max: null,
+    });
+    expect(query("min=21474837&max=0")).toMatchObject({ min: null, max: 0 });
   });
 
   it("only flags channel price changes on a page with a channel-priced item", () => {
@@ -189,14 +185,16 @@ describe("product listing", () => {
     expect(item).not.toHaveProperty("price");
     expect(item.fromPrice).toBe(0);
     expect(item.tiers).toHaveLength(0);
-    const data = filterListing(
-      [item],
+    const data = listingFilters(
       new URLSearchParams("min=10&sort=-price"),
       100,
+      false,
     );
-    expect(data.matches).toEqual([item]);
-    expect(data.priceVisible).toBe(false);
-    expect(data.prices).toEqual([]);
+    expect(data).toMatchObject({
+      priceVisible: false,
+      min: null,
+      sort: "title",
+    });
   });
 
   it("clears every dependent filter on category change but keeps display preferences", () => {

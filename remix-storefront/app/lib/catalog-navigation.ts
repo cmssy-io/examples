@@ -1,7 +1,7 @@
 import type { ShouldRevalidateFunction } from "react-router";
 
-// The hydrated catalog already holds the entire category. Changing its query
-// shouldn't reload the page, cart and layout on every keystroke.
+// Only the catalog loader needs to revalidate as the search query changes.
+// Shared layouts can keep the existing cart and navigation.
 export const revalidateCatalog: ShouldRevalidateFunction = ({
   currentUrl,
   nextUrl,

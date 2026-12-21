@@ -1,8 +1,12 @@
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Link } from "react-router";
-import { useLocalePath, useShopCopy } from "../components/shop/locale-ui";
+import {
+  useLocalePath,
+  useShopCopy,
+  useShopLocale,
+} from "../components/shop/locale-ui";
 import { fill } from "../lib/shop-copy";
-import type { MegaCategory } from "./load-mega";
+import type { MegaCategory, MenuPreview } from "./load-mega";
 import styles from "./site-header.module.css";
 
 export function MegaMenu({
@@ -21,7 +25,35 @@ export function MegaMenu({
   const activeLink = useRef<HTMLAnchorElement>(null);
   const panelLink = useRef<HTMLAnchorElement>(null);
   const active = categories[activeIndex] ?? categories[0];
+  const { locale } = useShopLocale();
+  const [preview, setPreview] = useState<{
+    key: string;
+    data: MenuPreview;
+  } | null>(null);
+  const key =
+    active && new URLSearchParams({ locale, category: active.id }).toString();
+  useEffect(() => {
+    if (!key) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/menu?" + key, {
+          signal: controller.signal,
+        });
+        if (response.ok) setPreview({ key, data: await response.json() });
+      } catch {
+        // Category links remain available if the optional preview fails.
+      }
+    }, 120);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [key]);
   if (!active) return null;
+  const current = preview?.key === key ? preview?.data : null;
+  const featured = current?.lines[0];
+  const image = active.image ?? current?.image;
 
   return (
     <>
@@ -78,12 +110,15 @@ export function MegaMenu({
               className={styles.megaViewAll}
               onClick={onClose}
             >
-              {fill(copy.viewAllSkus, { count: active.count })} →
+              {current
+                ? fill(copy.viewAllSkus, { count: current.count })
+                : copy.allProducts}{" "}
+              →
             </Link>
           </div>
 
           <div className={styles.megaLines}>
-            {active.lines.map((line) => (
+            {current?.lines.map((line) => (
               <Link
                 key={line.slug}
                 to={localePath(`/p/${line.slug}`)}
@@ -95,11 +130,11 @@ export function MegaMenu({
             ))}
           </div>
 
-          {active.brands.length > 0 ? (
+          {current && current.brands.length > 0 ? (
             <>
               <span className={styles.megaLabel}>{copy.topBrands}</span>
               <div className={styles.megaBrands}>
-                {active.brands.map((brand) => (
+                {current.brands.map((brand) => (
                   <Link
                     key={brand.id}
                     to={localePath(
@@ -118,19 +153,17 @@ export function MegaMenu({
 
         <div className={styles.megaFeatured}>
           <span className={styles.megaThumb} aria-hidden>
-            {active.image ? <img src={active.image} alt="" /> : active.code}
+            {image ? <img src={image} alt="" /> : active.code}
           </span>
-          <span className={styles.megaLabel}>{copy.featured}</span>
-          {active.featured ? (
+          {featured ? (
             <>
-              <span className={styles.megaFeaturedName}>
-                {active.featured.title}
-              </span>
+              <span className={styles.megaLabel}>{copy.featured}</span>
+              <span className={styles.megaFeaturedName}>{featured.title}</span>
               <span className={styles.megaFeaturedText}>
                 {fill(copy.featuredBlurb, { name: active.name })}
               </span>
               <Link
-                to={localePath(`/p/${active.featured.slug}`)}
+                to={localePath(`/p/${featured.slug}`)}
                 className={styles.megaFeaturedButton}
                 onClick={onClose}
               >

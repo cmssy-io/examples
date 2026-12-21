@@ -1,6 +1,8 @@
+import { cache } from "react";
 import { mediaAlt, mediaUrl, mediaUrls } from "@cmssy/core";
 import { client } from "@/services/gateway";
 import {
+  PublicRecordsByIdsDocument,
   ProductDocument,
   ProductVariantPageDocument,
 } from "@/graphql/generated/graphql";
@@ -15,7 +17,12 @@ import type {
 import { productPath } from "@/lib/category-tree";
 import { localizedText } from "@/lib/localized";
 import { ttlCache } from "@/lib/ttl-cache";
-import type { ProductPricing } from "@/lib/price-overlay";
+import { listingFilters, stockStates, MAX_CATALOG_VALUES } from "./listing";
+import {
+  indexRows,
+  repriceProduct,
+  type ProductPricing,
+} from "@/lib/price-overlay";
 import {
   fetchProductRoles,
   fetchShopSettings,
@@ -30,7 +37,6 @@ import { previewSecret } from "@/lib/cmssy/preview-secret";
 import { retryMode } from "@/lib/cmssy/retry-mode";
 import { readAllVariants, variantStates } from "@/lib/variants";
 export const PAGE_SIZE = 20;
-// Category scans and price overlays must cover the same range before filtering.
 export const CATALOG_PAGE_SIZE = 50;
 const SCAN_TTL_MS = 60_000;
 
@@ -43,6 +49,7 @@ export type Category = {
   name: string;
   slug: string;
   code: string | null;
+  image?: string | null;
   description: string | null;
   sortOrder: number | null;
   /** The category above this one, null at the root of the tree. */
@@ -163,6 +170,7 @@ function toCategory({
     name: data.name?.trim() || "Unnamed",
     slug: data.slug || id,
     code: blank(data.code),
+    image: mediaUrl(data.image),
     description: data.description?.trim() || null,
     sortOrder: data.sortOrder ?? null,
     parentId: blank(data.parent),
@@ -230,7 +238,9 @@ export async function loadBrandBySlug(
   return brands.find((brand) => brand.slug === slug) ?? null;
 }
 
-export async function loadCategories(locale?: string): Promise<Category[]> {
+export const loadCategories = cache(fetchCategories);
+
+async function fetchCategories(locale?: string): Promise<Category[]> {
   const categories: Category[] = [];
   for (let guard = 0; guard < 100; guard += 1) {
     const { items, hasMore } = await client.records.list(CATEGORY_MODEL, {
@@ -325,104 +335,13 @@ export type StockState = "in" | "low" | "out";
 
 export type ProductQuery = {
   categoryId?: string;
-  /** A category together with the categories below it. */
   categoryIds?: readonly string[];
   brandId?: string;
-  search?: string;
   sort?: string;
-  page?: number;
-  limit?: number | "all";
-  stockState?: StockState;
-
-  locale?: string;
-};
-
-export type ProductPage = {
-  items: Product[];
-  total: number;
-  hasMore: boolean;
-};
-
-export function sortProducts(
-  items: Product[],
-  sort: string | undefined,
-): Product[] {
-  const sorted = [...items];
-  if (sort === "price") sorted.sort((a, b) => a.fromPrice - b.fromPrice);
-  else if (sort === "-price") sorted.sort((a, b) => b.fromPrice - a.fromPrice);
-  else sorted.sort((a, b) => a.title.localeCompare(b.title));
-  return sorted;
-}
-
-function queryProducts(vars: {
-  filter?: ProductFilter;
-  stockState?: StockState;
-  locale?: string;
   limit?: number;
-  offset?: number;
-  previewSecret?: string;
-}) {
-  return catalogClient(vars.previewSecret).commerce.products.list({
-    modelSlug: PRODUCT_MODEL,
-    filter: vars.filter ?? {},
-    stockState: vars.stockState,
-    locale: vars.locale,
-    limit: vars.limit ?? CATALOG_PAGE_SIZE,
-    offset: vars.offset ?? 0,
-    retry: retryMode(),
-  });
-}
-
-async function fetchAllProducts(
-  filter: ProductFilter,
-  stockState: StockState | undefined,
-  locale: string | undefined,
-  secret: string | undefined,
-): Promise<Product[]> {
-  const items: Product[] = [];
-  const [shop, roles, brands, categories] = await Promise.all([
-    fetchShopSettings(),
-    fetchProductRoles(PRODUCT_MODEL),
-    brandRefs(locale, secret),
-    loadCategories(locale),
-  ]);
-  // Bound the walk by the first response so a growing catalogue cannot
-  // extend it indefinitely, including when a filter only matches late rows.
-  let total: number | undefined;
-  while (total === undefined || items.length < total) {
-    const result = await queryProducts({
-      filter,
-      stockState,
-      locale,
-      limit: CATALOG_PAGE_SIZE,
-      offset: items.length,
-      previewSecret: secret,
-    });
-    items.push(
-      ...result.items.map((item) =>
-        toProduct(item, shop, roles, brands, categories),
-      ),
-    );
-    if (!result.hasMore || result.items.length === 0) break;
-    total ??= result.total;
-  }
-  return items;
-}
-
-const scanCache = ttlCache<Product[]>(SCAN_TTL_MS);
-
-function scanProducts(
-  filter: ProductFilter,
-  stockState: StockState | undefined,
-  locale: string | undefined,
-  secret?: string,
-): Promise<Product[]> {
-  if (secret) return fetchAllProducts(filter, stockState, locale, secret);
-  const key = JSON.stringify([filter, stockState ?? "", locale ?? ""]);
-  return scanCache(key, () =>
-    fetchAllProducts(filter, stockState, locale, undefined),
-  );
-}
+  locale?: string;
+  params?: URLSearchParams;
+};
 
 export function productFilter(query: {
   categoryId?: string;
@@ -434,79 +353,185 @@ export function productFilter(query: {
   return filter;
 }
 
-function inCategories(
-  products: Product[],
-  categoryIds: readonly string[] | undefined,
-): Product[] {
-  if (!categoryIds) return products;
-  return products.filter(
-    (product) =>
-      product.categoryId !== null && categoryIds.includes(product.categoryId),
-  );
-}
-
-function matchesSearch(product: Product, needle: string): boolean {
-  return [product.title, product.sku, product.brand?.name ?? ""]
-    .join(" ")
-    .toLowerCase()
-    .includes(needle);
-}
-
-// `reprice` lays a buyer's or a channel's prices over the scan before it is
-// sorted, so a price sort follows the price the visitor sees. The scan itself
-// stays the shared, channel-neutral catalogue.
 export async function loadProducts(
   query: ProductQuery,
-  reprice?: (products: Product[]) => Promise<Product[]>,
-): Promise<ProductPage> {
-  const needle = query.search?.trim().toLowerCase();
-  const all = inCategories(
-    await scanProducts(
-      productFilter(query),
-      query.stockState,
-      query.locale,
-      await previewSecret(),
-    ),
-    query.categoryIds,
+  viewer?: { accessToken?: string; channel?: string; currency?: string | null },
+) {
+  const { locale, categoryIds, params = new URLSearchParams() } = query;
+  const secret = await previewSecret();
+  const [shop, roles, brands, categories] = await Promise.all([
+    fetchShopSettings(),
+    fetchProductRoles(PRODUCT_MODEL),
+    brandRefs(locale, secret),
+    loadCategories(locale),
+  ]);
+  const currency = viewer?.currency ?? shop.currency ?? null;
+  const factor = currency
+    ? 10 **
+      (new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+      }).resolvedOptions().maximumFractionDigits ?? 2)
+    : 100;
+  const filters = listingFilters(params, factor);
+  const brandsAvailable = brands.size <= MAX_CATALOG_VALUES;
+  const known = brandsAvailable ? [...brands.values()] : [];
+  const bySlug = new Map(known.map(({ slug, id }) => [slug, id]));
+  const limit = Math.max(
+    1,
+    Math.min(CATALOG_PAGE_SIZE, Math.trunc(query.limit || PAGE_SIZE)),
   );
-  const matching = needle
-    ? all.filter((product) => matchesSearch(product, needle))
-    : all;
-  return pageProducts(reprice ? await reprice(matching) : matching, query);
-}
-
-// Pages what the listing sells: a product the reprice step dropped (not sold
-// on the channel) is gone before counting, so total and hasMore never count it.
-export function pageProducts(
-  products: Product[],
-  query: Pick<ProductQuery, "page" | "limit" | "sort">,
-): ProductPage {
-  const page = Math.max(1, query.page ?? 1);
-  const limit =
-    query.limit === "all" ? products.length : Math.max(1, query.limit ?? PAGE_SIZE);
-  const offset = (page - 1) * limit;
-  const sorted = sortProducts(products, query.sort);
-  const items = sorted.slice(offset, offset + limit);
+  const last = Math.floor(10_000 / limit) + 1;
+  const rawPage = Number(params.get("page"));
+  const requested =
+    Number.isSafeInteger(rawPage) && rawPage > 0 ? Math.min(last, rawPage) : 1;
+  const sort = query.sort ?? filters.sort;
+  const read = (page: number) =>
+    catalogClient(secret).commerce.products.catalog({
+      modelSlug: PRODUCT_MODEL,
+      filter: productFilter(query),
+      locale,
+      channel: viewer?.channel,
+      accessToken: viewer?.accessToken,
+      search: filters.q || undefined,
+      sort: sort === "price" || sort === "-price" ? sort : "title",
+      scope: categoryIds?.length
+        ? { field: "category", values: categoryIds }
+        : undefined,
+      facet:
+        query.params && brandsAvailable
+          ? {
+              field: "brand",
+              values: filters.brands.map(
+                (slug) => bySlug.get(slug) ?? "unknown",
+              ),
+              labels: filters.q
+                ? Object.fromEntries(
+                    known.map(({ id, name }) => [id, name.slice(0, 256)]),
+                  )
+                : undefined,
+            }
+          : undefined,
+      stockStates: filters.stocks,
+      priceMin: filters.min ?? undefined,
+      priceMax: filters.max ?? undefined,
+      limit,
+      offset: (page - 1) * limit,
+      retry: retryMode(),
+    });
+  const first = await read(requested);
+  const page = Math.min(requested, Math.max(1, Math.ceil(first.total / limit)));
+  const data = first.total && page < requested ? await read(page) : first;
+  const { priceWithheld, nextChangeAt, serverTime, facets, total } = data;
+  const overlay =
+    priceWithheld || viewer?.accessToken || viewer?.channel
+      ? {
+          rows: indexRows(
+            data.items.flatMap(({ price }) => (price ? [price] : [])),
+          ),
+          withheld: priceWithheld,
+          nextChangeAt,
+          channelCurrency: viewer?.currency ?? null,
+        }
+      : null;
   return {
-    items,
-    total: sorted.length,
-    hasMore: offset + items.length < sorted.length,
+    items: data.items.map(({ record }) =>
+      repriceProduct(
+        toProduct(record, shop, roles, brands, categories),
+        overlay,
+      ),
+    ),
+    brandsAvailable,
+    limited: total > last * limit,
+    total,
+    page,
+    pages: Math.min(last, Math.max(1, Math.ceil(total / limit))),
+    priceVisible: !priceWithheld,
+    factor,
+    currency,
+    nextChangeAt,
+    serverTime,
+    ceiling: Math.max(1, facets.ceiling),
+    bins: facets.bins,
+    names: new Map(known.map(({ slug, name }) => [slug, name])),
+    brandCounts: new Map(
+      known.flatMap(({ slug, id }) =>
+        facets.values[id] ? [[slug, facets.values[id]] as const] : [],
+      ),
+    ),
+    stockCounts: new Map(
+      stockStates.flatMap((state) =>
+        facets.stock[state] ? [[state, facets.stock[state]] as const] : [],
+      ),
+    ),
   };
 }
 
-export function loadAllProducts(locale?: string): Promise<Product[]> {
-  return scanProducts({}, undefined, locale);
+export async function localizedProductNames(
+  locale: string,
+  ids: string[],
+): Promise<Record<string, string>> {
+  const secret = await previewSecret();
+  const names: Record<string, string> = {};
+  const unique = [...new Set(ids)];
+  for (let i = 0; i < unique.length; i += CATALOG_PAGE_SIZE) {
+    const result = await catalogClient(secret).graphql.query(
+      PublicRecordsByIdsDocument,
+      {
+        ids: unique.slice(i, i + CATALOG_PAGE_SIZE),
+        locale,
+        previewSecret: secret ?? null,
+      },
+      { retry: retryMode() },
+    );
+    for (const { id, data } of result.public.model.recordsByIds) {
+      const title = text((data as ProductData).title);
+      if (title) names[id] = title;
+    }
+  }
+  return names;
 }
 
+// Only the sitemap needs every published path. Never walk products for UI.
 export async function loadProductPaths(locale?: string): Promise<string[]> {
-  const products = await loadAllProducts(locale);
-  return products.map((product) => product.path);
+  const [categories, first] = await Promise.all([
+    loadCategories(locale),
+    client.commerce.products.list({
+      modelSlug: PRODUCT_MODEL,
+      locale,
+      limit: CATALOG_PAGE_SIZE,
+      retry: retryMode(),
+    }),
+  ]);
+  const paths: string[] = [];
+  const seen = new Set<string>();
+  for (let page: typeof first | null = first; page; page = await page.next()) {
+    if (page.total !== first.total)
+      throw new Error("Catalogue changed during sitemap generation");
+    for (const { id, data } of page.items) {
+      if (seen.has(id) || seen.size >= first.total)
+        throw new Error("Catalogue changed during sitemap generation");
+      seen.add(id);
+      paths.push(
+        productPath(
+          { slug: data.slug || id, categoryId: blank(data.category) },
+          categories,
+        ),
+      );
+    }
+  }
+  if (paths.length !== first.total)
+    throw new Error("Incomplete catalogue sitemap");
+  return paths;
 }
 
 export async function loadProductBySlug(
   slug: string,
   locale?: string,
-  overlay?: (record: ProductRecord, tax: SiteTaxRates | null) => Promise<ProductRecord>,
+  overlay?: (
+    record: ProductRecord,
+    tax: SiteTaxRates | null,
+  ) => Promise<ProductRecord>,
   readCategories: (locale?: string) => Promise<Category[]> = loadCategories,
 ): Promise<Product | null> {
   const secret = await previewSecret();
@@ -585,77 +610,6 @@ function queryProduct(
     },
     { retry: retryMode() },
   );
-}
-
-/** One category's id, or a category with the ones below it. */
-export type CategoryScope = string | readonly string[] | undefined;
-
-export async function loadBrandFacets(
-  category?: CategoryScope,
-  locale?: string,
-): Promise<Array<{ brand: BrandRef; count: number }>> {
-  const all = inCategories(
-    await scanProducts(
-      productFilter({
-        categoryId: typeof category === "string" ? category : undefined,
-      }),
-      undefined,
-      locale,
-      await previewSecret(),
-    ),
-    typeof category === "string" ? undefined : category,
-  );
-
-  const facets = new Map<string, { brand: BrandRef; count: number }>();
-  for (const product of all) {
-    if (!product.brand) continue;
-    const facet = facets.get(product.brand.id);
-    if (facet) facet.count += 1;
-    else facets.set(product.brand.id, { brand: product.brand, count: 1 });
-  }
-
-  return [...facets.values()].sort((a, b) =>
-    a.brand.name.localeCompare(b.brand.name),
-  );
-}
-
-const STOCK_STATES: StockState[] = ["in", "low", "out"];
-const stockFacetCache =
-  ttlCache<Array<{ state: StockState; count: number }>>(SCAN_TTL_MS);
-
-export async function loadStockFacets(
-  category?: CategoryScope,
-  brandId?: string,
-  locale?: string,
-): Promise<Array<{ state: StockState; count: number }>> {
-  const filters = (
-    typeof category === "string" || !category ? [category] : category
-  ).map((categoryId) => productFilter({ categoryId, brandId }));
-  const secret = await previewSecret();
-  const count = async () => {
-    const counts = await Promise.all(
-      STOCK_STATES.map(async (state) => {
-        const pages = await Promise.all(
-          filters.map((filter) =>
-            queryProducts({
-              filter,
-              stockState: state,
-              locale,
-              limit: 1,
-              previewSecret: secret,
-            }),
-          ),
-        );
-        return {
-          state,
-          count: pages.reduce((sum, page) => sum + page.total, 0),
-        };
-      }),
-    );
-    return counts.filter((facet) => facet.count > 0);
-  };
-  if (secret) return count();
-  return stockFacetCache(JSON.stringify([filters, locale ?? ""]), count);
 }
 
 function resolveSpecs(specs: ProductData["specs"]): ProductSpecs | null {

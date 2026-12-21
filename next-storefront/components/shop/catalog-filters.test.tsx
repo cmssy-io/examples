@@ -17,7 +17,21 @@ it("keeps mobile reset enabled for a brand in the URL when no brands are availab
         products={[]}
         categories={[]}
         categorySlug="all"
-        pageSize={12}
+        summary={{
+          limited: false,
+          brandsAvailable: true,
+          page: 1,
+          pages: 1,
+          total: 0,
+          names: new Map(),
+          stockCounts: new Map(),
+          brandCounts: new Map(),
+          factor: 100,
+          currency: "PLN",
+          priceVisible: true,
+          bins: [],
+          ceiling: 2100,
+        }}
         priceNotice={null}
         nextChangeAt={null}
         serverTime={0}

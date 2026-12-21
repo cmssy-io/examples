@@ -54,15 +54,20 @@ ever stops being true.
 
 ### Storefront
 
-The storefront uses `client.commerce.products.list` for product cards,
+The storefront uses `client.commerce.products.catalog` for product cards,
 `client.records.list` for brands and categories, and `client.graphql.query` for blog posts with custom translation fallback.
 The app keeps its own queries for variant detail, checkout and receipts.
 
 - **Typed queries** - `src/graphql/**/*.graphql` → `pnpm codegen` → `src/services/*.ts`.
   A field the API does not have is a build error, not a runtime `undefined`.
 - **Products** - `src/services/catalog.ts` resolves the product, category and brand models.
-  The server loads cards for the selected category and its descendants. A React island
-  handles search, filters, sorting, pagination and quick add in the browser.
+  Search, category branches, filters, sorting and pagination come from the URL.
+  The server returns 20 cards per page plus totals and facets across all matches.
+  Opening a menu category fetches up to eight links from `/api/menu`.
+  At offset 10,000, the next step is to narrow the search. Branches with more
+  than 250 category IDs show a subcategory picker. With over 250 brands, SKU
+  and title search still work but the brand filter is unavailable.
+  The sitemap follows `client.commerce.products.list` cursors to the end.
 - **Cart + checkout** - [Astro Actions](https://docs.astro.build/en/guides/actions/) in
   `src/actions/index.ts`: `actions.cart.*`, inputs typed with `astro/zod`, failures thrown
   as `ActionError`. The islands call them through `src/lib/actions/`, which turns the

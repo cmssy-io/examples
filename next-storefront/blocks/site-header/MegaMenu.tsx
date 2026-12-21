@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment } from "react";
+import { menuPreviewAction } from "@/lib/actions/prices";
+import { Fragment, useState, useEffect } from "react";
 import { ProductImage } from "@/components/shop/ui/product-image";
-import { useLocalePath, useShopCopy } from "@/components/shop/locale-ui";
+import {
+  useShopLocale,
+  useLocalePath,
+  useShopCopy,
+} from "@/components/shop/locale-ui";
 import { fill } from "@/lib/shop-copy";
 import type { MegaCategory } from "./load-mega";
 import styles from "./SiteHeader.module.css";
@@ -23,7 +28,32 @@ export function MegaMenu({
   const copy = useShopCopy();
   const selected = categories[activeIndex] ? activeIndex : 0;
   const active = categories[selected];
+  const { locale } = useShopLocale();
+  const id = active?.id;
+  const [preview, setPreview] =
+    useState<Awaited<ReturnType<typeof menuPreviewAction>>>(null);
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      menuPreviewAction(id, locale)
+        .then((result) => {
+          if (!cancelled) setPreview(result);
+        })
+        .catch(() => {
+          if (!cancelled) setPreview(null);
+        });
+    }, 140);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [id, locale]);
   if (!active) return null;
+  const data =
+    preview?.id === id && preview?.locale === locale ? preview : null;
+  const featured = data?.lines[0];
+  const image = data?.image ?? active.image;
 
   const panel = (
     <>
@@ -35,12 +65,15 @@ export function MegaMenu({
             className={styles.megaViewAll}
             onClick={onClose}
           >
-            {fill(copy.viewAllSkus, { count: active.count })} →
+            {data
+              ? fill(copy.viewAllSkus, { count: data.count })
+              : copy.allProducts}{" "}
+            →
           </Link>
         </div>
 
         <div className={styles.megaLines}>
-          {active.lines.map((line) => (
+          {data?.lines.map((line) => (
             <Link
               key={line.slug}
               href={localePath(line.path)}
@@ -52,11 +85,11 @@ export function MegaMenu({
           ))}
         </div>
 
-        {active.brands.length > 0 ? (
+        {data && data.brands.length > 0 ? (
           <>
             <span className={styles.megaLabel}>{copy.topBrands}</span>
             <div className={styles.megaBrands}>
-              {active.brands.map((brand) => (
+              {data.brands.map((brand) => (
                 <Link
                   key={brand.id}
                   href={localePath(
@@ -75,23 +108,21 @@ export function MegaMenu({
 
       <div className={styles.megaFeatured}>
         <span className={styles.megaThumb} aria-hidden>
-          {active.image ? (
-            <ProductImage src={active.image} code={active.code} sizes="240px" />
+          {image ? (
+            <ProductImage src={image} code={active.code} sizes="240px" />
           ) : (
             active.code
           )}
         </span>
         <span className={styles.megaLabel}>{copy.featured}</span>
-        {active.featured ? (
+        {featured ? (
           <>
-            <span className={styles.megaFeaturedName}>
-              {active.featured.title}
-            </span>
+            <span className={styles.megaFeaturedName}>{featured.title}</span>
             <span className={styles.megaFeaturedText}>
               {fill(copy.featuredBlurb, { name: active.name })}
             </span>
             <Link
-              href={localePath(active.featured.path)}
+              href={localePath(featured.path)}
               className={styles.megaFeaturedButton}
               onClick={onClose}
             >
