@@ -206,7 +206,7 @@ export function CatalogFilters({
     )
     .sort(
       ([a, first], [b, second]) =>
-        Number(!!brandCounts[b]) - Number(!!brandCounts[a]) ||
+        Number(!!brandCounts?.[b]) - Number(!!brandCounts?.[a]) ||
         first.localeCompare(second, locale),
     );
   const ceiling = Math.max(1, listing.ceiling);
@@ -342,7 +342,7 @@ export function CatalogFilters({
             {!options.length && <p className="shop-muted">{copy.noBrands}</p>}
             {options.map(([slug, name]) => {
               const checked = listing.brands.includes(slug);
-              const count = brandCounts[slug] ?? 0;
+              const count = brandCounts ? (brandCounts[slug] ?? 0) : null;
               return (
                 <label key={slug}>
                   <input
@@ -354,7 +354,9 @@ export function CatalogFilters({
                     }
                   />
                   {name}
-                  <span className={styles.quantity}>{count}</span>
+                  {count !== null && (
+                    <span className={styles.quantity}>{count}</span>
+                  )}
                 </label>
               );
             })}

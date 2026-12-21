@@ -124,10 +124,35 @@ test("a stale page is replaced without creating another history entry", () => {
   const { nav, view, location, writes } = setup();
   location.hash = "#catalog?q=bolt&page=45";
   nav.sync();
-  nav.correct("#catalog?q=bolt&page=2");
+  nav.correct(location.hash, "#catalog?q=bolt&page=2");
   assert.equal(view.hash, "#catalog?q=bolt&page=2");
   assert.equal(location.hash, view.hash);
   assert.deepEqual(writes, [
     { state: { editor: true }, url: "/pl?editor=1#catalog?q=bolt&page=2" },
   ]);
+});
+
+test("late corrections preserve a new category before hashchange fires", () => {
+  const { nav, view, location, writes } = setup();
+  const previous = "#catalog?category=parts&page=5";
+  location.hash = previous;
+  nav.sync();
+  location.hash = "#catalog?category=bolts";
+  nav.correct(previous, "#catalog?category=parts&page=2");
+  assert.equal(location.hash, "#catalog?category=bolts");
+  assert.deepEqual(writes, []);
+  nav.sync();
+  assert.equal(view.hash, "#catalog?category=bolts");
+});
+
+test("late corrections preserve a newer search waiting for its history write", () => {
+  const { nav, view, location, tick } = setup();
+  const previous = "#catalog?page=5";
+  location.hash = previous;
+  nav.sync();
+  nav.search("#catalog?q=new");
+  nav.correct(previous, "#catalog?page=2");
+  assert.equal(view.hash, "#catalog?q=new");
+  tick();
+  assert.equal(location.hash, view.hash);
 });

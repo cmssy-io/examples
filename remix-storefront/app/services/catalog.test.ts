@@ -542,6 +542,43 @@ it("respects selected brands in oversized dictionaries without requesting all br
   expect(nested).toMatchObject({
     chooseCategory: false,
     filters: { brands: ["skf", "brand-2"] },
-    facets: { values: {} },
+    facets: { values: null },
   });
+});
+
+it("repeats a brand search once when a page reveals new labels", async () => {
+  let published = false;
+  read
+    .mockReset()
+    .mockImplementation(({ modelSlug }) =>
+      modelSlug === "brand" && published ? page(brand) : page(),
+    );
+  await loadBrandIndex("brand-search", []);
+  published = true;
+  const first = { ...part, data: { ...part.data, title: "SKF Bearing" } };
+  const second = {
+    ...part,
+    id: "second",
+    data: { ...part.data, title: "6205 Bearing" },
+  };
+  catalog.mockReset().mockImplementation(({ facet }) => {
+    const matches = facet.labels.b === "SKF" ? [first, second] : [first];
+    const result = pricedPage(matches, matches.length);
+    result.facets.values.b = matches.length;
+    return result;
+  });
+  const result = await loadListing(
+    "all",
+    "brand-search",
+    new URLSearchParams("q=SKF"),
+  );
+  expect(result).toMatchObject({
+    total: 2,
+    products: [{ title: "SKF Bearing" }, { title: "6205 Bearing" }],
+    facets: { values: { skf: 2 } },
+  });
+  expect(catalog.mock.calls.map(([o]) => o.facet.labels)).toEqual([
+    {},
+    { b: "SKF" },
+  ]);
 });

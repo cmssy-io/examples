@@ -62,8 +62,9 @@ export function catalogNavigation(
         timer: browser.setTimeout(flush, 400),
       };
     },
-    correct(next: string) {
-      cancel();
+    correct(from: string, next: string) {
+      // The URL can already have changed while hashchange is still queued.
+      if (pending || browser.location.hash !== from) return;
       setHash(next);
       replace(next);
     },

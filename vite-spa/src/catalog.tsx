@@ -55,10 +55,11 @@ function categoryTree(categories: Category[], slug: string) {
 
 function useCatalog(
   locales: Locales,
-  params: URLSearchParams,
-  correct: (hash: string) => void,
+  hash: string,
+  correct: (from: string, next: string) => void,
 ) {
   const [categories, setCategories] = useState<Category[]>([]);
+  const params = new URLSearchParams(hash.slice("#catalog".length));
   const page = catalogPage(params);
   const search = params.get("q")?.slice(0, 256) ?? "";
   const focusSearch = params.has("search");
@@ -112,7 +113,7 @@ function useCatalog(
               category,
               search,
             );
-            if (next) return correct(next);
+            if (next) return correct(hash, next);
           }
           setResult({ key, data: products });
         } catch {
@@ -125,7 +126,7 @@ function useCatalog(
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [current, fallback, key, category, page, search, slug, correct]);
+  }, [current, fallback, key, category, page, search, slug, hash, correct]);
 
   return {
     categories,
@@ -142,11 +143,11 @@ function useCatalog(
 
 function CatalogPanel({
   locales,
-  params,
+  hash,
   navigation,
 }: {
   locales: Locales;
-  params: URLSearchParams;
+  hash: string;
   navigation: ReturnType<typeof catalogNavigation>;
 }) {
   const { close } = navigation;
@@ -161,7 +162,7 @@ function CatalogPanel({
     search,
     slug,
     focusSearch,
-  } = useCatalog(locales, params, navigation.correct);
+  } = useCatalog(locales, hash, navigation.correct);
   const items = catalog?.items;
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -380,11 +381,5 @@ export function Catalog({ locales }: { locales: Locales }) {
     };
   }, [navigation]);
   if (!/^#catalog(?:\?|$)/.test(hash)) return null;
-  return (
-    <CatalogPanel
-      locales={locales}
-      params={new URLSearchParams(hash.split("?")[1])}
-      navigation={navigation}
-    />
-  );
+  return <CatalogPanel locales={locales} hash={hash} navigation={navigation} />;
 }
