@@ -156,3 +156,35 @@ test("late corrections preserve a newer search waiting for its history write", (
   tick();
   assert.equal(location.hash, view.hash);
 });
+
+test("throttling cannot strand a second correction when inventory shrinks twice", () => {
+  const { nav, view, location, history } = setup();
+  location.hash = "#catalog?page=5";
+  nav.sync();
+  const write = history.replaceState;
+  history.replaceState = () => {};
+  nav.correct("#catalog?page=5", "#catalog?page=2");
+  assert.equal(view.hash, "#catalog?page=2");
+  assert.equal(location.hash, "#catalog?page=5");
+  history.replaceState = write;
+  nav.correct("#catalog?page=2", "#catalog");
+  assert.equal(view.hash, "#catalog");
+  assert.equal(location.hash, "#catalog");
+});
+
+test("after a throttled correction a new category still wins", () => {
+  const { nav, view, location, history } = setup();
+  location.hash = "#catalog?page=5";
+  nav.sync();
+  history.replaceState = () => {
+    throw new DOMException("Too frequent", "SecurityError");
+  };
+  nav.correct("#catalog?page=5", "#catalog?page=2");
+  nav.correct("#catalog?page=5", "#catalog?page=3");
+  assert.equal(view.hash, "#catalog?page=2");
+  location.hash = "#catalog?category=parts";
+  nav.correct("#catalog?page=2", "#catalog");
+  assert.equal(view.hash, "#catalog?page=2");
+  nav.sync();
+  assert.equal(view.hash, "#catalog?category=parts");
+});

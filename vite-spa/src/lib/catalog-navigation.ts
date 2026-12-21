@@ -11,6 +11,17 @@ export function catalogNavigation(
 ) {
   let pending: { from: string; next: string; timer: number } | undefined;
 
+  // A browser may throttle replaceState. Keep the rendered fragment and
+  // the last observed browser fragment together even if the write failed.
+  let rendered = browser.location.hash;
+  let observed = rendered;
+
+  function show(hash: string) {
+    rendered = hash;
+    observed = browser.location.hash;
+    setHash(hash);
+  }
+
   function cancel() {
     if (pending) browser.clearTimeout(pending.timer);
     pending = undefined;
@@ -43,7 +54,10 @@ export function catalogNavigation(
   function flush() {
     const edit = pending;
     cancel();
-    if (edit && browser.location.href === edit.from) replace(edit.next);
+    if (edit && browser.location.href === edit.from) {
+      replace(edit.next);
+      observed = browser.location.hash;
+    }
   }
 
   return {
@@ -51,11 +65,11 @@ export function catalogNavigation(
     flush,
     sync() {
       cancel();
-      setHash(browser.location.hash);
+      show(browser.location.hash);
     },
     search(next: string) {
       cancel();
-      setHash(next);
+      show(next);
       pending = {
         from: browser.location.href,
         next,
@@ -64,14 +78,15 @@ export function catalogNavigation(
     },
     correct(from: string, next: string) {
       // The URL can already have changed while hashchange is still queued.
-      if (pending || browser.location.hash !== from) return;
-      setHash(next);
+      if (pending || rendered !== from || browser.location.hash !== observed)
+        return;
       replace(next);
+      show(next);
     },
     close() {
       cancel();
-      setHash("");
       replace("");
+      show("");
     },
   };
 }
