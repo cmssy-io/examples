@@ -53,7 +53,7 @@ Needs Node 22.22 or newer - react-router 8 says so itself.
 ### Storefront
 
 The storefront uses `client.commerce.products.list` for product cards,
-`client.records.list` for brands and categories, and `client.pages.list` for blog posts.
+`client.records.list` for brands and categories, and `client.graphql.query` for blog posts with custom translation fallback.
 The app keeps its own queries for variant detail, checkout and receipts.
 
 - **Typed queries** - `app/graphql/**/*.graphql` → `pnpm codegen` → `app/services/*.ts`.

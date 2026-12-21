@@ -17,6 +17,13 @@ it("shows leaf categories by default and respects pinned branches in CMS order",
     navigationCategories(categories, ["tools", "drives"]).map((c) => c.id),
   ).toEqual(["tools", "drives"]);
 });
+it("reads draft category ids and published relation records in menu order", () => {
+  const selection = [{ category: "tools" }, { category: { id: "drives" } }];
+  expect(navigationCategories(categories, selection).map((c) => c.id)).toEqual([
+    "tools", "drives",
+  ]);
+});
+
 it("includes descendants exactly once and excludes unrelated categories", () => {
   expect(categoryWithDescendants(categories, "drives")).toEqual([
     "drives",

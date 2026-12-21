@@ -26,7 +26,7 @@ it("requests children in the page locale and returns localized block data", asyn
         fullSlug: "blog/post",
         publishedAt: null,
         displayName: { pl: "Tytuł", en: "Title" },
-        seoDescription: { en: "Summary" },
+        seoDescription: { pl: "   ", en: "Summary" },
         customFields: [],
       },
     ];

@@ -216,6 +216,17 @@ export type PublicOrderQueryVariables = Exact<{
 
 export type PublicOrderQuery = { public: { order: { byToken: { id: string, orderNumber: number | null, state: OrderState, paymentStatus: string, fulfillmentStatus: string, deliveryStatus: OrderDeliveryStatus, subtotal: number, discount: number, tax: number, total: number, pricesIncludeTax: boolean, currency: string, customerEmail: string, poNumber: string | null, customerNote: string | null, customFields: unknown, shippingTotal: number, amountPaid: number, balanceDue: number, refundedAmount: number, invoiceNumber: string | null, invoiceUrl: string | null, paidAt: string | null, fulfilledAt: string | null, createdAt: string, appliedDiscount: { code: string, type: string, value: number, amount: number } | null, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number } | null, shippingAddress: { name: string, company: string | null, line1: string, line2: string | null, postalCode: string, city: string, region: string | null, country: string, phone: string | null, vatId: string | null } | null, shipments: Array<{ carrier: string | null, trackingNumber: string | null, trackingUrl: string | null, status: ShipmentStatus, updatedAt: string }>, items: Array<{ name: string, price: number, listPrice: number | null, tierMinQty: number | null, currency: string, quantity: number, sku: string | null, taxRate: number, taxAmount: number }> } } } };
 
+export type PublicPagesByTypeQueryVariables = Exact<{
+  workspaceId: string;
+  parentSlug?: string | null | undefined;
+  limit?: number | null | undefined;
+  offset?: number | null | undefined;
+  locale?: string | null | undefined;
+}>;
+
+
+export type PublicPagesByTypeQuery = { public: { page: { byType: { hasMore: boolean, items: Array<{ id: string, slug: string, fullSlug: string, publishedAt: string | null, displayName: unknown, seoTitle: unknown, seoDescription: unknown }> } } } };
+
 export type ProductRolesQueryVariables = Exact<{
   workspaceId: string;
 }>;
@@ -1051,6 +1062,32 @@ export const PublicOrderDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<PublicOrderQuery, PublicOrderQueryVariables>;
+export const PublicPagesByTypeDocument = new TypedDocumentString(`
+    query PublicPagesByType($workspaceId: String!, $parentSlug: String, $limit: Int, $offset: Int, $locale: String) {
+  public {
+    page {
+      byType(
+        workspaceId: $workspaceId
+        parentSlug: $parentSlug
+        limit: $limit
+        offset: $offset
+        locale: $locale
+      ) {
+        items {
+          id
+          slug
+          fullSlug
+          publishedAt
+          displayName
+          seoTitle
+          seoDescription
+        }
+        hasMore
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PublicPagesByTypeQuery, PublicPagesByTypeQueryVariables>;
 export const ProductRolesDocument = new TypedDocumentString(`
     query ProductRoles($workspaceId: String!) {
   public {

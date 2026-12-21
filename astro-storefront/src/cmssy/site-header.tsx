@@ -39,20 +39,6 @@ export interface SiteHeaderData {
   categories: MegaCategory[];
 }
 
-type NavSelection = NonNullable<
-  BlockProps<typeof siteHeaderProps>["content"]["navCategories"]
->;
-
-function selectCategories(
-  all: MegaCategory[],
-  selection: NavSelection,
-): MegaCategory[] {
-  const ids = selection
-    .map((item) => item.category?.id)
-    .filter((id): id is string => Boolean(id));
-  return navigationCategories(all, ids);
-}
-
 export function SiteHeader({
   content,
   data,
@@ -65,7 +51,7 @@ export function SiteHeader({
   const [megaOpen, setMegaOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const categories = selectCategories(
+  const categories = navigationCategories(
     data?.categories ?? [],
     content.navCategories ?? [],
   );
