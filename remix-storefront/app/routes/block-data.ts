@@ -1,5 +1,3 @@
-import { createCmssyBlockDataAction } from "@cmssy/remix";
-import { cmssy } from "../../cmssy.config";
-import { blocks } from "../cmssy/blocks";
+import { site } from "../cmssy/site.server";
 
-export const action = createCmssyBlockDataAction(cmssy, blocks);
+export const action = site.blockData;

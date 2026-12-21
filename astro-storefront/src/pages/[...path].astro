@@ -1,64 +1,30 @@
 ---
-import { loadCmssyPage } from "@cmssy/astro";
-import { resolveEditorBlockData, resolveEditorLayoutBlockData } from "@cmssy/react";
-import { blocks } from "../cmssy/blocks";
-import { cmssy } from "../cmssy.config";
+import { site } from "../cmssy/site";
 import { Blocks } from "../components/Blocks";
 import NotFound from "../components/shop/not-found.astro";
 import ShopLayout from "../layouts/shop-layout.astro";
-import { retryMode } from "../lib/cmssy/retry-mode";
 import { localizedText } from "../lib/localized";
 import { fetchPageMeta } from "../services/seo";
-import { loadShopChrome, type ShopChrome } from "../shop/chrome";
+import { loadShopChrome } from "../shop/chrome";
 import { shopPageState } from "../shop/page-state";
 
 export const prerender = false;
 
-const [state, cmssyPage] = await Promise.all([
+const [state, route] = await Promise.all([
   shopPageState(Astro),
-  loadCmssyPage(cmssy, Astro.request, Astro.url, {
-    prerendered: Astro.isPrerendered,
-    retry: retryMode(),
-  }),
+  site.resolve(Astro),
 ]);
-const { page, layouts, pageContext, locale, defaultLocale, enabledLocales } =
-  cmssyPage;
+if (!route) Astro.response.status = 404;
 
-if (!page) {
-  Astro.response.status = 404;
-}
-
-async function pageChrome(): Promise<ShopChrome> {
-  const [header, footer] = await Promise.all(
-    (["header", "footer"] as const).map((region) =>
-      resolveEditorLayoutBlockData({
-        groups: layouts,
-        blocks,
-        region,
-        page: pageContext,
-        locale,
-        defaultLocale,
-        enabledLocales,
-        config: cmssy,
-      }),
-    ),
-  );
-  return { layouts, header, footer };
-}
-
-const [chrome, { data: blockData, content: blockContent }, meta] =
-  await Promise.all([
-    page ? pageChrome() : loadShopChrome(locale),
-    resolveEditorBlockData({
-      page,
-      blocks,
-      locale,
-      defaultLocale,
-      enabledLocales,
-      config: cmssy,
-    }),
-    page?.slug ? fetchPageMeta(page.slug) : null,
-  ]);
+const { locale, defaultLocale } = state.location;
+const chrome = route
+  ? {
+      layouts: route.layouts,
+      header: route.layoutData.header,
+      footer: route.layoutData.footer,
+    }
+  : await loadShopChrome(locale);
+const meta = route?.page.slug ? await fetchPageMeta(route.page.slug) : null;
 
 const title =
   localizedText(meta?.seoTitle, { locale, defaultLocale }) ||
@@ -69,13 +35,8 @@ const description = localizedText(meta?.seoDescription, { locale, defaultLocale 
 
 <ShopLayout state={state} chrome={chrome} title={title} description={description}>
   {
-    page ? (
-      <Blocks
-        page={page}
-        location={state.location}
-        blockData={blockData}
-        blockContent={blockContent}
-      />
+    route ? (
+      <Blocks route={route} location={state.location} />
     ) : (
       <NotFound location={state.location} />
     )

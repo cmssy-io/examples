@@ -8,8 +8,7 @@ import type { SiteLocales } from "../lib/locale-path";
 import type { LocalizedValue } from "../lib/localized";
 import type { OrderField } from "../graphql/types";
 import { ttlCache } from "../lib/ttl-cache";
-import { client, publicRequest } from "./gateway";
-import { retryMode } from "../lib/cmssy/retry-mode";
+import { publicRequest } from "./gateway";
 
 export interface SiteConfig {
   siteName: LocalizedValue | null;
@@ -115,11 +114,7 @@ export function fetchProductRoles(
 }
 
 async function loadProductRoles(): Promise<Map<string, ProductRoles>> {
-  const data = await client.queryScoped(
-    ProductRolesDocument,
-    {},
-    { retry: retryMode() },
-  );
+  const data = await publicRequest(ProductRolesDocument, {});
   const definitions = data?.public?.model?.definitions ?? [];
   return new Map(
     definitions.flatMap((definition) =>

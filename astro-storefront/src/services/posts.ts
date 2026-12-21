@@ -1,6 +1,4 @@
-import { PublicPagesByTypeDocument } from "../graphql/generated/graphql";
 import { retryMode } from "../lib/cmssy/retry-mode";
-import { localizedText } from "../lib/localized";
 import { client } from "./gateway";
 
 export interface Post {
@@ -20,21 +18,28 @@ export interface LoadPostsOptions {
 }
 
 export async function loadPosts(options: LoadPostsOptions): Promise<Post[]> {
-  const data = await client.queryScoped(
-    PublicPagesByTypeDocument,
-    { parentSlug: options.parentSlug, limit: options.limit, offset: 0 },
-    { retry: retryMode() },
+  const { items } = await client.pages.list({
+    parent: options.parentSlug,
+    limit: Math.min(50, Math.max(1, options.limit)),
+    locale: options.locale ?? options.defaultLocale,
+    retry: retryMode(),
+  });
+  return items.map(
+    ({
+      id,
+      slug,
+      fullSlug,
+      seoTitle,
+      displayName,
+      seoDescription,
+      publishedAt,
+    }) => ({
+      id,
+      slug,
+      fullSlug,
+      title: seoTitle?.trim() || displayName.trim(),
+      summary: seoDescription?.trim() ?? "",
+      publishedAt,
+    }),
   );
-  const locale = { locale: options.locale, defaultLocale: options.defaultLocale };
-  const items = data?.public?.page?.byType?.items ?? [];
-  return items.map((item) => ({
-    id: item.id,
-    slug: item.slug,
-    fullSlug: item.fullSlug,
-    title:
-      localizedText(item.seoTitle, locale) ||
-      localizedText(item.displayName, locale),
-    summary: localizedText(item.seoDescription, locale),
-    publishedAt: item.publishedAt,
-  }));
 }

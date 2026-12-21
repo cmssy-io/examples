@@ -1,29 +1,19 @@
 import {
-  createCmssyClient,
+  createClient,
   type CmssyTypedDocument,
   type ScopedVariables,
 } from "@cmssy/core";
 import { retryMode } from "@/lib/cmssy/retry-mode";
 import { cmssy } from "@/cmssy.config";
+import type { Models } from "@/graphql/models";
 
-export const client = createCmssyClient(cmssy);
+export const client = createClient<Models>(cmssy);
 
 export function publicRequest<Result, Variables>(
   document: CmssyTypedDocument<Result, Variables>,
-  variables: Variables,
-): Promise<Result> {
-  return client.query(document, variables, {
-    public: true,
-    retry: retryMode(),
-  });
-}
-
-export function scopedRequest<
-  Result,
-  Variables extends { workspaceId: string },
->(
-  document: CmssyTypedDocument<Result, Variables>,
   variables: ScopedVariables<Variables>,
 ): Promise<Result> {
-  return client.queryScoped(document, variables, { retry: retryMode() });
+  return client.graphql.query(document, variables, {
+    retry: retryMode(),
+  });
 }

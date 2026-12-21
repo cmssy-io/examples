@@ -9,14 +9,14 @@ importers:
   .:
     dependencies:
       '@cmssy/core':
-        specifier: ^19.46.1
-        version: 19.46.1
+        specifier: 20.0.0-beta.1
+        version: 20.0.0-beta.1
       '@cmssy/react':
-        specifier: ^19.46.1
-        version: 19.46.1(react@19.2.8)
+        specifier: 20.0.0-beta.1
+        version: 20.0.0-beta.1(react@19.2.8)
       '@cmssy/remix':
-        specifier: ^19.46.1
-        version: 19.46.1(@cmssy/react@19.46.1(react@19.2.8))(react-router@8.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))
+        specifier: 20.0.0-beta.1
+        version: 20.0.0-beta.1(@cmssy/react@20.0.0-beta.1(react@19.2.8))(react-router@8.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))
       '@fontsource-variable/geist':
         specifier: ^5.3.1
         version: 5.3.1
@@ -52,8 +52,8 @@ importers:
         version: 2.17.7
     devDependencies:
       '@cmssy/cli':
-        specifier: ^19.46.1
-        version: 19.46.1
+        specifier: 20.0.0-beta.1
+        version: 20.0.0-beta.1
       '@graphql-codegen/cli':
         specifier: ^7.2.0
         version: 7.4.6(@types/node@26.2.0)(graphql@17.0.2)(typescript@5.9.3)
@@ -227,26 +227,26 @@ packages:
     resolution: {integrity: sha512-4zBIxpPzowiZpusoFkyGVwakdRJUyuH5PxQ/PrqghfdFWWasvnCdPfQXHrenDai+gyLARulZjZowCOj6fjT4pA==}
     engines: {node: '>=6.9.0'}
 
-  '@cmssy/cli@19.46.1':
-    resolution: {integrity: sha512-xZ8n9PhmAS8FuWdwX2QnpRRfyAlNQaxdZwFDcw9BmIZC+f+N9LvwMCsnwJ1nEc4LivFQOCrvvNxwQB14LBk5iQ==}
+  '@cmssy/cli@20.0.0-beta.1':
+    resolution: {integrity: sha512-hmFq2P7vUB42xvLZewIahgytoHdQdnWZ1OnTx3M/pierIxrLPljJjger2QaVRzZWJ8o1tXDE/wNXyivmSsLrNg==}
     engines: {node: '>=20'}
     hasBin: true
 
-  '@cmssy/core@19.46.1':
-    resolution: {integrity: sha512-eeZ5i507zP991mf9O189AhByoIePLBODB5qni5JSy7EJahbbWIzI0yeMZudl9YlkD7IAtu4OBKJrfsX9FSbrGg==}
+  '@cmssy/core@20.0.0-beta.1':
+    resolution: {integrity: sha512-k43m7m/Mgdpah0Yr1fjBBSSEY+NB3uu+G/O72BBxd2FCXkGm8bseCrlNUOAeQr5NDHRtlluvNBdiNLGYsHODXw==}
     engines: {node: '>=20'}
 
-  '@cmssy/react@19.46.1':
-    resolution: {integrity: sha512-Npp85AosZHmjCJio7nuz/7lZJEESLz1iHoowlNSIclw/mouccRLws64OcyGcLplFxFRRGgZMH7DrnQDrOIXKsA==}
+  '@cmssy/react@20.0.0-beta.1':
+    resolution: {integrity: sha512-kT68fHN9+QxnK0QMqtteS2A33qazSO7YCRX07iaDtIoanoEfz3cURT6+FGpYuSwWqJYvDPjzan4N6/9hPg1UQw==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^18.2.0 || ^19.0.0
 
-  '@cmssy/remix@19.46.1':
-    resolution: {integrity: sha512-HdCe0lXcomWwGDUoqlUvhRCjKIuFbKFG+Nlfx6USdlJe1V7ABqYrdCx3WUGWoBMmqnMDQO8YF0+rQnfObnjtIQ==}
+  '@cmssy/remix@20.0.0-beta.1':
+    resolution: {integrity: sha512-yVE6kUneHJrD7YkyCV+ekCXpQXIr/0GuriYlzkAdkJqVPIEo76/zV5olztclWy+UXAI1d/ILwv0yaqCTX7X7Og==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@cmssy/react': ^19.46.1
+      '@cmssy/react': ^20.0.0-beta.1
       react-router: '>=7'
 
   '@cmssy/types@0.78.0':
@@ -2689,27 +2689,27 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@cmssy/cli@19.46.1':
+  '@cmssy/cli@20.0.0-beta.1':
     dependencies:
-      '@cmssy/core': 19.46.1
+      '@cmssy/core': 20.0.0-beta.1
       esbuild: 0.27.7
       graphql: 16.15.0
 
-  '@cmssy/core@19.46.1':
+  '@cmssy/core@20.0.0-beta.1':
     dependencies:
       '@cmssy/types': 0.78.0
       jose: 6.2.8
 
-  '@cmssy/react@19.46.1(react@19.2.8)':
+  '@cmssy/react@20.0.0-beta.1(react@19.2.8)':
     dependencies:
-      '@cmssy/core': 19.46.1
+      '@cmssy/core': 20.0.0-beta.1
       '@cmssy/types': 0.78.0
       react: 19.2.8
 
-  '@cmssy/remix@19.46.1(@cmssy/react@19.46.1(react@19.2.8))(react-router@8.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))':
+  '@cmssy/remix@20.0.0-beta.1(@cmssy/react@20.0.0-beta.1(react@19.2.8))(react-router@8.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))':
     dependencies:
-      '@cmssy/core': 19.46.1
-      '@cmssy/react': 19.46.1(react@19.2.8)
+      '@cmssy/core': 20.0.0-beta.1
+      '@cmssy/react': 20.0.0-beta.1(react@19.2.8)
       react-router: 8.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
 
   '@cmssy/types@0.78.0': {}

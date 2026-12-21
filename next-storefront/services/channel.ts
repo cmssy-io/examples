@@ -1,18 +1,14 @@
 import { cache } from "react";
 import {
   channelRefusal,
-  createCmssyClient,
-  getPublicPrices,
   type CmssyPriceDisplayMode,
   type CmssyPriceWithheldReason,
 } from "@cmssy/core";
-import { cmssy } from "@/cmssy.config";
+import { client } from "@/services/gateway";
 import type { ShopChannel } from "@/lib/channel";
 import { readChannelCookie } from "@/lib/cmssy/channel-cookie";
 import { retryMode } from "@/lib/cmssy/retry-mode";
 import { ttlCache } from "@/lib/ttl-cache";
-
-const client = createCmssyClient(cmssy);
 
 const PROBE_TTL_MS = 60_000;
 
@@ -43,10 +39,9 @@ const probeCache = ttlCache<ChannelProbe>(PROBE_TTL_MS, (probe) =>
 // visitor, so it is safe to share across requests.
 function probeChannel(key: string): Promise<ChannelProbe> {
   return probeCache(key, async () => {
-    const workspaceId = await client.resolveWorkspaceId({ retry: retryMode() });
     try {
-      const result = await getPublicPrices(cmssy, [], {
-        workspaceId,
+      const result = await client.commerce.prices.public({
+        items: [],
         channel: key,
         retry: retryMode(),
       });

@@ -1,7 +1,4 @@
-import { createCmssyBlockDataEndpoint } from "@cmssy/astro";
-import { cmssy } from "../../../cmssy.config";
-import { blocks } from "../../../cmssy/blocks";
+import { site } from "../../../cmssy/site";
 
 export const prerender = false;
-
-export const POST = createCmssyBlockDataEndpoint(cmssy, blocks);
+export const POST = site.blockData;

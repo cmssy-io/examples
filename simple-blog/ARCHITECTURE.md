@@ -31,8 +31,9 @@ Next):
   where `CmssyLayoutSlot` is shown
 - `app/sitemap.ts` + `app/robots.ts` - written here, from `services/pages.ts`: a sitemap is a
   query plus a mapping, and the CMS has no business owning your route files
-- `lib/locale-path.ts` + `services/` - the app's own locale helpers, delivery queries and
-  metadata builder. Since the slim 10.x SDK these are yours, not imports
+- `services/gateway.ts` creates a delivery client with `@cmssy/core`. `client.site.settings()`
+  loads branding and languages. The blog loader calls `client.pages.list({ parent, locale })`
+  and passes serializable page data to its block. `lib/locale-path.ts` owns URL prefixes.
 - `cmssy/blocks.ts` - block registry
 - `cmssy/editor.tsx` - lazy editor (blocks load on the client, server-only loader code stays out
   of the browser bundle)
@@ -42,7 +43,7 @@ Next):
   blocks) and is self-styled with a co-located CSS Module (no Tailwind - cmssy does not impose a
   styling system)
 - deltas: `next.config.mjs` image `remotePatterns`; `styles/globals.css` plain base tokens;
-  deps `@cmssy/next`, `@cmssy/react`, `sanitize-html`
+  deps `@cmssy/core`, `@cmssy/next`, `@cmssy/react`, `sanitize-html`
 
 Stock Next files (`package.json` base, `tsconfig.json`, `eslint.config.mjs`) come from
 `create-next-app`; the catch-all owns `/`, so drop the default `app/page.tsx`.

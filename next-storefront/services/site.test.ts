@@ -5,7 +5,6 @@ const publicRequest = vi.fn();
 vi.mock("@/cmssy.config", () => ({ cmssy: { workspaceSlug: "shop" } }));
 vi.mock("@/services/gateway", () => ({
   publicRequest,
-  scopedRequest: vi.fn(),
 }));
 
 async function freshSite() {

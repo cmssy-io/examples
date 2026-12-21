@@ -29,9 +29,11 @@ Needs Node 22.22 or newer - react-router 8 says so itself.
 
 ### Content site
 
-- `app/routes/page.tsx` - the cmssy page. `createCmssyLoader` fetches it, and a
-  **verified** editor request (`cmssyEdit=1` + a matching `cmssySecret`) renders the same
-  page through the edit bridge.
+- `app/cmssy/site.server.ts` sets up `createSite<Models>()`. The route calls
+  `site.loader(args)` for the page, block data and layout, and exports `site.headers`.
+  It keeps the storefront navigation on missing pages and returns HTTP 404.
+- The editor uses `CmssyLazyEditor` for the page and `CmssyLazyLayout` for the
+  header and footer. Its block data action calls `site.blockData`.
 - `headers` - the CSP that lets the admin frame your site. Drop it and the editor is an
   empty box with no error anywhere.
 - **Fourteen blocks** in `app/cmssy/`, each with its field schema next to the component and
@@ -50,8 +52,9 @@ Needs Node 22.22 or newer - react-router 8 says so itself.
 
 ### Storefront
 
-A headless commerce flow written against the delivery API - the SDK stops at the gateway,
-so every read and write here is this app's own typed GraphQL:
+The storefront uses `client.commerce.products.list` for product cards,
+`client.records.list` for brands and categories, and `client.pages.list` for blog posts.
+The app keeps its own queries for variant detail, checkout and receipts.
 
 - **Typed queries** - `app/graphql/**/*.graphql` → `pnpm codegen` → `app/services/*.ts`.
   A field the API does not have is a build error, not a runtime `undefined`.
@@ -158,8 +161,8 @@ pnpm build:local && pnpm start &
 pnpm smoke:edit
 ```
 
-A build proves the site compiles. It says nothing about whether the site can be
-**edited** - and that is the part that breaks silently.
+The check exercises the editor and expects the workspace to have an editable
+layout with blocks.
 
 ## Deploy
 

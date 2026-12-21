@@ -35,7 +35,7 @@ redirect lives in `proxy.ts` and is locale-aware, so `/no` lands on `/no/blog`.
   `BlockProps<typeof props>`, so a renamed field is a compile error, not an empty block.
 - **Two example blocks** that back the [block recipes](https://www.cmssy.com/docs/blocks):
   - `prose` - rich text, sanitized on the server with `sanitize-html` (XSS-safe).
-  - `blog-index` - lists published child pages via the delivery API (`public.page.byType`).
+  - `blog-index` - loads published child pages with `client.pages.list({ parent, locale })`.
     A post whose page type has a `cover_image` media field gets its cover on the card; the
     loader passes the page's language as `locale`, so the image's alt text is in that
     language too. Posts without the field render as text cards.
@@ -102,7 +102,7 @@ lib/locale-path.ts            locale prefix helpers (yours, not the SDK's)
 services/                     delivery queries, site config, sitemap data, SEO metadata
 blocks/                       each block is self-styled with a co-located CSS Module
   prose/                      sanitize-html runs in the server loader
-  blog-index/                 delivery-API query in a server-only loader helper
+  blog-index/                 server-only loader using client.pages.list
 cmssy/
   blocks.ts                   the block registry (single source of truth)
   editor.tsx                  lazy-loads blocks for the visual editor

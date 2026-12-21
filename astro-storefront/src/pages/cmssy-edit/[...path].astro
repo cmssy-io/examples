@@ -1,25 +1,21 @@
 ---
-import { loadCmssyPage } from "@cmssy/astro";
-import { resolveEditorOrigin } from "@cmssy/core";
-import { cmssy } from "../../cmssy.config";
 import CmssyEditor from "../../cmssy/editor";
-import { retryMode } from "../../lib/cmssy/retry-mode";
+import { site } from "../../cmssy/site";
 import { shopPageState } from "../../shop/page-state";
 import "../../styles/shop.css";
 
-// The editor iframe lands here (the middleware rewrites verified requests). It
-// must be dynamic: a prerendered page never sees the query string.
 export const prerender = false;
 
-const [{ page, locale, defaultLocale, enabledLocales, blockDataToken }, shop] =
-  await Promise.all([
-    loadCmssyPage(cmssy, Astro.request, Astro.url, {
-      prerendered: Astro.isPrerendered,
-      retry: retryMode(),
-    }),
-    shopPageState(Astro),
-  ]);
-const editorOrigin = resolveEditorOrigin(cmssy.editorOrigin);
+const [route, shop] = await Promise.all([
+  site.resolve(Astro),
+  shopPageState(Astro),
+]);
+if (!route?.edit) return new Response(null, { status: 404 });
+
+const {
+  page, pageContext, locale, defaultLocale, enabledLocales,
+  layouts, layoutData, edit,
+} = route;
 ---
 
 <html lang={locale}>
@@ -30,17 +26,21 @@ const editorOrigin = resolveEditorOrigin(cmssy.editorOrigin);
   </head>
   <body>
     <div class="shop-scope">
-      <main class="shop-main">
-        <CmssyEditor
-          client:load
-          shop={shop}
-          page={page}
-          locale={locale}
-          defaultLocale={defaultLocale}
-          enabledLocales={enabledLocales}
-          edit={{ editorOrigin, blockDataToken }}
-        />
-      </main>
+      <CmssyEditor
+        client:load
+        shop={shop}
+        page={page}
+        pageContext={pageContext}
+        locale={locale}
+        defaultLocale={defaultLocale}
+        enabledLocales={enabledLocales}
+        layouts={layouts}
+        layoutData={layoutData}
+        edit={edit}
+        data={route.blockData}
+        resolvedContent={route.blockContent}
+        forms={route.forms}
+      />
     </div>
   </body>
 </html>
