@@ -15,8 +15,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@cmssy/core": "20.1.0",
-    "@cmssy/react": "20.1.0",
+    "@cmssy/core": "20.1.1",
+    "@cmssy/react": "20.1.1",
     "@fontsource-variable/manrope": "^5.3.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

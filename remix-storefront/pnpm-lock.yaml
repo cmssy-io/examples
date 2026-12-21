@@ -9,14 +9,14 @@ importers:
   .:
     dependencies:
       '@cmssy/core':
-        specifier: 20.1.0
-        version: 20.1.0
+        specifier: 20.1.1
+        version: 20.1.1
       '@cmssy/react':
-        specifier: 20.1.0
-        version: 20.1.0(react@19.2.8)
+        specifier: 20.1.1
+        version: 20.1.1(react@19.2.8)
       '@cmssy/remix':
-        specifier: 20.1.0
-        version: 20.1.0(@cmssy/react@20.1.0(react@19.2.8))(react-router@8.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))
+        specifier: 20.1.1
+        version: 20.1.1(@cmssy/react@20.1.1(react@19.2.8))(react-router@8.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))
       '@fontsource-variable/geist':
         specifier: ^5.3.1
         version: 5.3.1
@@ -52,8 +52,8 @@ importers:
         version: 2.17.7
     devDependencies:
       '@cmssy/cli':
-        specifier: 20.1.0
-        version: 20.1.0
+        specifier: 20.1.1
+        version: 20.1.1
       '@graphql-codegen/cli':
         specifier: ^7.2.0
         version: 7.4.6(@types/node@26.2.0)(graphql@17.0.2)(typescript@5.9.3)
@@ -227,26 +227,26 @@ packages:
     resolution: {integrity: sha512-4zBIxpPzowiZpusoFkyGVwakdRJUyuH5PxQ/PrqghfdFWWasvnCdPfQXHrenDai+gyLARulZjZowCOj6fjT4pA==}
     engines: {node: '>=6.9.0'}
 
-  '@cmssy/cli@20.1.0':
-    resolution: {integrity: sha512-EXv7CWZ1hnZJYpb8AQEOWVIa9kor3Eza9k63nCM8ppej2l+9DsXASUYgSiZNISYBMGenYGmKU4s6GxESjeun2Q==}
+  '@cmssy/cli@20.1.1':
+    resolution: {integrity: sha512-kcy2ySkJaRvfYWAfr7NzaQcV2jn+EH6gW17chhsPUxKqarD4tZGwr7tDGMlctCUTEcnAgsMilfTvTMQh++KlIA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  '@cmssy/core@20.1.0':
-    resolution: {integrity: sha512-6TKg0MjTjezPohheyDO6hIzzlD/1a+2xrgBI4XJzo1Bc7q56S1Eo+CzAqCyYmPehZDlt3AJ2v3+zjOo6Xz/tSw==}
+  '@cmssy/core@20.1.1':
+    resolution: {integrity: sha512-fSoUxyaPuHZwuwES2+TDyMgGBUqPWltV/5dCkxWkTaz45cZmyGC9sSPqaVhNg+elcKraTlJcmvgzuOaLWron4Q==}
     engines: {node: '>=20'}
 
-  '@cmssy/react@20.1.0':
-    resolution: {integrity: sha512-Dv3YmpxknYBGM4yhgB5fIryvNhEl0mOurg40cLbacFn4UIer3em84RhFF4jzYvCRhf/wX9iogIesy8pL0QN0Lw==}
+  '@cmssy/react@20.1.1':
+    resolution: {integrity: sha512-8Xlqxn1xmb+Xg6B+r49X5QIiInkrbaiqG5CY06oHRhG3uejiZ1Cunf5rZCdp6rtBJSm5C6RbTDIWEJhznP0Wiw==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^18.2.0 || ^19.0.0
 
-  '@cmssy/remix@20.1.0':
-    resolution: {integrity: sha512-kHdYtIbUzoY6rhXLOwMcDEnOFEHFR640S78w+jStosZ8eMv79Be+FicuwgjsoCG1ljP/SXliG/i4uVMckj2n4A==}
+  '@cmssy/remix@20.1.1':
+    resolution: {integrity: sha512-uYhFeBTufR98GozLfNPwS54mUYbHKJueVL17RfBx0sYhiFkaVTCTKQ6Qhyo+GY3c0D6IUorP6T9MSbxh691Ezg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@cmssy/react': ^20.1.0
+      '@cmssy/react': ^20.1.1
       react-router: '>=7'
 
   '@cmssy/types@0.78.0':
@@ -2689,27 +2689,27 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@cmssy/cli@20.1.0':
+  '@cmssy/cli@20.1.1':
     dependencies:
-      '@cmssy/core': 20.1.0
+      '@cmssy/core': 20.1.1
       esbuild: 0.27.7
       graphql: 16.15.0
 
-  '@cmssy/core@20.1.0':
+  '@cmssy/core@20.1.1':
     dependencies:
       '@cmssy/types': 0.78.0
       jose: 6.2.8
 
-  '@cmssy/react@20.1.0(react@19.2.8)':
+  '@cmssy/react@20.1.1(react@19.2.8)':
     dependencies:
-      '@cmssy/core': 20.1.0
+      '@cmssy/core': 20.1.1
       '@cmssy/types': 0.78.0
       react: 19.2.8
 
-  '@cmssy/remix@20.1.0(@cmssy/react@20.1.0(react@19.2.8))(react-router@8.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))':
+  '@cmssy/remix@20.1.1(@cmssy/react@20.1.1(react@19.2.8))(react-router@8.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))':
     dependencies:
-      '@cmssy/core': 20.1.0
-      '@cmssy/react': 20.1.0(react@19.2.8)
+      '@cmssy/core': 20.1.1
+      '@cmssy/react': 20.1.1(react@19.2.8)
       react-router: 8.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
 
   '@cmssy/types@0.78.0': {}
