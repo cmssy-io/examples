@@ -47,7 +47,8 @@ export function erp(path: string, now: () => number = Date.now) {
     const hold = state.holds[command.attemptId];
     switch (command.action) {
       case "reserve":
-        if (!covers(state, command.lines)) return "REJECTED";
+        // Webhooks can change places: a hold that was already released is over.
+        if (hold || !covers(state, command.lines)) return "REJECTED";
         move(state, command.lines, -1);
         state.holds[command.attemptId] = {
           lines: command.lines,
@@ -65,8 +66,10 @@ export function erp(path: string, now: () => number = Date.now) {
           hold.state = "free";
           move(state, hold.lines, 1);
         }
+        state.holds[command.attemptId] ??= { lines: [], until: 0, state: "free" };
         return "SUCCEEDED";
       case "restock":
+        if (command.lines.some(({ itemId }) => !(itemId in state.free))) return "REJECTED";
         move(state, command.lines, 1);
         return "SUCCEEDED";
     }

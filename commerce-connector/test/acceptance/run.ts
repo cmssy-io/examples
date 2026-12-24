@@ -248,6 +248,40 @@ step("rebuilds after 48 hours without the connector, and after a lost cursor", a
   assert.deepEqual(rebuilt.orders(), orders);
 });
 
+step("does not leave a paid order waiting when its commit was lost for 48 hours", async () => {
+  const order = await s.order(1);
+  await order.is("HELD");
+  await app.service.stop();
+  await collect(s, order.id, money(`missed-${order.id}`, order.total));
+  // No webhook comes back after this. Only the open commands still tell of it.
+  await advance(48 * HOUR);
+  await jobs();
+  app = s.boot();
+  await app.service.start();
+  // The hold ended long ago, so the ERP refuses. The money is kept and a person decides.
+  await until("the ERP to answer", async () => {
+    await jobs();
+    await app.service.recover();
+    return (await s.operations(order.id)).length === 0;
+  });
+  const paid = async () =>
+    (
+      await s.admin<{ order: { get: { updatedAt: string; externalPayment: { needsRefund: boolean } } } }>(
+        "query($id:ID!){order{get(id:$id){updatedAt externalPayment{needsRefund}}}}",
+        { id: order.id },
+      )
+    ).order.get;
+  const { updatedAt, externalPayment } = await paid();
+  assert.deepEqual([externalPayment.needsRefund, free()], [true, 15]);
+  await s.admin("mutation($id:ID!,$version:DateTime!){order{reserveAgain(orderId:$id,version:$version){id}}}", {
+    id: order.id,
+    version: updatedAt,
+  });
+  const [{ id: itemId }] = (await order.look()).items as [{ id: string }];
+  await until("the shipment to be allowed", async () => (await code(ship(s, order.id, itemId, 1))) === "OK");
+  assert.deepEqual([(await paid()).externalPayment.needsRefund, free()], [false, 14]);
+});
+
 step("keeps a second workspace apart", async () => {
   const order = await s.order(1);
   const command = await until("a command", async () => (await s.operations(order.id))[0]);

@@ -77,6 +77,18 @@ describe("ERP", () => {
     expect(system.handle(command("3", { action: "release" }))).toBe("SUCCEEDED");
     expect(system.stock().free).toEqual({ A: 1 });
   });
+  it("takes no hold that was released before it arrived", () => {
+    const system = open();
+    system.count("A", 1);
+    expect(system.handle(command("2", { action: "release" }))).toBe("SUCCEEDED");
+    expect(system.handle(command("1"))).toBe("REJECTED");
+    expect(system.stock().free).toEqual({ A: 1 });
+  });
+  it("puts no units back on an item it does not have", () => {
+    const system = open();
+    expect(system.handle(command("1", { action: "restock" }))).toBe("REJECTED");
+    expect(system.stock().free).toEqual({});
+  });
   it("never releases sold units", () => {
     const system = open();
     system.count("A", 1);
@@ -96,7 +108,8 @@ describe("connector", () => {
     ]);
   });
 
-  const run = async (openItems: { key: string; status: string }[] = []) => {
+  const mappings = [{ itemId: "A", target: { recordId: "r", variantId: "v" } }];
+  const run = async (openItems: object[] = []) => {
     const system = open();
     system.count("A", 5);
     const reports: unknown[] = [];
@@ -106,12 +119,12 @@ describe("connector", () => {
         if (down) throw new ApiError("lost", "NO_ANSWER");
         reports.push(variables.input);
       }
-      const page = { nextCursor: null, items: [{ orderId: "o", poolId: "p", commands: openItems }] };
+      const page = { nextCursor: null, items: [{ orderId: "o", poolId: "p", qualification: false, commands: openItems }] };
       return { order: { openExternalOperations: page } } as T;
     };
     const service = connector({
       cmssy: overHttp(api, "s"), erp: system, now, outboxPath: join(dir, "outbox.json"),
-      mappings: [{ itemId: "A", target: { recordId: "r", variantId: "v" } }],
+      mappings,
     });
     const port = await service.start();
     const send = async (sent: object, secret = "s") => {
@@ -126,12 +139,12 @@ describe("connector", () => {
     };
     return { system, reports, service, send, setDown: (value: boolean) => (down = value) };
   };
-  const line = (recordId: string, variantId: string | null) => [{ itemId: "line-1", quantity: 2, recordId, variantId }];
+  const line = (recordId: string, variantId: string | null, itemId = "line-1") => [{ itemId, quantity: 2, recordId, variantId }];
 
   it("takes the mapped variant, and rejects a product it does not know", async () => {
     const s = await run();
     expect(await s.send({ ...command("1"), lines: line("r", "v") })).toBe(200);
-    expect(await s.send({ ...command("2", { attemptId: "b" }), lines: line("r", null) })).toBe(200);
+    expect(await s.send({ ...command("2", { attemptId: "b" }), lines: line("r", null, "line-2") })).toBe(200);
     expect(s.reports).toEqual([
       { orderId: "o", poolId: "p", key: "1", result: "SUCCEEDED" },
       { orderId: "o", poolId: "p", key: "2", result: "REJECTED" },
@@ -155,10 +168,34 @@ describe("connector", () => {
     expect([s.reports.length, s.service.pending()]).toEqual([1, 0]);
     await s.service.stop();
   });
-  it("never answers for a command this system has not seen", async () => {
-    const s = await run([{ key: "unseen", status: "UNKNOWN" }]);
-    await s.service.recover();
+  const lost = (key: string, action: string, status = "UNKNOWN") => ({
+    key, action, status, attemptId: "a", epoch: 1, expiresAt: null, lines: [{ itemId: "line-1", quantity: 2 }],
+  });
+  it("leaves a hold it has not seen to its deadline, and what was not sent to its webhook", async () => {
+    const s = await run([lost("1", "RESERVE"), lost("2", "COMMIT", "PENDING"), lost("3", "RESTOCK", "PENDING"), lost("4", "COMMIT", "CONFLICT")]);
     expect(s.reports).toEqual([]);
+    expect(["1", "2", "3", "4"].map((key) => s.system.result(key))).toEqual([null, null, null, null]);
+    await s.service.stop();
+  });
+  it("carries out a commit and a return whose webhook was lost, once", async () => {
+    const open: object[] = [];
+    const s = await run(open);
+    await s.send({ ...command("1"), lines: line("r", "v") });
+    open.push(lost("2", "COMMIT"));
+    await s.service.recover();
+    time += 5_000;
+    expect(s.system.stock().free.A).toBe(3);
+    open.splice(0, 1, lost("3", "RESTOCK"));
+    mappings.length = 0;
+    await s.service.recover();
+    await s.send({ ...command("3", { action: "restock" }), lines: line("r", "v") });
+    expect(s.system.stock().free.A).toBe(5);
+    expect(s.reports.slice(0, 3)).toEqual(["1", "2", "3"].map((key) => ({ orderId: "o", poolId: "p", key, result: "SUCCEEDED" })));
+    await s.service.stop();
+  });
+  it("answers a release that cmssy never got to send", async () => {
+    const s = await run([lost("1", "RELEASE", "PENDING")]);
+    expect(s.reports).toEqual([{ orderId: "o", poolId: "p", key: "1", result: "SUCCEEDED" }]);
     await s.service.stop();
   });
 });

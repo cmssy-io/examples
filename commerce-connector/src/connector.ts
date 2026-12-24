@@ -13,6 +13,9 @@ const MAX_BODY = 1_000_000;
 type SentLine = Line & { recordId?: string; variantId?: string | null };
 type SentCommand = Omit<Command, "lines"> & { lines: SentLine[] };
 type Report = { orderId: string; poolId: string; key: string };
+// `items` remembers which item an order line took. A return needs it when the
+// webhook was lost or the mapping is gone.
+type Outbox = { reports: Record<string, Report>; items: Record<string, string> };
 export type Mapping = { itemId: string; target: { recordId: string; variantId?: string } };
 
 export type ConnectorOptions = {
@@ -48,7 +51,7 @@ async function rawBody(request: IncomingMessage) {
 
 export function connector(options: ConnectorOptions) {
   const { cmssy, erp, mappings, now = Date.now, log = () => {} } = options;
-  const outbox = store<Record<string, Report>>(options.outboxPath, {});
+  const outbox = store<Outbox>(options.outboxPath, { reports: {}, items: {} });
   let busy: Promise<void> = Promise.resolve();
 
   const report = async (entry: Report) => {
@@ -56,28 +59,48 @@ export function connector(options: ConnectorOptions) {
     if (!result) return;
     options.beforeReport?.(entry);
     await cmssy.report({ ...entry, result });
-    outbox.write((pending) => delete pending[entry.key]);
+    outbox.write(({ reports }) => delete reports[entry.key]);
   };
 
   // One pass at a time. Whatever fails stays in the outbox for the next pass.
   const flush = () =>
     (busy = busy.then(async () => {
-      for (const entry of Object.values(outbox.read()))
+      for (const entry of Object.values(outbox.read().reports))
         await report(entry).catch((error: unknown) => {
           log(`report ${entry.key}: ${errorCode(error) ?? NO_ANSWER}`);
         });
     }));
 
-  // cmssy lists what it still waits for. Answer only what this ERP recorded.
-  // A key it has never seen stays unanswered: silence is safer than a guess.
+  // The ERP saves the effect and the result. Then the result waits here until
+  // cmssy has it.
+  const carryOut = (command: Command) => {
+    const { key, orderId, poolId } = command;
+    erp.handle(command);
+    outbox.write(({ reports }) => (reports[key] = { orderId, poolId, key }));
+  };
+
+  // cmssy lists what it still waits for. What this ERP recorded is reported
+  // again. A command it has never seen lost its webhook, so it is carried out
+  // now. Its key makes a late webhook harmless. Only a `reserve` is left alone:
+  // cmssy ends it at its deadline, and a hold taken now could outlive the order.
   const recover = async () => {
     let after: string | null = null;
     do {
       const { items, nextCursor }: { items: OpenCommands[]; nextCursor: string | null } = await cmssy.open(after);
-      for (const { orderId, poolId, commands } of items)
-        for (const { key, status } of commands)
-          if (["PENDING", "UNKNOWN"].includes(status) && erp.result(key))
-            outbox.write((pending) => (pending[key] = { orderId, poolId, key }));
+      for (const { orderId, poolId, qualification, commands } of items)
+        for (const { status, action, lines, ...open } of commands) {
+          if (!["PENDING", "UNKNOWN"].includes(status)) continue;
+          const known = erp.result(open.key);
+          if (!known && (action === "RESERVE" || (status === "PENDING" && action !== "RELEASE"))) continue;
+          carryOut({
+            ...open,
+            action: action.toLowerCase() as Command["action"],
+            orderId,
+            poolId,
+            qualification,
+            lines: totals(lines.map(erpLine)),
+          });
+        }
       after = nextCursor;
     } while (after);
     await flush();
@@ -98,23 +121,25 @@ export function connector(options: ConnectorOptions) {
     }
   };
 
-  // A test run sends no product: there `itemId` is already the ERP item. A
-  // product without a mapping gets a name the ERP does not have, so it is
-  // rejected and never sold from the wrong shelf.
+  // Once an order line took an item, it keeps it. A test run sends no product:
+  // there `itemId` is already the ERP item. A product without a mapping gets a
+  // name the ERP does not have, so it is rejected and never sold from the wrong
+  // shelf.
   const erpLine = ({ itemId, quantity, recordId, variantId }: SentLine): Line => {
-    if (!recordId) return { itemId, quantity };
+    const taken = outbox.read().items[itemId];
+    if (taken || !recordId) return { itemId: taken ?? itemId, quantity };
     const mapping = mappings.find(
       ({ target }) => target.recordId === recordId && (target.variantId ?? null) === (variantId ?? null),
     );
-    return { itemId: mapping?.itemId ?? `unmapped:${recordId}`, quantity };
+    if (!mapping) return { itemId: `unmapped:${recordId}`, quantity };
+    outbox.write(({ items }) => (items[itemId] = mapping.itemId));
+    return { itemId: mapping.itemId, quantity };
   };
 
   const receive = ({ event, data }: { event: string; data: unknown }) => {
     if (event !== "inventory.command") return;
     const { command } = data as { command: SentCommand };
-    const { key, orderId, poolId } = command;
-    erp.handle({ ...command, lines: totals(command.lines.map(erpLine)) });
-    outbox.write((pending) => (pending[key] = { orderId, poolId, key }));
+    carryOut({ ...command, lines: totals(command.lines.map(erpLine)) });
   };
 
   const server = createServer((request, response) => {
@@ -140,7 +165,7 @@ export function connector(options: ConnectorOptions) {
     flush,
     recover,
     syncStock,
-    pending: () => Object.keys(outbox.read()).length,
+    pending: () => Object.keys(outbox.read().reports).length,
     async start() {
       await new Promise<void>((ready, failed) =>
         server.once("error", failed).listen(options.port ?? 0, "127.0.0.1", ready),

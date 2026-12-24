@@ -69,7 +69,7 @@ export const SCOPES = [
   "sales:import",
 ];
 
-type Pool = { owner: string; epoch: number; revision: number; externalCheckout: { active: boolean } | null };
+type Pool = { owner: string; epoch: number; revision: number; frozen: boolean; externalCheckout: { active: boolean } | null };
 
 export const signIn = async (url: string, workspaceId: string, email: string, password: string) => {
   const { auth } = await api(url, {})<{ auth: { login: { accessToken: string } } }>(LOGIN, {
@@ -78,23 +78,29 @@ export const signIn = async (url: string, workspaceId: string, email: string, pa
   return api(url, { authorization: `Bearer ${auth.login.accessToken}`, "x-workspace-id": workspaceId });
 };
 
-export async function createConnection(admin: Api, input: { name: string; url: string; password: string; scopes?: string[] }) {
+export async function createIntegration(admin: Api, input: { name: string; password: string; scopes?: string[] }) {
   const scopes = input.scopes ?? SCOPES;
   const { create } = (await admin<{ integration: { create: { id: string; revision: number } } }>(INTEGRATION, { name: input.name, scopes })).integration;
   const { update } = (await admin<{ integration: { update: { id: string; revision: number } } }>(ENABLE, create)).integration;
   const { issueToken } = (
     await admin<{ integration: { issueToken: { secret: string } } }>(TOKEN, { ...update, scopes, password: input.password })
   ).integration;
+  return { integrationId: create.id, token: issueToken.secret };
+}
+
+export async function createEndpoint(admin: Api, integrationId: string, url: string) {
   const { webhook } = await admin<{ webhook: { create: { secret: string } } }>(ENDPOINT, {
-    input: { url: input.url, events: ["inventory.command"], integrationId: create.id },
+    input: { url, events: ["inventory.command"], integrationId },
   });
-  return { integrationId: create.id, token: issueToken.secret, webhookSecret: webhook.create.secret };
+  return { webhookSecret: webhook.create.secret };
 }
 
 export const pool = async (admin: Api) => (await admin<{ inventory: { pool: Pool } }>(POOL)).inventory.pool;
 
 export async function handOverStock(admin: Api, integrationId: string) {
-  await admin(FREEZE, { revision: (await pool(admin)).revision });
+  const { owner, frozen, revision } = await pool(admin);
+  if (owner === "EXTERNAL") return;
+  if (!frozen) await admin(FREEZE, { revision });
   await admin(TRANSFER, { revision: (await pool(admin)).revision, integrationId });
 }
 

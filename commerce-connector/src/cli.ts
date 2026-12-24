@@ -5,7 +5,7 @@ import { overHttp } from "./cmssy.js";
 import { overSdk } from "./cmssy-sdk.js";
 import { connector } from "./connector.js";
 import { erp } from "./erp.js";
-import { createConnection, handOverStock, PRODUCT, PRODUCT_MODEL, qualify, signIn } from "./setup.js";
+import { createEndpoint, createIntegration, handOverStock, PRODUCT, PRODUCT_MODEL, qualify, signIn } from "./setup.js";
 import { store } from "./store.js";
 
 const env = (name: string) => {
@@ -13,7 +13,14 @@ const env = (name: string) => {
   if (!value) throw new Error(`Set ${name} in .env`);
   return value;
 };
-type Connection = { token: string; webhookSecret: string; recordId: string };
+type Connection = {
+  modelId: string;
+  recordId: string;
+  integrationId: string;
+  token: string;
+  webhookSecret: string;
+  connected: boolean;
+};
 
 mkdirSync("data", { recursive: true });
 const url = env("CMSSY_API_URL");
@@ -23,9 +30,17 @@ const ITEM = "MUG-1";
 const TEST_ITEMS = { pair: "TEST-2", single: "TEST-1" };
 
 const admin = () => signIn(url, env("CMSSY_WORKSPACE_ID"), env("CMSSY_EMAIL"), env("CMSSY_PASSWORD"));
+// What a step made is saved at once, so `connect` goes on after a failure where
+// it stopped.
+const once = async (made: keyof Connection, make: () => Promise<Partial<Connection>>) => {
+  if (saved.read()[made]) return saved.read();
+  const result = await make();
+  saved.write((state) => Object.assign(state, result));
+  return saved.read();
+};
 const own = () => {
   const { token, webhookSecret, recordId } = saved.read();
-  if (!token || !webhookSecret || !recordId) throw new Error("Run `pnpm connect` first");
+  if (!token || !webhookSecret || !recordId) throw new Error("Run `pnpm run connect` first");
   const cmssy = process.env.CMSSY_CLIENT === "sdk"
     ? overSdk(url, token, webhookSecret)
     : overHttp(api(url, { authorization: `Bearer ${token}` }), webhookSecret);
@@ -34,33 +49,42 @@ const own = () => {
 
 const commands: Record<string, () => Promise<void>> = {
   async connect() {
-    if (saved.read().token) throw new Error("Already connected. Remove data/connection.json to start over");
+    if (saved.read().connected)
+      throw new Error("Already connected. To start over, take a workspace without products and remove data/");
+    const url = env("CONNECTOR_PUBLIC_URL");
     const call = await admin();
-    const { model } = await call<{ model: { createProductStarter: { id: string } } }>(PRODUCT_MODEL, {
-      labels: { model: "Products", name: "Name", sku: "SKU", price: "Price", inventory: "Stock", image: "Image", description: "Description" },
+    const { modelId } = await once("modelId", async () => {
+      const { model } = await call<{ model: { createProductStarter: { id: string } } }>(PRODUCT_MODEL, {
+        labels: { model: "Products", name: "Name", sku: "SKU", price: "Price", inventory: "Stock", image: "Image", description: "Description" },
+      });
+      return { modelId: model.createProductStarter.id };
     });
-    const { record } = await call<{ record: { create: { id: string } } }>(PRODUCT, {
-      input: { modelId: model.createProductStarter.id, data: { name: "Mug", sku: ITEM, price: 1000 } },
+    await once("recordId", async () => {
+      const { record } = await call<{ record: { create: { id: string } } }>(PRODUCT, {
+        input: { modelId, data: { name: "Mug", sku: ITEM, price: 1000 } },
+      });
+      return { recordId: record.create.id };
     });
-    const recordId = record.create.id;
-    const connection = await createConnection(call, {
-      name: "ERP",
-      url: env("CONNECTOR_PUBLIC_URL"),
-      password: env("CMSSY_PASSWORD"),
-    });
-    saved.write((state) => Object.assign(state, { ...connection, recordId }));
-    await handOverStock(call, connection.integrationId);
-    await own().cmssy.bind({
+    const { integrationId } = await once("token", () =>
+      createIntegration(call, { name: "ERP", password: env("CMSSY_PASSWORD") }));
+    await once("webhookSecret", () => createEndpoint(call, integrationId!, url));
+    await handOverStock(call, integrationId!);
+    const { cmssy, recordId } = own();
+    await cmssy.bind({
       key: { externalType: "item", externalId: ITEM },
       target: { kind: "PRODUCT", id: recordId },
     });
-    system.count(ITEM, 10);
-    system.count(TEST_ITEMS.pair, 2);
-    system.count(TEST_ITEMS.single, 1);
+    await once("connected", async () => {
+      system.count(ITEM, 10);
+      return { connected: true };
+    });
     console.log("Connected. The keys are in data/connection.json. Next: pnpm start");
   },
   async start() {
     const { cmssy, recordId } = own();
+    // A test run uses these units up, so every start puts them back.
+    system.count(TEST_ITEMS.pair, 2);
+    system.count(TEST_ITEMS.single, 1);
     const service = connector({
       cmssy,
       erp: system,

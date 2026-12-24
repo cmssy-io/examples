@@ -9,7 +9,7 @@ import { overSdk } from "../../src/cmssy-sdk.js";
 import { connector, type Mapping } from "../../src/connector.js";
 import { httpBuyer, sdkBuyer } from "./buyer.js";
 import { erp, type Command } from "../../src/erp.js";
-import { createConnection, handOverStock, PRODUCT, PRODUCT_MODEL, signIn } from "../../src/setup.js";
+import { createEndpoint, createIntegration, handOverStock, PRODUCT, PRODUCT_MODEL, signIn } from "../../src/setup.js";
 
 const BASE = process.env.CMSSY_BASE_URL ?? "http://localhost:4310";
 const { hostname } = new URL(BASE);
@@ -134,11 +134,11 @@ export async function shop(
   const dir = mkdtempSync(join(tmpdir(), "cmssy-connector-"));
   const path = (file: string) => join(dir, file);
   const port = 20_000 + Math.floor(Math.random() * 20_000);
-  const link = await createConnection(admin, {
-    name: "ERP",
-    url: `http://127.0.0.1:${port}/commands`,
-    password: from.owner.password,
-  });
+  const connection = await createIntegration(admin, { name: "ERP", password: from.owner.password });
+  const link = {
+    ...connection,
+    ...(await createEndpoint(admin, connection.integrationId, `http://127.0.0.1:${port}/commands`)),
+  };
   await handOverStock(admin, link.integrationId);
   const cmssy = SDK
     ? overSdk(ADMIN, link.token, link.webhookSecret)

@@ -15,7 +15,10 @@ export const OPEN = /* GraphQL */ `
     order {
       openExternalOperations(first: 50, after: $after) {
         nextCursor
-        items { orderId poolId commands { key action status } }
+        items {
+          orderId poolId qualification
+          commands { key action status attemptId epoch expiresAt lines { itemId quantity } }
+        }
       }
     }
   }`;

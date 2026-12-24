@@ -8,7 +8,20 @@ export type ReferenceTarget = { kind: "PRODUCT" | "VARIANT"; id: string; variant
 export type Report = { orderId: string; poolId: string; key: string; result: "SUCCEEDED" | "REJECTED" };
 export type Order = { id: string; state: string; paymentStatus: string; fulfillmentStatus: string };
 export type Change = { id: string; type: string; action: string; objectId: string; version: number };
-export type OpenCommands = { orderId: string; poolId: string; commands: { key: string; status: string }[] };
+export type OpenCommands = {
+  orderId: string;
+  poolId: string;
+  qualification: boolean;
+  commands: {
+    key: string;
+    action: string;
+    status: string;
+    attemptId: string;
+    epoch: number;
+    expiresAt: string | null;
+    lines: { itemId: string; quantity: number }[];
+  }[];
+};
 export type Sale = { document: object; stock: object };
 type Page<T> = { nextCursor: string | null; items: T[] };
 

@@ -21,7 +21,8 @@ A `ci_` key never belongs in a browser. It also names its workspace, so no other
 
 ## Run it
 
-You need Node 22, a workspace without products, and an address cmssy can reach.
+You need Node 22, a workspace without products, and a public https address. The connector listens on
+`127.0.0.1` only, so put a proxy or a tunnel in front of it.
 
 ```bash
 pnpm install
@@ -33,7 +34,10 @@ pnpm run changes         # prints a copy of the orders
 ```
 
 `connect` writes the key and the webhook secret to `data/connection.json`, readable by you only, and
-never prints them.
+never prints them. When it stops half-way, correct what it names and run it again.
+
+A test run sells its test items: it needs 2 free units of one and 1 of the other. `pnpm start` counts
+them anew, so restart it before you run `qualify` again.
 
 ## Step by step
 
@@ -114,11 +118,22 @@ On every start announce the version, then ask what cmssy still waits for:
 
 ```graphql
 query Open {
-  order { openExternalOperations(first: 50) { nextCursor items { orderId poolId commands { key action status } } } }
+  order {
+    openExternalOperations(first: 50) {
+      nextCursor
+      items {
+        orderId poolId qualification
+        commands { key action status attemptId epoch expiresAt lines { itemId quantity } }
+      }
+    }
+  }
 }
 ```
 
-Look each key up in your system and report what it says.
+Look each key up in your system and report what it says. When your system has never seen an `UNKNOWN`
+`commit`, `release` or `restock`, its webhook was lost: carry it out now. The key makes a late webhook
+harmless. Leave a `reserve` alone, cmssy ends it at its deadline. The lines name order lines only, so
+remember which item each of them took.
 
 ### 6. Send stock numbers
 
@@ -270,4 +285,4 @@ Start the test with the same `CLOCK_FILE` and `CRON_SECRET`, and `CMSSY_BASE_URL
 It covers: two channels and one last unit, lost answers to `reserve` and `commit`, restarts, a single
 deduction, no shipment or refund before the stock is confirmed, a cancellation before the hold is
 confirmed, a payment after the deadline, a partial return, two shops side by side, a marketplace
-import, 48 hours without the connector, and a lost cursor.
+import, 48 hours without the connector, also with a paid order in between, and a lost cursor.
