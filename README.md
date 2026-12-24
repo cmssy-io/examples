@@ -17,8 +17,8 @@ Each of the five apps ships an `.env.example` pointing at the **public cmssy dem
 fresh clone renders real content without a cmssy account. Point one at your own workspace with
 `npx @cmssy/cli@latest link --token cs_...`. On pnpm 10+ the CLI needs `allowBuilds: { esbuild: true }`
 in `pnpm-workspace.yaml` (every example ships it), or `pnpm exec cmssy` fails with
-`ERR_PNPM_IGNORED_BUILDS`. `catalog-import` is the exception: it writes, so it needs a workspace id
-and a token of your own.
+`ERR_PNPM_IGNORED_BUILDS`. `catalog-import` and `commerce-connector` are the exceptions: they write, so they
+need a workspace of your own.
 
 ## Examples
 
@@ -30,6 +30,7 @@ and a token of your own.
 | [remix-storefront](./remix-storefront) | React Router 8 | The framework integration on React Router (Remix): resource routes, middleware-held request context, locale prefix routing |
 | [vite-spa](./vite-spa) | React + Vite | No adapter package, no server, no proxy: the browser talks to the delivery API directly, so the block registry and `fields` work without a framework adapter |
 | [catalog-import](./catalog-import) | Node script | Writing: a wholesale catalog moved from SQL Server through the admin API, kept in step with patches |
+| [commerce-connector](./commerce-connector) | Node service | Stock owned by an ERP: a connector over raw GraphQL and webhooks, an ERP simulator and an acceptance test. Not available to customers yet |
 
 All five apps point at the same `cmssy-demo` workspace - one set of content, five unrelated
 frontends, none of which the CMS knows about.
