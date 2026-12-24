@@ -108,8 +108,8 @@ describe("connector", () => {
     ]);
   });
 
-  const mappings = [{ itemId: "A", target: { recordId: "r", variantId: "v" } }];
   const run = async (openItems: object[] = []) => {
+    const mappings = [{ itemId: "A", target: { recordId: "r", variantId: "v" } }];
     const system = open();
     system.count("A", 5);
     const reports: unknown[] = [];
@@ -137,7 +137,7 @@ describe("connector", () => {
       await service.flush();
       return status;
     };
-    return { system, reports, service, send, setDown: (value: boolean) => (down = value) };
+    return { system, mappings, reports, service, send, setDown: (value: boolean) => (down = value) };
   };
   const line = (recordId: string, variantId: string | null, itemId = "line-1") => [{ itemId, quantity: 2, recordId, variantId }];
 
@@ -186,11 +186,28 @@ describe("connector", () => {
     time += 5_000;
     expect(s.system.stock().free.A).toBe(3);
     open.splice(0, 1, lost("3", "RESTOCK"));
-    mappings.length = 0;
+    s.mappings.length = 0;
     await s.service.recover();
     await s.send({ ...command("3", { action: "restock" }), lines: line("r", "v") });
     expect(s.system.stock().free.A).toBe(5);
     expect(s.reports.slice(0, 3)).toEqual(["1", "2", "3"].map((key) => ({ orderId: "o", poolId: "p", key, result: "SUCCEEDED" })));
+    await s.service.stop();
+  });
+  it("reports a hold it made again when cmssy still waits for the answer", async () => {
+    const open: object[] = [];
+    const s = await run(open);
+    await s.send({ ...command("1"), lines: line("r", "v") });
+    open.push(lost("1", "RESERVE"));
+    await s.service.recover();
+    const answer = { orderId: "o", poolId: "p", key: "1", result: "SUCCEEDED" };
+    expect([s.reports, s.system.stock().free.A]).toEqual([[answer, answer], 3]);
+    await s.service.stop();
+  });
+  it("stays silent about a return of a line it does not remember", async () => {
+    const s = await run([lost("1", "RESTOCK")]);
+    expect([s.reports, s.system.result("1")]).toEqual([[], null]);
+    await s.send({ ...command("1", { action: "restock" }), lines: line("r", "v") });
+    expect(s.system.stock().free.A).toBe(7);
     await s.service.stop();
   });
   it("answers a release that cmssy never got to send", async () => {

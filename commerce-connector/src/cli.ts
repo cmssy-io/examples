@@ -82,9 +82,6 @@ const commands: Record<string, () => Promise<void>> = {
   },
   async start() {
     const { cmssy, recordId } = own();
-    // A test run uses these units up, so every start puts them back.
-    system.count(TEST_ITEMS.pair, 2);
-    system.count(TEST_ITEMS.single, 1);
     const service = connector({
       cmssy,
       erp: system,
@@ -94,6 +91,9 @@ const commands: Record<string, () => Promise<void>> = {
       log: console.log,
     });
     console.log(`Listening on port ${await service.start()}`);
+    // A test run uses these units up, so every start puts them back.
+    system.count(TEST_ITEMS.pair, 2);
+    system.count(TEST_ITEMS.single, 1);
     const pass = () =>
       service.recover().then(service.syncStock).catch((error: unknown) => console.log(`next pass: ${String(error)}`));
     await pass();

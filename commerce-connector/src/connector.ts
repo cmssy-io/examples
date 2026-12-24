@@ -83,6 +83,7 @@ export function connector(options: ConnectorOptions) {
   // again. A command it has never seen lost its webhook, so it is carried out
   // now. Its key makes a late webhook harmless. Only a `reserve` is left alone:
   // cmssy ends it at its deadline, and a hold taken now could outlive the order.
+  // A return of a line that nobody remembers waits for a person or its webhook.
   const recover = async () => {
     let after: string | null = null;
     do {
@@ -90,8 +91,11 @@ export function connector(options: ConnectorOptions) {
       for (const { orderId, poolId, qualification, commands } of items)
         for (const { status, action, lines, ...open } of commands) {
           if (!["PENDING", "UNKNOWN"].includes(status)) continue;
-          const known = erp.result(open.key);
-          if (!known && (action === "RESERVE" || (status === "PENDING" && action !== "RELEASE"))) continue;
+          const taken = lines.every(({ itemId }) => qualification || itemId in outbox.read().items);
+          const lost =
+            action === "RELEASE" ||
+            (status === "UNKNOWN" && (action === "COMMIT" || (action === "RESTOCK" && taken)));
+          if (!lost && !erp.result(open.key)) continue;
           carryOut({
             ...open,
             action: action.toLowerCase() as Command["action"],

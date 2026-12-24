@@ -34,7 +34,8 @@ pnpm run changes         # prints a copy of the orders
 ```
 
 `connect` writes the key and the webhook secret to `data/connection.json`, readable by you only, and
-never prints them. When it stops half-way, correct what it names and run it again.
+never prints them. When it stops half-way, correct what it names and run it again. If a step was done
+but its answer never came, `connect` meets what that step made: remove it in the panel first.
 
 A test run sells its test items: it needs 2 free units of one and 1 of the other. `pnpm start` counts
 them anew, so restart it before you run `qualify` again.
@@ -133,7 +134,7 @@ query Open {
 Look each key up in your system and report what it says. When your system has never seen an `UNKNOWN`
 `commit`, `release` or `restock`, its webhook was lost: carry it out now. The key makes a late webhook
 harmless. Leave a `reserve` alone, cmssy ends it at its deadline. The lines name order lines only, so
-remember which item each of them took.
+remember which item each of them took. If you do not know it, stay silent.
 
 ### 6. Send stock numbers
 
