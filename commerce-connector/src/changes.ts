@@ -1,40 +1,34 @@
-import { ApiError, type Api } from "./api.js";
-import { CHANGES, CURSOR, ORDER, ORDERS } from "./operations.js";
+import { ApiError, errorCode } from "./api.js";
+import type { Cmssy, Order } from "./cmssy.js";
 import { store } from "./store.js";
 
-type Order = { id: string; state: string; paymentStatus: string; fulfillmentStatus: string };
-type Change = { id: string; type: string; action: string; objectId: string; version: number };
 type State = { cursor: string | null; orders: Record<string, Order> };
 
 // A copy of the orders, kept without webhooks. A webhook only tells you to call
 // `catchUp` sooner; losing one loses nothing.
-export function mirror(api: Api, path: string) {
+export function mirror(cmssy: Pick<Cmssy, "cursor" | "changes" | "orders" | "order">, path: string) {
   const db = store<State>(path, { cursor: null, orders: {} });
 
   // The cursor comes first. What changes while the orders are being read is
   // then read a second time instead of being missed.
   const rebuild = async () => {
-    const { changes } = await api<{ changes: { cursor: string | null } }>(CURSOR);
-    if (!changes.cursor) throw new ApiError("The feed is being prepared", "NOT_READY", {}, 60);
+    const cursor = await cmssy.cursor();
+    if (!cursor) throw new ApiError("The feed is being prepared", "NOT_READY", {}, 60);
     const orders: State["orders"] = {};
     let after: string | null = null;
     do {
-      const page: { order: { list: { nextCursor: string | null; items: Order[] } } } = await api(ORDERS, { after });
-      for (const order of page.order.list.items) orders[order.id] = order;
-      after = page.order.list.nextCursor;
+      const { items, nextCursor }: { items: Order[]; nextCursor: string | null } = await cmssy.orders(after);
+      for (const order of items) orders[order.id] = order;
+      after = nextCursor;
     } while (after);
-    db.write((state) => Object.assign(state, { cursor: changes.cursor, orders }));
+    db.write((state) => Object.assign(state, { cursor, orders }));
   };
 
   const next = async (cursor: string) => {
-    const { changes } = await api<{ changes: { list: { nextCursor: string; hasMore: boolean; items: Change[] } } }>(
-      CHANGES,
-      { after: cursor },
-    );
-    const { items, nextCursor, hasMore } = changes.list;
+    const { items, nextCursor, hasMore } = await cmssy.changes(cursor);
     const ids = new Set(items.filter((c) => c.type === "ORDER").map((c) => c.objectId));
     const fresh = await Promise.all(
-      [...ids].map(async (id) => [id, (await api<{ order: { get: Order | null } }>(ORDER, { id })).order.get] as const),
+      [...ids].map(async (id) => [id, await cmssy.order(id)] as const),
     );
     // The page and its cursor are saved together. After a crash the same page
     // is applied again, which changes nothing: it holds states, not differences.
@@ -61,7 +55,7 @@ export function mirror(api: Api, path: string) {
         while (await next(db.read().cursor!));
         return "CAUGHT_UP";
       } catch (error) {
-        if (!(error instanceof ApiError) || error.code !== "RESYNC_REQUIRED") throw error;
+        if (errorCode(error) !== "RESYNC_REQUIRED") throw error;
         await rebuild();
         return "REBUILT";
       }

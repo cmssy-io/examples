@@ -1,9 +1,8 @@
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
-import { ApiError, NO_ANSWER, type Api } from "./api.js";
+import { errorCode, NO_ANSWER } from "./api.js";
+import type { Cmssy, OpenCommands } from "./cmssy.js";
 import type { Command, Erp, Line } from "./erp.js";
-import { ANNOUNCE, OPEN, REPORT, STOCK, SYNC } from "./operations.js";
-import { verify } from "./signature.js";
 import { store } from "./store.js";
 
 export const VERSION = "1.0.0";
@@ -14,20 +13,11 @@ const MAX_BODY = 1_000_000;
 type SentLine = Line & { recordId?: string; variantId?: string | null };
 type SentCommand = Omit<Command, "lines"> & { lines: SentLine[] };
 type Report = { orderId: string; poolId: string; key: string };
-type Open = {
-  order: {
-    openExternalOperations: {
-      nextCursor: string | null;
-      items: { orderId: string; poolId: string; commands: { key: string; status: string }[] }[];
-    };
-  };
-};
 export type Mapping = { itemId: string; target: { recordId: string; variantId?: string } };
 
 export type ConnectorOptions = {
-  api: Api;
+  cmssy: Omit<Cmssy, "bind" | "resolve" | "importSale" | "cursor" | "changes" | "orders" | "order">;
   erp: Erp;
-  secret: string;
   outboxPath: string;
   // Which item of your ERP is which product or variant in cmssy.
   mappings: Mapping[];
@@ -57,7 +47,7 @@ async function rawBody(request: IncomingMessage) {
 }
 
 export function connector(options: ConnectorOptions) {
-  const { api, erp, secret, mappings, now = Date.now, log = () => {} } = options;
+  const { cmssy, erp, mappings, now = Date.now, log = () => {} } = options;
   const outbox = store<Record<string, Report>>(options.outboxPath, {});
   let busy: Promise<void> = Promise.resolve();
 
@@ -65,7 +55,7 @@ export function connector(options: ConnectorOptions) {
     const result = erp.result(entry.key);
     if (!result) return;
     options.beforeReport?.(entry);
-    await api(REPORT, { input: { ...entry, result } });
+    await cmssy.report({ ...entry, result });
     outbox.write((pending) => delete pending[entry.key]);
   };
 
@@ -74,8 +64,7 @@ export function connector(options: ConnectorOptions) {
     (busy = busy.then(async () => {
       for (const entry of Object.values(outbox.read()))
         await report(entry).catch((error: unknown) => {
-          const code = error instanceof ApiError ? error.code : NO_ANSWER;
-          log(`report ${entry.key}: ${code}`);
+          log(`report ${entry.key}: ${errorCode(error) ?? NO_ANSWER}`);
         });
     }));
 
@@ -84,8 +73,7 @@ export function connector(options: ConnectorOptions) {
   const recover = async () => {
     let after: string | null = null;
     do {
-      const page: Open = await api<Open>(OPEN, { after });
-      const { items, nextCursor } = page.order.openExternalOperations;
+      const { items, nextCursor }: { items: OpenCommands[]; nextCursor: string | null } = await cmssy.open(after);
       for (const { orderId, poolId, commands } of items)
         for (const { key, status } of commands)
           if (["PENDING", "UNKNOWN"].includes(status) && erp.result(key))
@@ -99,13 +87,13 @@ export function connector(options: ConnectorOptions) {
   const syncStock = async () => {
     const { free, revision } = erp.stock();
     for (const { itemId, target } of mappings) {
-      const { inventory } = await api<{ inventory: { get: { epoch: number } } }>(STOCK, { target });
-      await api(SYNC, {
+      const { epoch } = await cmssy.stock(target);
+      await cmssy.sync({
         target,
         available: Math.max(0, free[itemId] ?? 0),
         sourceVersion: String(revision),
         asOf: new Date(now()).toISOString(),
-        epoch: inventory.get.epoch,
+        epoch,
       });
     }
   };
@@ -121,10 +109,9 @@ export function connector(options: ConnectorOptions) {
     return { itemId: mapping?.itemId ?? `unmapped:${recordId}`, quantity };
   };
 
-  const receive = (body: string) => {
-    const { event, data } = JSON.parse(body) as { event: string; data: { command: SentCommand } };
+  const receive = ({ event, data }: { event: string; data: unknown }) => {
     if (event !== "inventory.command") return;
-    const { command } = data;
+    const { command } = data as { command: SentCommand };
     const { key, orderId, poolId } = command;
     erp.handle({ ...command, lines: totals(command.lines.map(erpLine)) });
     outbox.write((pending) => (pending[key] = { orderId, poolId, key }));
@@ -133,10 +120,11 @@ export function connector(options: ConnectorOptions) {
   const server = createServer((request, response) => {
     const answer = (status: number) => response.writeHead(status).end();
     rawBody(request)
-      .then((body) => {
+      .then(async (body) => {
         const signature = request.headers["x-cmssy-signature"];
-        if (!verify(secret, body, signature as string | undefined, now())) return answer(401);
-        receive(body);
+        const webhook = await cmssy.webhook(body, signature as string | undefined, now());
+        if (!webhook) return answer(401);
+        receive(webhook);
         // 200 confirms that the command was stored, not its result.
         answer(200);
         void flush();
@@ -157,7 +145,7 @@ export function connector(options: ConnectorOptions) {
       await new Promise<void>((ready, failed) =>
         server.once("error", failed).listen(options.port ?? 0, "127.0.0.1", ready),
       );
-      await api(ANNOUNCE, { version: VERSION, contract: CONTRACT });
+      await cmssy.announce({ version: VERSION, contract: CONTRACT });
       await recover();
       return (server.address() as AddressInfo).port;
     },

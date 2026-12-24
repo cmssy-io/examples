@@ -2,9 +2,12 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { api, ApiError, type Api } from "../../src/api.js";
+import { api, errorCode, type Api } from "../../src/api.js";
 import { mirror } from "../../src/changes.js";
+import { overHttp } from "../../src/cmssy.js";
+import { overSdk } from "../../src/cmssy-sdk.js";
 import { connector, type Mapping } from "../../src/connector.js";
+import { httpBuyer, sdkBuyer } from "./buyer.js";
 import { erp, type Command } from "../../src/erp.js";
 import { createConnection, handOverStock, PRODUCT, PRODUCT_MODEL, signIn } from "../../src/setup.js";
 
@@ -13,6 +16,7 @@ const { hostname } = new URL(BASE);
 if (!["localhost", "127.0.0.1", "[::1]"].includes(hostname))
   throw new Error("The acceptance test creates accounts and moves the clock. Run it against a local backend only.");
 
+export const SDK = process.env.CMSSY_CLIENT === "sdk";
 export const ADMIN = `${BASE}/graphql`;
 const CLOCK = process.env.CLOCK_FILE;
 let offset = 0;
@@ -41,7 +45,11 @@ export async function until<T>(what: string, read: () => Promise<T | null | unde
 export const code = (run: Promise<unknown>) =>
   run.then(
     () => "OK",
-    (error: unknown) => (error instanceof ApiError ? String(error.details.reason ?? error.code) : Promise.reject(error)),
+    (error: unknown) => {
+      if (!errorCode(error)) return Promise.reject(error);
+      const { code: name, reason, details } = error as { code: string; reason?: string; details?: { reason?: string } };
+      return details?.reason ?? reason ?? name;
+    },
   );
 
 const SIGNUP = "mutation($input:SignupInput!){auth{signup(input:$input){accessToken}}}";
@@ -132,7 +140,9 @@ export async function shop(
     password: from.owner.password,
   });
   await handOverStock(admin, link.integrationId);
-  const call = api(ADMIN, { authorization: `Bearer ${link.token}` });
+  const cmssy = SDK
+    ? overSdk(ADMIN, link.token, link.webhookSecret)
+    : overHttp(api(ADMIN, { authorization: `Bearer ${link.token}` }), link.webhookSecret);
 
   const faults = { loseReports: false };
   const reports: string[] = [];
@@ -140,9 +150,8 @@ export async function shop(
     // Read everything from the files again, as a restarted process would.
     const system = erp(path("erp.json"), now);
     const service = connector({
-      api: call,
+      cmssy,
       erp: system,
-      secret: link.webhookSecret,
       outboxPath: path("outbox.json"),
       mappings,
       port,
@@ -152,38 +161,15 @@ export async function shop(
         if (faults.loseReports) throw new Error("The connection broke");
       },
     });
-    return { erp: system, service, copy: mirror(call, path("orders.json")) };
+    return { erp: system, service, copy: mirror(cmssy, path("orders.json")) };
   };
 
-  const store = (cartSession: string) =>
-    api(`${BASE}/public/${from.organization.slug}/${slug}/graphql`, { "x-cart-session": cartSession });
-  const order = async (quantity = 1, item: { recordId: string; variantSelections?: object } = { recordId }) => {
-    const buyer = store(randomBytes(32).toString("hex"));
-    await buyer("mutation($input:AddToCartInput!){cart{addItem(input:$input){id}}}", {
-      input: { workspaceId, quantity, ...item },
-    });
-    const { cart } = await buyer<{ cart: { checkout: { id: string; accessToken: string; total: number } } }>(
-      "mutation($input:CheckoutInput!){cart{checkout(input:$input){id accessToken total}}}",
-      { input: { workspaceId, customerEmail: `${randomUUID()}@example.test`, acceptsPendingReservation: true } },
-    );
-    const { id, accessToken, total } = cart.checkout;
-    const look = async () =>
-      (
-        await buyer<{
-          public: {
-            order: {
-              byToken: {
-                reservation: { status: string } | null;
-                payment: { allowed: boolean; reason: string | null };
-                items: { id: string }[];
-              };
-            };
-          };
-        }>(
-          "query($ws:ID!,$id:ID!,$token:String!){public{order{byToken(workspaceId:$ws,orderId:$id,accessToken:$token){reservation{status} payment{allowed reason} items{id}}}}}",
-          { ws: workspaceId, id, token: accessToken },
-        )
-      ).public.order.byToken;
+  const order = async (quantity = 1, item: { recordId: string; variantSelections?: Record<string, string> } = { recordId }) => {
+    const address = { base: BASE, organization: from.organization.slug, workspace: slug, workspaceId };
+    const buyer = (SDK ? sdkBuyer : httpBuyer)(address, randomBytes(32).toString("hex"));
+    await buyer.add({ quantity, ...item });
+    const { id, accessToken, total } = await buyer.checkout(`${randomUUID()}@example.test`);
+    const look = () => buyer.look(id, accessToken);
     const is = (...statuses: string[]) =>
       until(`order ${id} to be ${statuses}`, async () => {
         const status = (await look()).reservation?.status ?? "";
@@ -207,7 +193,7 @@ export async function shop(
         "query{order{openExternalOperations(first:100){items{orderId commands{key action status}}}}}",
       )
     ).order.openExternalOperations.items.find((o) => o.orderId === orderId)?.commands ?? [];
-  return { admin, call, workspaceId, recordId, shirtId, mappings, link, faults, reports, boot, order, operations, enable, path };
+  return { admin, cmssy, workspaceId, recordId, shirtId, mappings, link, faults, reports, boot, order, operations, enable, path };
 }
 export type Shop = Awaited<ReturnType<typeof shop>>;
 export type { Command };

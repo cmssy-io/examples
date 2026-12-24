@@ -1,7 +1,8 @@
 # Commerce connector
 
-An ERP owns the stock and cmssy sells from it. This is a reference connector for that case: plain
-HTTP and GraphQL, no SDK, and a small ERP simulator, so every step is visible. Replace
+An ERP owns the stock and cmssy sells from it. This is a reference connector for that case, with
+a small ERP simulator. It speaks plain HTTP and GraphQL, so every step is visible, and can use the SDK
+instead: see [With the SDK](#with-the-sdk). Replace
 [`src/erp.ts`](./src/erp.ts) with calls to your system and keep the rest.
 
 > **Not available to customers yet.** A cmssy server refuses the `inventory.command` subscription
@@ -175,6 +176,16 @@ Webhooks tell you sooner, the change feed tells you everything. [`src/changes.ts
 3. On `RESYNC_REQUIRED` go back to step 1. The cursor is too old, the feed started over, or your key
    may read more than before.
 
+## With the SDK
+
+[`src/cmssy.ts`](./src/cmssy.ts) lists what the connector asks of cmssy and does it over plain HTTP.
+[`src/cmssy-sdk.ts`](./src/cmssy-sdk.ts) does the same with `@cmssy/core/commerce`: types from the
+schema, checked signatures, repeated reads and writes that are sent once. The rest of the connector
+does not know which one it has.
+
+Set `CMSSY_CLIENT=sdk` in `.env` to run with it. `pnpm run acceptance:sdk` proves that both behave the
+same.
+
 ## Rules that hold everywhere
 
 **Amounts** are whole numbers in minor units: `1230` is 12.30 in USD, `1230` is 1230 in JPY.
@@ -241,6 +252,7 @@ the answer arrives. Never place the order again to get past it.
 pnpm test                # the parts, without a server
 pnpm run check:schema    # every operation here and in src/ against the schema
 pnpm run acceptance      # the whole story against a local cmssy
+pnpm run acceptance:sdk  # the same story through @cmssy/core
 ```
 
 `acceptance` creates its own accounts and shops, so it runs only against a local backend. Two

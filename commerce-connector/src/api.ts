@@ -11,6 +11,10 @@ export class ApiError extends Error {
   }
 }
 
+// The errors of this file and of the SDK both carry a code.
+export const errorCode = (error: unknown) =>
+  error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : null;
+
 // NO_ANSWER means that the write may or may not have happened. Repeat it with
 // the same idempotency key, or read its result. Never invent a new key.
 export const NO_ANSWER = "NO_ANSWER";

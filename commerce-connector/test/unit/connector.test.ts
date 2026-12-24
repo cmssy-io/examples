@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ApiError, type Api } from "../../src/api.js";
 import { mirror } from "../../src/changes.js";
+import { overHttp } from "../../src/cmssy.js";
 import { connector, totals } from "../../src/connector.js";
 import { erp, type Command } from "../../src/erp.js";
 import { sign, verify } from "../../src/signature.js";
@@ -109,7 +110,7 @@ describe("connector", () => {
       return { order: { openExternalOperations: page } } as T;
     };
     const service = connector({
-      api, erp: system, secret: "s", now, outboxPath: join(dir, "outbox.json"),
+      cmssy: overHttp(api, "s"), erp: system, now, outboxPath: join(dir, "outbox.json"),
       mappings: [{ itemId: "A", target: { recordId: "r", variantId: "v" } }],
     });
     const port = await service.start();
@@ -175,7 +176,7 @@ describe("mirror", () => {
       if (name === "Order") return { order: { get: null } } as T;
       return { changes: { list: { nextCursor: "c2", hasMore: false, items: [{ type: "ORDER", objectId: "1" }] } } } as T;
     };
-    const copy = mirror(api, join(dir, "mirror.json"));
+    const copy = mirror(overHttp(api, "s"), join(dir, "mirror.json"));
     expect(await copy.catchUp()).toBe("REBUILT");
     expect(asked).toEqual(["Cursor", "Orders"]);
     expect(copy.orders()).toEqual({ "1": { id: "1" } });

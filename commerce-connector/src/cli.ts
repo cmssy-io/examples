@@ -1,9 +1,10 @@
 import { mkdirSync } from "node:fs";
 import { api } from "./api.js";
 import { mirror } from "./changes.js";
+import { overHttp } from "./cmssy.js";
+import { overSdk } from "./cmssy-sdk.js";
 import { connector } from "./connector.js";
 import { erp } from "./erp.js";
-import { BIND } from "./operations.js";
 import { createConnection, handOverStock, PRODUCT, PRODUCT_MODEL, qualify, signIn } from "./setup.js";
 import { store } from "./store.js";
 
@@ -25,7 +26,10 @@ const admin = () => signIn(url, env("CMSSY_WORKSPACE_ID"), env("CMSSY_EMAIL"), e
 const own = () => {
   const { token, webhookSecret, recordId } = saved.read();
   if (!token || !webhookSecret || !recordId) throw new Error("Run `pnpm connect` first");
-  return { token, webhookSecret, recordId, call: api(url, { authorization: `Bearer ${token}` }) };
+  const cmssy = process.env.CMSSY_CLIENT === "sdk"
+    ? overSdk(url, token, webhookSecret)
+    : overHttp(api(url, { authorization: `Bearer ${token}` }), webhookSecret);
+  return { cmssy, recordId };
 };
 
 const commands: Record<string, () => Promise<void>> = {
@@ -46,7 +50,7 @@ const commands: Record<string, () => Promise<void>> = {
     });
     saved.write((state) => Object.assign(state, { ...connection, recordId }));
     await handOverStock(call, connection.integrationId);
-    await own().call(BIND, {
+    await own().cmssy.bind({
       key: { externalType: "item", externalId: ITEM },
       target: { kind: "PRODUCT", id: recordId },
     });
@@ -56,11 +60,10 @@ const commands: Record<string, () => Promise<void>> = {
     console.log("Connected. The keys are in data/connection.json. Next: pnpm start");
   },
   async start() {
-    const { call, webhookSecret, recordId } = own();
+    const { cmssy, recordId } = own();
     const service = connector({
-      api: call,
+      cmssy,
       erp: system,
-      secret: webhookSecret,
       outboxPath: "data/outbox.json",
       mappings: [{ itemId: ITEM, target: { recordId } }],
       port: Number(process.env.PORT ?? 8787),
@@ -77,7 +80,7 @@ const commands: Record<string, () => Promise<void>> = {
     console.log("The connector passed. The shop sells from the ERP now.");
   },
   async changes() {
-    const copy = mirror(own().call, "data/orders.json");
+    const copy = mirror(own().cmssy, "data/orders.json");
     console.log(await copy.catchUp(), Object.values(copy.orders()));
   },
 };

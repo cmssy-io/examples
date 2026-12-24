@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { rmSync } from "node:fs";
-import { ANNOUNCE, BIND, CHANGES, IMPORT_SALE, RESOLVE, STOCK } from "../../src/operations.js";
 import { pool, qualify } from "../../src/setup.js";
 import { account, advance, code, jobs, now, shop, until, type Shop } from "./world.js";
 
@@ -59,17 +58,16 @@ step("sells nothing before the connector passed its test run", async () => {
 
 step("maps an ERP item to a product and refuses a second meaning of the same item", async () => {
   const key = { externalType: "item", externalId: "MUG-1" };
-  const target = { kind: "PRODUCT", id: s.recordId };
-  assert.equal(await code(s.call(BIND, { key, target })), "OK");
-  assert.equal(await code(s.call(BIND, { key, target })), "OK");
-  assert.equal(await code(s.call(BIND, { key, target: { kind: "PRODUCT", id: s.shirtId } })), "CONFLICT");
-  const { reference } = await s.call<{ reference: { resolve: { target: { id: string } } } }>(RESOLVE, { key });
-  assert.equal(reference.resolve.target.id, s.recordId);
+  const target = { kind: "PRODUCT" as const, id: s.recordId };
+  assert.equal(await code(s.cmssy.bind({ key, target })), "OK");
+  assert.equal(await code(s.cmssy.bind({ key, target })), "OK");
+  assert.equal(await code(s.cmssy.bind({ key, target: { kind: "PRODUCT", id: s.shirtId } })), "CONFLICT");
+  assert.equal((await s.cmssy.resolve(key)).target?.id, s.recordId);
   await app.service.syncStock();
   await advance(1_000);
   await app.service.syncStock();
-  const { inventory } = await s.call<{ inventory: { get: { owner: string; available: number } } }>(STOCK, { target: { recordId: s.recordId } });
-  assert.deepEqual([inventory.get.owner, inventory.get.available], ["EXTERNAL", 1]);
+  const { owner, available } = await s.cmssy.stock({ recordId: s.recordId });
+  assert.deepEqual([owner, available], ["EXTERNAL", 1]);
 });
 
 step("holds the size that was ordered, not the other one", async () => {
@@ -78,7 +76,7 @@ step("holds the size that was ordered, not the other one", async () => {
   app.erp.count("SHIRT-M", 1);
   for (const { itemId, target } of s.mappings.slice(1))
     assert.equal(
-      await code(s.call(BIND, {
+      await code(s.cmssy.bind({
         key: { externalType: "item", externalId: itemId },
         target: { kind: "VARIANT", id: target.recordId, variantId: target.variantId },
       })),
@@ -220,12 +218,11 @@ step("imports a marketplace sale once and sends no command for it", async () => 
     },
     stock: { mode: "ERP", epoch, reference: "WZ/1" },
   };
-  const send = async () =>
-    (await s.call<{ salesImport: { import: { orderId: string; status: string } } }>(IMPORT_SALE, variables)).salesImport.import;
+  const send = () => s.cmssy.importSale(variables);
   const [first, again] = [await send(), await send()];
   assert.equal(first.status, "IMPORTED");
   assert.equal(again.orderId, first.orderId);
-  assert.equal((await s.operations(first.orderId)).length, 0);
+  assert.equal((await s.operations(first.orderId!)).length, 0);
   assert.equal(free(), 15);
 });
 
@@ -246,7 +243,7 @@ step("rebuilds after 48 hours without the connector, and after a lost cursor", a
   assert.equal(free(), 15);
 
   const { mirror } = await import("../../src/changes.js");
-  const rebuilt = mirror(s.call, s.path("rebuilt.json"));
+  const rebuilt = mirror(s.cmssy, s.path("rebuilt.json"));
   assert.equal(await rebuilt.catchUp(), "REBUILT");
   assert.deepEqual(rebuilt.orders(), orders);
 });
@@ -254,14 +251,12 @@ step("rebuilds after 48 hours without the connector, and after a lost cursor", a
 step("keeps a second workspace apart", async () => {
   const order = await s.order(1);
   const command = await until("a command", async () => (await s.operations(order.id))[0]);
-  assert.equal(await code(other.call("mutation($input:ReportExternalOperationInput!){order{reportExternalOperation(input:$input){key}}}", {
-    input: { orderId: order.id, poolId: s.workspaceId, key: command.key, result: "REJECTED" },
-  })), "FORBIDDEN");
+  assert.equal(
+    await code(other.cmssy.report({ orderId: order.id, poolId: s.workspaceId, key: command.key, result: "REJECTED" })),
+    "FORBIDDEN",
+  );
   assert.equal((await other.operations(order.id)).length, 0);
-  const { reference } = await other.call<{ reference: { resolve: { status: string; target: unknown } } }>(RESOLVE, {
-    key: { externalType: "item", externalId: "MUG-1" },
-  });
-  assert.equal(reference.resolve.target, null);
+  assert.equal((await other.cmssy.resolve({ externalType: "item", externalId: "MUG-1" })).target, null);
   assert.equal(await code(other.order()), "CONFLICT");
   await order.is("HELD");
 });
@@ -280,11 +275,11 @@ step("rebuilds when cmssy no longer knows the cursor", async () => {
   await other.enable(true);
   await caughtUp();
   assert.notEqual(second.copy.cursor(), cursor);
-  assert.equal(await code(other.call(CHANGES, { after: cursor })), "REBUILT");
+  assert.equal(await code(other.cmssy.changes(cursor!)), "REBUILT");
 });
 
 step("stops selling when the connector changed until it is tested again", async () => {
-  await s.call(ANNOUNCE, { version: "2.0.0", contract: 1 });
+  await s.cmssy.announce({ version: "2.0.0", contract: 1 });
   assert.equal(await code(s.order()), "CONFLICT");
 });
 
