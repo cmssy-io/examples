@@ -35,7 +35,8 @@ pnpm run changes         # prints a copy of the orders
 
 `connect` writes the key and the webhook secret to `data/connection.json`, readable by you only, and
 never prints them. When it stops half-way, correct what it names and run it again. If a step was done
-but its answer never came, `connect` meets what that step made: remove it in the panel first.
+but its answer never came, `connect` makes it again. Look in the panel first and remove a model, a
+product, a connection or a webhook endpoint that `data/connection.json` does not name.
 
 A test run sells its test items: it needs 2 free units of one and 1 of the other. `pnpm start` counts
 them anew, so restart it before you run `qualify` again.
