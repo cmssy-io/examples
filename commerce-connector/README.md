@@ -195,7 +195,7 @@ same.
 bytes before parsing and refuse anything older than five minutes.
 
 **Duplicates.** A webhook can arrive twice and out of order. Use the command `key`, the change `id`
-and the object `version`.
+and the `version`, which grows for the same `type`, `objectId` and `variantId`.
 
 **Delivery.** Any answer but 2xx is tried again, 8 attempts in all. Then the event is gone, and
 `openExternalOperations` and the change feed are how you find what it said.
