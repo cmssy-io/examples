@@ -1,0 +1,32 @@
+{
+  "name": "cmssy-example-commerce-connector",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reference connector: an external system owns the stock, cmssy sells from it. Plain GraphQL or the SDK, a small ERP simulator and an acceptance test.",
+  "engines": {
+    "node": ">=22.13.0 <23"
+  },
+  "scripts": {
+    "connect": "tsx --env-file-if-exists=.env src/cli.ts connect",
+    "start": "tsx --env-file-if-exists=.env src/cli.ts start",
+    "qualify": "tsx --env-file-if-exists=.env src/cli.ts qualify",
+    "changes": "tsx --env-file-if-exists=.env src/cli.ts changes",
+    "test": "vitest run test/unit",
+    "acceptance:sdk": "CMSSY_CLIENT=sdk tsx --env-file-if-exists=.env test/acceptance/run.ts",
+    "acceptance": "tsx --env-file-if-exists=.env test/acceptance/run.ts",
+    "check:schema": "tsx test/check-schema.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cmssy/core": "20.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "graphql": "^16.11.0",
+    "tsx": "^4.23.13",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.1"
+  },
+  "packageManager": "pnpm@11.1.2"
+}
