@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 vi.mock("@/cmssy.config", () => ({
@@ -10,13 +11,7 @@ vi.mock("@/cmssy.config", () => ({
 vi.mock("@/lib/cmssy/member-token", () => ({ memberAccessToken: vi.fn() }));
 vi.mock("@/services/channel", () => ({ activeChannel: vi.fn() }));
 vi.mock("@/lib/cmssy/preview-secret", () => ({ previewSecret: vi.fn() }));
-vi.mock("@cmssy/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@cmssy/core")>()),
-  createCmssyClient: () => ({ resolveWorkspaceId: async () => "w1" }),
-  getBuyerPrices: vi.fn(async () => []),
-}));
 
-const { getBuyerPrices } = await import("@cmssy/core");
 const { memberAccessToken } = await import("@/lib/cmssy/member-token");
 const { activeChannel } = await import("@/services/channel");
 const { previewSecret } = await import("@/lib/cmssy/preview-secret");
@@ -24,7 +19,6 @@ const { loadPriceOverlay, settleOverlay } = await import("./prices");
 type Viewer = import("./prices").Viewer;
 
 const viewer = (channelCurrency: string | null): Viewer => ({
-  workspaceId: "w1",
   accessToken: undefined,
   channel: "eu-export",
   channelCurrency,
@@ -65,20 +59,51 @@ describe("catalogue and product pricing", () => {
       probe: null,
     });
     vi.mocked(previewSecret).mockResolvedValue(secret);
-    vi.mocked(getBuyerPrices).mockClear();
   };
-  const sentSecret = (mock: { mock: { calls: unknown[][] } }) =>
-    (mock.mock.calls[0]?.[2] as { previewSecret?: string }).previewSecret;
+  const memberPrices = async () => {
+    const sent: { variables: Record<string, unknown>; headers: Headers }[] = [];
+    vi.stubGlobal("fetch", async (_url: unknown, init: RequestInit) => {
+      const { query, variables } = JSON.parse(String(init.body));
+      if (query.includes("siteConfig")) {
+        return Response.json({
+          data: {
+            public: {
+              siteConfig: { workspaceId: "w1", defaultLanguage: "en" },
+            },
+          },
+        });
+      }
+      sent.push({ variables, headers: new Headers(init.headers) });
+      return Response.json({ data: { account: { prices: [] } } });
+    });
+    await loadPriceOverlay([{ recordId: "p1" }]);
+    return sent[0];
+  };
 
   it("sends the draft secret with the member's product prices", async () => {
     signedIn("draft-secret");
-    await loadPriceOverlay([{ recordId: "p1" }]);
-    expect(sentSecret(vi.mocked(getBuyerPrices))).toBe("draft-secret");
+
+    const request = await memberPrices();
+
+    expect(request.variables.previewSecret).toBe("draft-secret");
   });
 
   it("sends no secret outside draft mode", async () => {
     signedIn(undefined);
-    await loadPriceOverlay([{ recordId: "p1" }]);
-    expect(sentSecret(vi.mocked(getBuyerPrices))).toBeUndefined();
+
+    const request = await memberPrices();
+
+    expect(request.variables).toEqual({
+      workspaceId: "w1",
+      items: [{ recordId: "p1" }],
+    });
+  });
+
+  it("reads the prices as the member", async () => {
+    signedIn(undefined);
+
+    const request = await memberPrices();
+
+    expect(request.headers.get("authorization")).toBe("Bearer member-token");
   });
 });
