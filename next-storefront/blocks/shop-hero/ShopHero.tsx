@@ -14,7 +14,10 @@ import styles from "./ShopHero.module.css";
 export const shopHeroProps = {
   heading: fields.text({ label: "Heading", required: true }),
   text: fields.textarea({ label: "Text" }),
-  media: fields.media({ label: "Background image" }),
+  media: fields.media({
+    label: "Background image",
+    acceptedTypes: ["image"],
+  }),
   primaryButtonText: fields.text({ label: "Primary button text" }),
   primaryButtonUrl: fields.link({ label: "Primary button URL" }),
   secondaryButtonText: fields.text({ label: "Secondary button text" }),
@@ -61,7 +64,7 @@ export default function ShopHero({
             alt=""
             fill
             preload
-            sizes="(max-width: 760px) 150vw, (max-width: 1536px) 100vw, 1536px"
+            sizes="(max-width: 480px) 152vw, (max-width: 940px) 940px, (max-width: 1536px) 100vw, 1536px"
             className={styles.image}
           />
         </div>
