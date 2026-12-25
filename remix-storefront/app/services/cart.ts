@@ -33,67 +33,62 @@ export interface CheckoutInput {
 }
 
 export function getCart(auth: ShopAuth): Promise<Cart | null> {
-  return cartRequest(auth, CartDocument, (workspaceId) => ({
-    workspaceId,
-  })).then((data) => data.cart.get);
+  return cartRequest(auth, CartDocument, {}).then((data) => data.cart.get);
 }
 
 export function addToCart(auth: ShopAuth, input: AddToCartInput): Promise<Cart> {
-  return cartRequest(auth, AddToCartDocument, (workspaceId) => ({
-    input: { workspaceId, ...input },
-  })).then((data) => data.cart.addItem);
+  return cartRequest(auth, AddToCartDocument, input).then(
+    (data) => data.cart.addItem,
+  );
 }
 
 export function updateItem(
   auth: ShopAuth,
   input: UpdateItemInput,
 ): Promise<Cart> {
-  return cartRequest(auth, UpdateCartItemDocument, (workspaceId) => ({
-    input: { workspaceId, ...input },
-  })).then((data) => data.cart.updateItem);
+  return cartRequest(auth, UpdateCartItemDocument, input).then(
+    (data) => data.cart.updateItem,
+  );
 }
 
 export function removeItem(auth: ShopAuth, itemId: string): Promise<Cart> {
-  return cartRequest(auth, RemoveCartItemDocument, (workspaceId) => ({
-    workspaceId,
-    itemId,
-  })).then((data) => data.cart.removeItem);
+  return cartRequest(auth, RemoveCartItemDocument, { itemId }).then(
+    (data) => data.cart.removeItem,
+  );
 }
 
 export function clearCart(auth: ShopAuth): Promise<Cart> {
-  return cartRequest(auth, ClearCartDocument, (workspaceId) => ({
-    workspaceId,
-  })).then((data) => data.cart.clear);
+  return cartRequest(auth, ClearCartDocument, {}).then(
+    (data) => data.cart.clear,
+  );
 }
 
 export function applyDiscount(auth: ShopAuth, code: string): Promise<Cart> {
-  return cartRequest(auth, ApplyDiscountDocument, (workspaceId) => ({
-    workspaceId,
-    code,
-  })).then((data) => data.cart.applyDiscount);
+  return cartRequest(auth, ApplyDiscountDocument, { code }).then(
+    (data) => data.cart.applyDiscount,
+  );
 }
 
 export function removeDiscount(auth: ShopAuth): Promise<Cart> {
-  return cartRequest(auth, RemoveDiscountDocument, (workspaceId) => ({
-    workspaceId,
-  })).then((data) => data.cart.removeDiscount);
+  return cartRequest(auth, RemoveDiscountDocument, {}).then(
+    (data) => data.cart.removeDiscount,
+  );
 }
 
 export function setShippingMethod(
   auth: ShopAuth,
   shippingMethodId: string | null,
 ): Promise<Cart> {
-  return cartRequest(auth, SetShippingMethodDocument, (workspaceId) => ({
-    workspaceId,
+  return cartRequest(auth, SetShippingMethodDocument, {
     shippingMethodId,
-  })).then((data) => data.cart.setShippingMethod);
+  }).then((data) => data.cart.setShippingMethod);
 }
 
 export function checkout(
   auth: ShopAuth,
   input: CheckoutInput,
 ): Promise<CheckoutOrder> {
-  return cartRequest(auth, CheckoutDocument, (workspaceId) => ({
-    input: { workspaceId, ...input },
-  })).then((data) => data.cart.checkout);
+  return cartRequest(auth, CheckoutDocument, input).then(
+    (data) => data.cart.checkout,
+  );
 }

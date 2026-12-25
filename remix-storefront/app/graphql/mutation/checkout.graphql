@@ -1,6 +1,22 @@
-mutation Checkout($input: CheckoutInput!) {
+mutation Checkout(
+  $workspaceId: ID!
+  $customerEmail: String!
+  $poNumber: String
+  $customerNote: String
+  $customFields: JSON
+  $shippingAddress: ShippingAddressInput
+) {
   cart {
-    checkout(input: $input) {
+    checkout(
+      input: {
+        workspaceId: $workspaceId
+        customerEmail: $customerEmail
+        poNumber: $poNumber
+        customerNote: $customerNote
+        customFields: $customFields
+        shippingAddress: $shippingAddress
+      }
+    ) {
       id
       orderNumber
       state
