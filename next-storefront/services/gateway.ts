@@ -3,6 +3,7 @@ import {
   type CmssyTypedDocument,
   type ScopedVariables,
 } from "@cmssy/core";
+import type { TypedDocumentString } from "@/graphql/generated/graphql";
 import { retryMode } from "@/lib/cmssy/retry-mode";
 import { cmssy } from "@/cmssy.config";
 import type { Models } from "@/graphql/models";
@@ -14,7 +15,9 @@ export interface VisitorContext {
   channel?: string | null;
 }
 
-export function isMutation(document: { toString(): string }): boolean {
+export function isMutation<Result, Variables>(
+  document: TypedDocumentString<Result, Variables>,
+): boolean {
   return /^\s*mutation\b/.test(String(document));
 }
 
@@ -28,7 +31,7 @@ export function publicRequest<Result, Variables>(
 }
 
 export function visitorRequest<Result, Variables>(
-  document: CmssyTypedDocument<Result, Variables>,
+  document: TypedDocumentString<Result, Variables>,
   variables: ScopedVariables<Variables>,
   { headers, channel }: VisitorContext,
 ): Promise<Result> {

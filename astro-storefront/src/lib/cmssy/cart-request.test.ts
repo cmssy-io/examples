@@ -63,6 +63,15 @@ describe("cartRequest", () => {
     expect(query).not.toHaveBeenCalled();
   });
 
+  it("rejects when the retry mode is not one, so a caller's catch sees it", async () => {
+    vi.stubEnv("CMSSY_RETRY_MODE", "sometimes");
+    wire();
+
+    await expect(cartRequest(auth, CartDocument, {})).rejects.toThrow(
+      /CMSSY_RETRY_MODE/,
+    );
+  });
+
   it("reads with the retry mode of the deployment", async () => {
     vi.stubEnv("CMSSY_RETRY_MODE", "build");
     const query = vi.spyOn(client.graphql, "query").mockResolvedValue({});

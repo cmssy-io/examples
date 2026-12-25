@@ -1,4 +1,5 @@
-import type { CmssyTypedDocument, ScopedVariables } from "@cmssy/core";
+import type { ScopedVariables } from "@cmssy/core";
+import type { TypedDocumentString } from "../../graphql/generated/graphql";
 import { client } from "../../services/gateway";
 import { retryMode } from "./retry-mode";
 import { visitorHeaders } from "./visitor-headers";
@@ -8,13 +9,15 @@ export interface ShopAuth {
   visitorAddress: string | null;
 }
 
-function isMutation(document: { toString(): string }): boolean {
+function isMutation<Result, Variables>(
+  document: TypedDocumentString<Result, Variables>,
+): boolean {
   return /^\s*mutation\b/.test(String(document));
 }
 
-export function cartRequest<Result, Variables>(
+export async function cartRequest<Result, Variables>(
   auth: ShopAuth,
-  document: CmssyTypedDocument<Result, Variables>,
+  document: TypedDocumentString<Result, Variables>,
   variables: ScopedVariables<Variables>,
 ): Promise<Result> {
   const headers = {
