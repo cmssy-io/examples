@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { API_TOKEN_HEADER_NAME, CLIENT_IP_HEADER_NAME } from "@cmssy/core";
 import {
   AddToCartDocument,
   CartDocument,
@@ -23,7 +24,7 @@ vi.mock("@/cmssy.config", () => ({
 }));
 vi.mock("next/headers", () => ({
   cookies: async () => jar,
-  headers: async () => new Headers(),
+  headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7" }),
 }));
 vi.mock("@/lib/cmssy/member-token", () => ({ memberAccessToken: vi.fn() }));
 vi.mock("@/services/channel", () => ({ activeChannelKey: vi.fn() }));
@@ -62,6 +63,9 @@ describe("cartRequest", () => {
     jar.set.mockClear();
     vi.mocked(memberAccessToken).mockResolvedValue(undefined);
     vi.mocked(activeChannelKey).mockResolvedValue(null);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("reads the cart with the visitor's cart session and mints none", async () => {
@@ -103,6 +107,21 @@ describe("cartRequest", () => {
     expect(sent[1].headers.get("authorization")).toBe("Bearer member-token");
   });
 
+  it("names the shopper's address on a read and on a change", async () => {
+    vi.stubEnv("CMSSY_API_TOKEN", "server-token");
+    const sent = wire();
+
+    await cartRequest(CartDocument, {});
+    await cartRequest(AddToCartDocument, line);
+
+    expect(
+      sent.map((request) => request.headers.get(CLIENT_IP_HEADER_NAME)),
+    ).toEqual(["203.0.113.7", "203.0.113.7"]);
+    expect(
+      sent.map((request) => request.headers.get(API_TOKEN_HEADER_NAME)),
+    ).toEqual(["server-token", "server-token"]);
+  });
+
   it("fills the workspace and the visitor's channel the caller never passes", async () => {
     vi.mocked(activeChannelKey).mockResolvedValue("b2b");
     const sent = wire();
@@ -114,6 +133,15 @@ describe("cartRequest", () => {
       workspaceId: "w1",
       channel: "b2b",
     });
+  });
+
+  it("sends the visitor's channel with a cart read", async () => {
+    vi.mocked(activeChannelKey).mockResolvedValue("b2b");
+    const sent = wire();
+
+    await cartRequest(CartDocument, {});
+
+    expect(sent[0].variables).toEqual({ workspaceId: "w1", channel: "b2b" });
   });
 
   it("sends the channel only to a document that declares it", async () => {
