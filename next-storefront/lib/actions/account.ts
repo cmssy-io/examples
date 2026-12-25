@@ -1,8 +1,8 @@
 "use server";
 
-import { CmssyGraphqlError } from "@cmssy/core";
 import * as accountService from "@/services/account";
 import { toSessionPayload } from "@/lib/cmssy/access-claims";
+import { apiRefusal } from "@/lib/cmssy/api-refusal";
 import { clearCartToken } from "@/lib/cmssy/cart-cookie";
 import { clearSession, writeSession } from "@/lib/cmssy/session";
 
@@ -17,9 +17,8 @@ async function refused(
   try {
     return await run();
   } catch (error) {
-    if (error instanceof CmssyGraphqlError) {
-      return { ok: false, message: error.message };
-    }
+    const refusal = apiRefusal(error);
+    if (refusal) return { ok: false, message: refusal.message };
     throw error;
   }
 }

@@ -1,6 +1,6 @@
 "use server";
 
-import { CmssyGraphqlError } from "@cmssy/core";
+import { apiRefusal } from "@/lib/cmssy/api-refusal";
 import { submitForm } from "@/services/forms";
 
 export interface FormActionResult {
@@ -22,8 +22,9 @@ export async function submitFormAction(
       redirectUrl: result.redirectUrl ?? null,
     };
   } catch (error) {
-    if (error instanceof CmssyGraphqlError) {
-      return { ok: false, message: error.message, redirectUrl: null };
+    const refusal = apiRefusal(error);
+    if (refusal) {
+      return { ok: false, message: refusal.message, redirectUrl: null };
     }
     throw error;
   }

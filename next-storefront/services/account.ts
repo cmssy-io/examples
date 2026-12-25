@@ -24,18 +24,14 @@ function signedIn<R>(data: R | null): R {
 }
 
 export async function getMyProfile(): Promise<MemberProfile | null> {
-  const data = await memberRequest(MyProfileDocument, (workspaceId) => ({
-    workspaceId,
-  }));
+  const data = await memberRequest(MyProfileDocument, {});
   return data?.account.profile ?? null;
 }
 
 export async function updateMyProfile(
   fields: Record<string, unknown>,
 ): Promise<MemberProfile> {
-  const data = await memberRequest(MemberUpdateProfileDocument, () => ({
-    fields,
-  }));
+  const data = await memberRequest(MemberUpdateProfileDocument, { fields });
   return signedIn(data).siteMember.updateProfile;
 }
 
@@ -43,10 +39,10 @@ export async function changeMyPassword(
   currentPassword: string,
   newPassword: string,
 ): Promise<AuthTokenResult> {
-  const data = await memberRequest(MemberChangePasswordDocument, () => ({
+  const data = await memberRequest(MemberChangePasswordDocument, {
     currentPassword,
     newPassword,
-  }));
+  });
   return signedIn(data).siteMember.changePassword;
 }
 
@@ -54,10 +50,10 @@ export async function requestLoginChange(
   newLogin: string,
   currentPassword: string,
 ): Promise<AuthResult> {
-  const data = await memberRequest(MemberRequestLoginChangeDocument, () => ({
+  const data = await memberRequest(MemberRequestLoginChangeDocument, {
     newLogin,
     currentPassword,
-  }));
+  });
   return signedIn(data).siteMember.requestLoginChange;
 }
 
@@ -93,8 +89,8 @@ export function resetPassword(
 export async function deleteMyAccount(
   currentPassword: string,
 ): Promise<AuthResult> {
-  const data = await memberRequest(MemberDeleteAccountDocument, () => ({
+  const data = await memberRequest(MemberDeleteAccountDocument, {
     currentPassword,
-  }));
+  });
   return signedIn(data).siteMember.deleteAccount;
 }

@@ -1,6 +1,20 @@
-mutation AddToCart($input: AddToCartInput!) {
+mutation AddToCart(
+  $workspaceId: ID!
+  $channel: String
+  $recordId: ID!
+  $quantity: Int!
+  $variantSelections: JSON
+) {
   cart {
-    addItem(input: $input) {
+    addItem(
+      input: {
+        workspaceId: $workspaceId
+        channel: $channel
+        recordId: $recordId
+        quantity: $quantity
+        variantSelections: $variantSelections
+      }
+    ) {
       id
       status
       itemCount
