@@ -12,23 +12,26 @@
   padding-block: clamp(50px, 5vw, 78px);
 }
 .stage::before,
-.stage::after {
-  content: "";
+.background {
   position: absolute;
   z-index: -1;
   inset-block: 0;
 }
 .stage::before {
+  content: "";
   inset-inline: 0;
   box-shadow: 0 0 0 100vmax #020820;
   clip-path: inset(0 -100vmax);
   background: #020820;
 }
-.stage::after {
+.background {
   right: calc(-1 * var(--shop-gutter));
   width: 106%;
-  background: url("/bearing.webp") center / cover no-repeat;
   mask-image: linear-gradient(90deg, transparent 26%, black 57%);
+}
+.image {
+  object-fit: cover;
+  object-position: center;
 }
 .copy {
   width: 51%;
@@ -144,7 +147,7 @@
   margin-top: 1px;
 }
 @media (min-width: 1537px) {
-  .stage::after {
+  .background {
     mask-image: linear-gradient(
       90deg,
       transparent 26%,
@@ -157,10 +160,11 @@
   .copy {
     width: 54%;
   }
-  .stage::after {
-    background-size: cover;
-    background-position: 51% center;
+  .background {
     width: 100%;
+  }
+  .image {
+    object-position: 51% center;
   }
   .actions :global(.shop-btn) {
     font-size: 14px;
@@ -178,9 +182,11 @@
   .copy {
     width: 60%;
   }
-  .stage::after {
-    background-position: 46% center;
+  .background {
     mask-image: linear-gradient(90deg, transparent 49%, black 71%);
+  }
+  .image {
+    object-position: 46% center;
   }
   .props span {
     display: none;
@@ -222,14 +228,14 @@
   .actions svg {
     width: 16px;
   }
-  .stage::after {
+  .background {
     width: calc(100% + 2 * var(--shop-gutter));
     top: auto;
     height: clamp(264px, 76vw, 355px);
-    background-size: max(100%, min(156vw, 730px)) auto;
-    background-position: right center;
-    background-repeat: no-repeat;
     mask-image: linear-gradient(transparent, black 14%);
+  }
+  .image {
+    object-position: right center;
   }
   .spot {
     bottom: 20px;

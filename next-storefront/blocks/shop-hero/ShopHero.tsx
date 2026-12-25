@@ -1,5 +1,6 @@
+import Image from "next/image";
 import { CmssyLink } from "@/components/cmssy-link";
-import { fields, type BlockProps } from "@cmssy/react";
+import { fields, mediaUrl, type BlockProps } from "@cmssy/react";
 import {
   ArrowIcon,
   BoltIcon,
@@ -13,6 +14,7 @@ import styles from "./ShopHero.module.css";
 export const shopHeroProps = {
   heading: fields.text({ label: "Heading", required: true }),
   text: fields.textarea({ label: "Text" }),
+  media: fields.media({ label: "Background image" }),
   primaryButtonText: fields.text({ label: "Primary button text" }),
   primaryButtonUrl: fields.link({ label: "Primary button URL" }),
   secondaryButtonText: fields.text({ label: "Secondary button text" }),
@@ -47,11 +49,22 @@ export default function ShopHero({
 
   if (!heading) return null;
 
+  const image = mediaUrl(content.media) ?? "/bearing.webp";
   const valueProps = (content.props ?? []).filter((prop) => prop.title);
 
   return (
     <section className={styles.hero}>
       <div className={styles.stage}>
+        <div className={styles.background}>
+          <Image
+            src={image}
+            alt=""
+            fill
+            preload
+            sizes="(max-width: 760px) 150vw, (max-width: 1536px) 100vw, 1536px"
+            className={styles.image}
+          />
+        </div>
         <div className={styles.copy}>
           <h1 className={styles.title}>{heading}</h1>
           {text ? <p className={styles.text}>{text}</p> : null}
