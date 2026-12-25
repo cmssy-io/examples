@@ -53,6 +53,17 @@ describe("cartRequest", () => {
     expect(sent[0].variables).toEqual({ ...line, workspaceId: "w1" });
   });
 
+  it("reads the cart with the visitor's cart session and address", async () => {
+    const sent = wire();
+
+    await cartRequest(auth, CartDocument, {});
+
+    expect(sent[0].headers.get("x-cart-session")).toBe("cart-1");
+    expect(sent[0].headers.get(CLIENT_IP_HEADER_NAME)).toBe("203.0.113.7");
+    expect(sent[0].headers.get(API_TOKEN_HEADER_NAME)).toBe("server-token");
+    expect(sent[0].variables).toEqual({ workspaceId: "w1" });
+  });
+
   it("sends a change as a mutation", async () => {
     const mutate = vi.spyOn(client.graphql, "mutate").mockResolvedValue({});
     const query = vi.spyOn(client.graphql, "query");
