@@ -15,6 +15,8 @@ export interface VisitorContext {
   channel?: string | null;
 }
 
+const DECLARES_CHANNEL = /\$channel\b/;
+
 export function isMutation<Result, Variables>(
   document: TypedDocumentString<Result, Variables>,
 ): boolean {
@@ -35,10 +37,13 @@ export function visitorRequest<Result, Variables>(
   variables: ScopedVariables<Variables>,
   { headers, channel }: VisitorContext,
 ): Promise<Result> {
-  const scoped = channel ? client.with({ channel }) : client;
+  const scoped: ScopedVariables<Variables> =
+    channel && DECLARES_CHANNEL.test(String(document))
+      ? { ...variables, channel }
+      : variables;
   return isMutation(document)
-    ? scoped.graphql.mutate(document, variables, { headers })
-    : scoped.graphql.query(document, variables, {
+    ? client.graphql.mutate(document, scoped, { headers })
+    : client.graphql.query(document, scoped, {
         headers,
         retry: retryMode(),
       });

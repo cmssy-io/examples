@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AddToCartDocument,
   CartDocument,
+  ProductBySkuDocument,
 } from "@/graphql/generated/graphql";
 import { CART_COOKIE } from "@/lib/cmssy/session-crypto";
 
@@ -113,6 +114,19 @@ describe("cartRequest", () => {
       workspaceId: "w1",
       channel: "b2b",
     });
+  });
+
+  it("sends the channel only to a document that declares it", async () => {
+    vi.mocked(activeChannelKey).mockResolvedValue("b2b");
+    const sent = wire();
+
+    await cartRequest(ProductBySkuDocument, {
+      modelSlug: "product",
+      sku: "BRG-1",
+      locale: "en",
+    });
+
+    expect(sent[0].variables).not.toHaveProperty("channel");
   });
 
   it("sends no channel for a visitor outside any channel", async () => {
