@@ -1,8 +1,9 @@
 "use server";
 
-import { CmssyGraphqlError } from "@cmssy/core";
+import type { CmssyGraphqlError } from "@cmssy/core";
 import type { ReturnLineInput } from "@/graphql/generated/graphql";
 import { requestReturn } from "@/services/orders";
+import { apiRefusal } from "@/lib/cmssy/api-refusal";
 import { shopLocale } from "@/lib/locale";
 import { copyFor, type ShopCopy } from "@/lib/shop-copy";
 
@@ -37,9 +38,10 @@ export async function requestReturnAction(input: {
     await requestReturn({ ...input, lines });
     return { requested: true };
   } catch (error) {
-    if (error instanceof CmssyGraphqlError) {
-      const key = REFUSALS[refusalReason(error) ?? ""];
-      return { error: key ? copy[key] : error.message };
+    const refusal = apiRefusal(error);
+    if (refusal) {
+      const key = REFUSALS[refusalReason(refusal) ?? ""];
+      return { error: key ? copy[key] : refusal.message };
     }
     return { error: copy.returnRequestFailed };
   }

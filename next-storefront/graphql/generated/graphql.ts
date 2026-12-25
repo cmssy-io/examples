@@ -9,32 +9,6 @@ export type AccountOrderScope =
   | 'COMPANY'
   | 'MINE';
 
-/** Input for adding an item to a cart */
-export type AddToCartInput = {
-  channel?: string | null | undefined;
-  notes?: string | null | undefined;
-  quantity: number;
-  /** ModelRecord ID (product) */
-  recordId: string | number;
-  variantSelections?: unknown;
-  workspaceId: string | number;
-};
-
-export type CheckoutInput = {
-  channel?: string | null | undefined;
-  /** Values for the order fields the customer can set (publicCart.orderFields), by key */
-  customFields?: unknown;
-  customerEmail: string;
-  /** Buyer's message for this order (distinct from admin notes) */
-  customerNote?: string | null | undefined;
-  /** The totalGross (minor units) the buyer was shown. If checkout computes another total it fails with CART_REPRICED and writes nothing. */
-  expectedTotal?: number | null | undefined;
-  /** Buyer's purchase-order reference, frozen on the order */
-  poNumber?: string | null | undefined;
-  shippingAddress?: ShippingAddressInput | null | undefined;
-  workspaceId: string | number;
-};
-
 export type FormActionType =
   | 'contact'
   | 'custom';
@@ -175,16 +149,6 @@ export type TaxTreatmentKind =
   | 'reverse_charge'
   | 'standard';
 
-/** Input for updating a cart item */
-export type UpdateCartItemInput = {
-  channel?: string | null | undefined;
-  itemId: string | number;
-  notes?: string | null | undefined;
-  /** Set to 0 to remove the item */
-  quantity?: number | null | undefined;
-  workspaceId: string | number;
-};
-
 export type PublicSiteConfigQueryVariables = Exact<{
   workspaceSlug: string;
 }>;
@@ -305,7 +269,11 @@ export type BuyerPricesQueryVariables = Exact<{
 export type BuyerPricesQuery = { account: { prices: Array<{ recordId: string, variantKey: string | null, currency: string, price: number, priceMax: number | null, listed: boolean, basePrice: number, source: PriceSource, listSource: PriceListSource | null, minQuantity: number, maxQuantity: number, increment: number, displayMode: PriceDisplayMode, taxRate: number, taxTreatmentKind: TaxTreatmentKind, tiers: Array<{ minQty: number, price: number }>, priceAmount: { net: number, tax: number, gross: number }, priceMaxAmount: { net: number, tax: number, gross: number } | null, basePriceAmount: { net: number, tax: number, gross: number } }> } };
 
 export type AddToCartMutationVariables = Exact<{
-  input: AddToCartInput;
+  workspaceId: string | number;
+  channel?: string | null | undefined;
+  recordId: string | number;
+  quantity: number;
+  variantSelections?: unknown;
 }>;
 
 
@@ -321,7 +289,14 @@ export type ApplyDiscountMutationVariables = Exact<{
 export type ApplyDiscountMutation = { cart: { applyDiscount: { id: string, status: string, itemCount: number, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, channel: string | null, displayMode: PriceDisplayMode, shippingTotal: number, amounts: { subtotal: { gross: number }, discount: { gross: number }, shipping: { gross: number } }, taxTreatment: { kind: TaxTreatmentKind, legalNote: string | null, buyerVatId: string | null, buyerVatCountry: string | null }, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null, amount: { gross: number } }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, unit: { net: number, gross: number }, line: { net: number, gross: number }, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
 export type CheckoutMutationVariables = Exact<{
-  input: CheckoutInput;
+  workspaceId: string | number;
+  channel?: string | null | undefined;
+  customerEmail: string;
+  poNumber?: string | null | undefined;
+  customerNote?: string | null | undefined;
+  customFields?: unknown;
+  shippingAddress?: ShippingAddressInput | null | undefined;
+  expectedTotal: number;
 }>;
 
 
@@ -478,7 +453,10 @@ export type SiteMemberVerifyEmailMutationVariables = Exact<{
 export type SiteMemberVerifyEmailMutation = { siteMember: { verifyEmail: { success: boolean, message: string } } };
 
 export type UpdateCartItemMutationVariables = Exact<{
-  input: UpdateCartItemInput;
+  workspaceId: string | number;
+  channel?: string | null | undefined;
+  itemId: string | number;
+  quantity: number;
 }>;
 
 
@@ -927,9 +905,17 @@ export const BuyerPricesDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<BuyerPricesQuery, BuyerPricesQueryVariables>;
 export const AddToCartDocument = new TypedDocumentString(`
-    mutation AddToCart($input: AddToCartInput!) {
+    mutation AddToCart($workspaceId: ID!, $channel: String, $recordId: ID!, $quantity: Int!, $variantSelections: JSON) {
   cart {
-    addItem(input: $input) {
+    addItem(
+      input: {
+        workspaceId: $workspaceId
+        channel: $channel
+        recordId: $recordId
+        quantity: $quantity
+        variantSelections: $variantSelections
+      }
+    ) {
       id
       status
       itemCount
@@ -1113,9 +1099,20 @@ export const ApplyDiscountDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<ApplyDiscountMutation, ApplyDiscountMutationVariables>;
 export const CheckoutDocument = new TypedDocumentString(`
-    mutation Checkout($input: CheckoutInput!) {
+    mutation Checkout($workspaceId: ID!, $channel: String, $customerEmail: String!, $poNumber: String, $customerNote: String, $customFields: JSON, $shippingAddress: ShippingAddressInput, $expectedTotal: Int!) {
   cart {
-    checkout(input: $input) {
+    checkout(
+      input: {
+        workspaceId: $workspaceId
+        channel: $channel
+        customerEmail: $customerEmail
+        poNumber: $poNumber
+        customerNote: $customerNote
+        customFields: $customFields
+        shippingAddress: $shippingAddress
+        expectedTotal: $expectedTotal
+      }
+    ) {
       id
       orderNumber
       state
@@ -1903,9 +1900,16 @@ export const SiteMemberVerifyEmailDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<SiteMemberVerifyEmailMutation, SiteMemberVerifyEmailMutationVariables>;
 export const UpdateCartItemDocument = new TypedDocumentString(`
-    mutation UpdateCartItem($input: UpdateCartItemInput!) {
+    mutation UpdateCartItem($workspaceId: ID!, $channel: String, $itemId: ID!, $quantity: Int!) {
   cart {
-    updateItem(input: $input) {
+    updateItem(
+      input: {
+        workspaceId: $workspaceId
+        channel: $channel
+        itemId: $itemId
+        quantity: $quantity
+      }
+    ) {
       id
       status
       itemCount

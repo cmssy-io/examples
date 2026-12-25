@@ -1,24 +1,13 @@
-import { createCmssyClient } from "@cmssy/core";
-import type { TypedDocumentString } from "@/graphql/generated/graphql";
-import { cmssy } from "@/cmssy.config";
-
-import { retryMode } from "@/lib/cmssy/retry-mode";
+import type { CmssyTypedDocument, ScopedVariables } from "@cmssy/core";
 import { visitorHeaders } from "@/lib/cmssy/visitor-headers";
+import { visitorRequest } from "@/services/gateway";
 
-const client = createCmssyClient(cmssy);
-
-export async function authRequest<R, V>(
-  document: TypedDocumentString<R, V>,
-  variables: V,
+export async function authRequest<Result, Variables>(
+  document: CmssyTypedDocument<Result, Variables>,
+  variables: ScopedVariables<Variables>,
   incoming?: Headers,
-): Promise<R> {
-  const workspaceId = await client.resolveWorkspaceId({ retry: retryMode() });
-  return client.query<R, V>(document, variables, {
-    public: true,
-    retry: retryMode(),
-    headers: {
-      ...(await visitorHeaders(incoming)),
-      "x-workspace-id": workspaceId,
-    },
+): Promise<Result> {
+  return visitorRequest(document, variables, {
+    headers: await visitorHeaders(incoming),
   });
 }

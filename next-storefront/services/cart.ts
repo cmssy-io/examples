@@ -37,84 +37,67 @@ export interface CheckoutInput {
 }
 
 export function getCart(): Promise<Cart | null> {
-  return cartRequest(
-    CartDocument,
-    (workspaceId, channel) => ({ workspaceId, channel }),
-  ).then((data) => data.cart.get);
+  return cartRequest(CartDocument, {}).then((data) => data.cart.get);
 }
 
 export function addToCart(input: AddToCartInput): Promise<Cart> {
-  return cartRequest(
-    AddToCartDocument,
-    (workspaceId, channel) => ({ input: { workspaceId, channel, ...input } }),
-  ).then((data) => data.cart.addItem);
+  return cartRequest(AddToCartDocument, input).then(
+    (data) => data.cart.addItem,
+  );
 }
 
 export function updateItem(input: UpdateItemInput): Promise<Cart> {
-  return cartRequest(
-    UpdateCartItemDocument,
-    (workspaceId, channel) => ({ input: { workspaceId, channel, ...input } }),
-  ).then((data) => data.cart.updateItem);
+  return cartRequest(UpdateCartItemDocument, input).then(
+    (data) => data.cart.updateItem,
+  );
 }
 
 export function removeItem(itemId: string): Promise<Cart> {
-  return cartRequest(
-    RemoveCartItemDocument,
-    (workspaceId, channel) => ({ workspaceId, channel, itemId }),
-  ).then((data) => data.cart.removeItem);
+  return cartRequest(RemoveCartItemDocument, { itemId }).then(
+    (data) => data.cart.removeItem,
+  );
 }
 
 export function clearCart(): Promise<Cart> {
-  return cartRequest(
-    ClearCartDocument,
-    (workspaceId, channel) => ({ workspaceId, channel }),
-  ).then((data) => data.cart.clear);
+  return cartRequest(ClearCartDocument, {}).then((data) => data.cart.clear);
 }
 
 export function applyDiscount(code: string): Promise<Cart> {
-  return cartRequest(
-    ApplyDiscountDocument,
-    (workspaceId, channel) => ({ workspaceId, channel, code }),
-  ).then((data) => data.cart.applyDiscount);
+  return cartRequest(ApplyDiscountDocument, { code }).then(
+    (data) => data.cart.applyDiscount,
+  );
 }
 
 export function removeDiscount(): Promise<Cart> {
-  return cartRequest(
-    RemoveDiscountDocument,
-    (workspaceId, channel) => ({ workspaceId, channel }),
-  ).then((data) => data.cart.removeDiscount);
+  return cartRequest(RemoveDiscountDocument, {}).then(
+    (data) => data.cart.removeDiscount,
+  );
 }
 
 export function setShippingMethod(
   shippingMethodId: string | null,
 ): Promise<Cart> {
-  return cartRequest(
-    SetShippingMethodDocument,
-    (workspaceId, channel) => ({ workspaceId, channel, shippingMethodId }),
-  ).then((data) => data.cart.setShippingMethod);
+  return cartRequest(SetShippingMethodDocument, { shippingMethodId }).then(
+    (data) => data.cart.setShippingMethod,
+  );
 }
 
 export function setShippingAddress(
   shippingAddress: ShippingAddressInput | null,
 ): Promise<Cart> {
-  return cartRequest(
-    SetShippingAddressDocument,
-    (workspaceId, channel) => ({ workspaceId, channel, shippingAddress }),
-  ).then((data) => data.cart.setShippingAddress);
+  return cartRequest(SetShippingAddressDocument, { shippingAddress }).then(
+    (data) => data.cart.setShippingAddress,
+  );
 }
 
 export function mergeCart(): Promise<Cart> {
-  return cartRequest(
-    MergeCartDocument,
-    (workspaceId, channel) => ({ workspaceId, channel }),
-  ).then((data) => data.cart.merge);
+  return cartRequest(MergeCartDocument, {}).then((data) => data.cart.merge);
 }
 
 export function checkout(input: CheckoutInput): Promise<CheckoutOrder> {
-  return cartRequest(
-    CheckoutDocument,
-    (workspaceId, channel) => ({ input: { workspaceId, channel, ...input } }),
-  ).then((data) => data.cart.checkout);
+  return cartRequest(CheckoutDocument, input).then(
+    (data) => data.cart.checkout,
+  );
 }
 
 export function findBySku(
@@ -122,8 +105,7 @@ export function findBySku(
   sku: string,
   locale: string,
 ): Promise<SkuMatch[]> {
-  return cartRequest(
-    ProductBySkuDocument,
-    (workspaceId) => ({ workspaceId, modelSlug, sku, locale }),
-  ).then((data) => data.public.model.records.items);
+  return cartRequest(ProductBySkuDocument, { modelSlug, sku, locale }).then(
+    (data) => data.public.model.records.items,
+  );
 }
