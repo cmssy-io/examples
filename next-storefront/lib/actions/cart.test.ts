@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CmssyError } from "@cmssy/core";
+import { CmssyError, CmssyGraphqlError } from "@cmssy/core";
 import { copyFor } from "@/lib/shop-copy";
 import {
   addItemAction,
@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   order: vi.fn(),
   payment: vi.fn().mockResolvedValue(null),
   clearCartToken: vi.fn(),
+  clearChannelCookie: vi.fn(),
 }));
 
 vi.mock("@/services/orders", () => ({
@@ -29,7 +30,9 @@ vi.mock("@/services/payments", () => ({ createPaymentSession: state.payment }));
 vi.mock("@/lib/cmssy/cart-cookie", () => ({
   clearCartToken: state.clearCartToken,
 }));
-vi.mock("@/lib/cmssy/channel-cookie", () => ({}));
+vi.mock("@/lib/cmssy/channel-cookie", () => ({
+  clearChannelCookie: state.clearChannelCookie,
+}));
 vi.mock("@/lib/site-url", () => ({ siteUrl: () => "" }));
 vi.mock("next/headers", () => ({
   headers: state.headers,
@@ -88,6 +91,23 @@ describe("storefront preview", () => {
       error: copyFor("en").shopNotAnswering,
     });
     expect(state.locales).toHaveBeenCalledOnce();
+  });
+
+  it("tells the page to leave a channel that a cart refresh finds gone", async () => {
+    const message = "Unknown sales channel";
+    state.getCart.mockRejectedValueOnce(
+      new CmssyGraphqlError(message, [
+        {
+          message,
+          extensions: { code: "BAD_USER_INPUT", channel: "plant" },
+        },
+      ]),
+    );
+    expect(await getCartAction()).toEqual({
+      error: copyFor("pl").channelUnavailable,
+      leaveChannel: true,
+    });
+    expect(state.clearChannelCookie).toHaveBeenCalledOnce();
   });
 
   it("distinguishes a failed refresh from an empty cart", async () => {

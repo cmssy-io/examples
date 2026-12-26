@@ -160,8 +160,12 @@ export function CartProvider({
     const refresh = async () => {
       try {
         const result = await getCartAction();
-        if ("error" in result) setError(result.error);
-        else setCart(result.cart);
+        if ("error" in result) {
+          if (result.leaveChannel) window.location.reload();
+          setError(result.error);
+        } else {
+          setCart(result.cart);
+        }
       } catch (err) {
         if (!reloadIfStaleDeployment(err)) {
           setError(actionErrorMessage(err, copy.cartActionFailed));
