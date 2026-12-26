@@ -56,6 +56,12 @@ a post. Every example carries `assertRender` targets in `examples.json` and none
 `buildOnly`, so all five are asserted in CI - `next-storefront` 15, `astro-storefront` 22,
 `remix-storefront` 24, `vite-spa` 1 and `simple-blog` 6 targets.
 
+## Updates for a shop started from a storefront
+
+A shop is a copy, so a later fix here does not reach it. `npx @cmssy/cli@latest template`, run in the
+shop's repository, lists the changes it does not have. [CHANGELOG.md](./CHANGELOG.md) explains the
+fixes in code that handles money. A pull request that fixes such code adds an entry there.
+
 ## Why this repo exists
 
 Example code that nobody builds rots. Tutorials on cmssy.com once taught SDK APIs that had never

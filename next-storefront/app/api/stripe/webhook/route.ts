@@ -1,6 +1,10 @@
 import type Stripe from "stripe";
 import { NextResponse } from "next/server";
-import { stripeClient, stripeWebhookSecret } from "@/lib/stripe";
+import {
+  fromStripeAmount,
+  stripeClient,
+  stripeWebhookSecret,
+} from "@/lib/stripe";
 import { recordOrderPayment } from "@/services/payments";
 import { recordStripeRefund, refundFromStripe } from "@/services/refunds";
 
@@ -67,9 +71,16 @@ export async function POST(request: Request) {
 
   const session = event.data.object as Stripe.Checkout.Session;
   const orderId = session.metadata?.cmssyOrderId;
-  const amount =
+  const total =
     session.currency_conversion?.amount_total ?? session.amount_total;
-  if (session.payment_status !== "paid" || !orderId || amount === null) {
+  const currency =
+    session.currency_conversion?.source_currency ?? session.currency;
+  if (
+    session.payment_status !== "paid" ||
+    !orderId ||
+    total === null ||
+    !currency
+  ) {
     return NextResponse.json({ received: true, handled: false });
   }
 
@@ -79,7 +90,11 @@ export async function POST(request: Request) {
       : (session.payment_intent?.id ?? session.id);
 
   try {
-    const outcome = await recordOrderPayment({ orderId, amount, reference });
+    const outcome = await recordOrderPayment({
+      orderId,
+      amount: fromStripeAmount(total, currency),
+      reference,
+    });
     if ("refused" in outcome) {
       console.warn("stripe webhook: cmssy refused the payment", outcome.refused);
       return NextResponse.json({

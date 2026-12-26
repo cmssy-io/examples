@@ -235,6 +235,16 @@ describe("createShippo", () => {
     });
   });
 
+  it("declares a yen value in whole yen", async () => {
+    const { provider, body } = shippo([() => json({ status: "ERROR" })]);
+    await provider
+      .book(request({ address: NORWAY, currency: "JPY" }))
+      .catch(() => null);
+    expect(body(0).customs_declaration).toMatchObject({
+      items: [{ value_amount: "24900" }, { value_amount: "5997" }],
+    });
+  });
+
   it("sends no customs inside the EU", async () => {
     const { provider, body } = shippo([
       () =>

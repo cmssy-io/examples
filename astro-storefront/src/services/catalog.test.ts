@@ -34,7 +34,11 @@ vi.mock("./gateway", () => ({
   },
 }));
 vi.mock("./site", () => ({
-  fetchShopSettings: async () => ({ tax: null, lowStockThreshold: 2 }),
+  fetchShopSettings: async () => ({
+    tax: null,
+    lowStockThreshold: 2,
+    currency: "JPY",
+  }),
   fetchProductRoles: async () => null,
   resolveSiteLocales: async () => ({ locales: ["menu"] }),
 }));
@@ -606,4 +610,16 @@ it("reads distinct cart ids in localized batches of 50 and skips missing titles"
     [{ locale: "pl", ids: ids.slice(0, 50) }],
     [{ locale: "pl", ids: ["50"] }],
   ]);
+});
+
+it("reads a yen price as whole yen", async () => {
+  read.mockReset().mockResolvedValue(
+    page({
+      ...part,
+      data: { ...part.data, price: 1000 },
+      variantCount: 0,
+      variants: [],
+    }),
+  );
+  expect((await loadProductBySlug("part", "en"))?.price).toBe(1000);
 });

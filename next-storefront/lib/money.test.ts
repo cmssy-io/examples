@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { formatMoney } from "./money";
+import { catalogueMinorUnits, formatMoney } from "./money";
 
 const plain = (text: string) => text.replace(/\s/g, " ");
 
@@ -20,9 +20,18 @@ describe("formatMoney", () => {
     expect(plain(formatMoney(2100, "EUR", "no"))).toBe("21,00 €");
   });
 
-  it("divides by the currency's own decimals, not by 100", () => {
+  it("counts each currency with the decimals cmssy stores it with", () => {
     expect(plain(formatMoney(2100, "JPY", "en"))).toBe("¥2,100");
     expect(plain(formatMoney(21000, "KWD", "en"))).toBe("KWD 21.000");
+    expect(plain(formatMoney(490000, "HUF", "en"))).toBe("HUF 4,900");
+    expect(plain(formatMoney(490050, "HUF", "en"))).toBe("HUF 4,900.50");
+  });
+
+  it("reads a catalogue price into the units the API charges", () => {
+    expect(catalogueMinorUnits(19.99, "EUR")).toBe(1999);
+    expect(catalogueMinorUnits(1000, "JPY")).toBe(1000);
+    expect(catalogueMinorUnits(1.234, "KWD")).toBe(1234);
+    expect(catalogueMinorUnits(19.99, null)).toBe(1999);
   });
 
   it("prints a bare amount when the currency is unknown", () => {

@@ -1,3 +1,8 @@
+import {
+  currencyFractionDigits,
+  fromMinorUnits,
+  toMinorUnits,
+} from "@cmssy/core";
 import type { PriceTier } from "../services/catalog";
 
 export function formatMoney(
@@ -5,10 +10,27 @@ export function formatMoney(
   currency: string | null,
   locale: string,
 ): string {
-  const options: Intl.NumberFormatOptions = currency
-    ? { style: "currency", currency }
-    : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
-  return new Intl.NumberFormat(locale, options).format(minorUnits / 100);
+  if (!currency) {
+    return new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(minorUnits / 100);
+  }
+  const amount = fromMinorUnits(minorUnits, currency);
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: Number.isInteger(amount)
+      ? undefined
+      : currencyFractionDigits(currency),
+  }).format(amount);
+}
+
+export function catalogueMinorUnits(
+  price: number,
+  currency: string | null,
+): number {
+  return currency ? toMinorUnits(price, currency) : Math.round(price * 100);
 }
 
 export function unitPriceFor(
