@@ -42,7 +42,8 @@ export function customerMessage(
   if (refusal?.code === "UNAUTHORIZED") return copy.signedOut;
   if (
     refusal?.errors.every(
-      ({ extensions }) => extensions?.code && customerCodes.has(extensions.code),
+      ({ extensions }) =>
+        extensions?.code && customerCodes.has(extensions.code),
     )
   ) {
     const message = refusal.errors
