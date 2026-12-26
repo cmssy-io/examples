@@ -23,7 +23,7 @@ describe("formatMoney", () => {
   it("counts each currency with the decimals cmssy stores it with", () => {
     expect(plain(formatMoney(2100, "JPY", "en"))).toBe("¥2,100");
     expect(plain(formatMoney(21000, "KWD", "en"))).toBe("KWD 21.000");
-    expect(plain(formatMoney(490000, "HUF", "en"))).toBe("HUF 4,900");
+    expect(plain(formatMoney(490000, "HUF", "en"))).toBe("HUF 4,900.00");
     expect(plain(formatMoney(490050, "HUF", "en"))).toBe("HUF 4,900.50");
   });
 

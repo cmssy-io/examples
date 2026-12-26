@@ -16,14 +16,11 @@ export function formatMoney(
       maximumFractionDigits: 2,
     }).format(minorUnits / 100);
   }
-  const amount = fromMinorUnits(minorUnits, currency);
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
-    minimumFractionDigits: Number.isInteger(amount)
-      ? undefined
-      : currencyFractionDigits(currency),
-  }).format(amount);
+    minimumFractionDigits: currencyFractionDigits(currency),
+  }).format(fromMinorUnits(minorUnits, currency));
 }
 
 export function minorUnitFactor(currency: string | null): number {
