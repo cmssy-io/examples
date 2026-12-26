@@ -257,7 +257,7 @@ it.each([100, 10_000])(
         "parts",
         locale,
         new URLSearchParams(
-          "page=2&brand=b&brand=skf&stock=in&stock=low&q=BRG&min=1.05&max=3&sort=-price",
+          "page=2&brand=b&brand=skf&stock=in&stock=low&q=BRG&min=105&max=300&sort=-price",
         ),
       ),
     ]);

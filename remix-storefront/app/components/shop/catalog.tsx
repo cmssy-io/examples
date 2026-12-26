@@ -95,7 +95,6 @@ function CatalogPage({
   const path = useLocalePath();
   const shown = useShopCurrency();
   const money = useMoney();
-  const factor = 100;
   const pathname = path("/c/" + encodeURIComponent(categorySlug));
   const listing = { ...filters, ...facets, count };
   const { q, brands, stocks, min, max, sort } = filters;
@@ -246,7 +245,6 @@ function CatalogPage({
           partialSearch={partialSearch}
           brands={names}
           stockNames={stockNames}
-          factor={factor}
           currency={shown}
           reset={reset}
           updateListing={updateListing}

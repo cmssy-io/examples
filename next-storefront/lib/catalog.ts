@@ -1,6 +1,5 @@
 import { cache } from "react";
 import {
-  currencyFractionDigits,
   mediaAlt,
   mediaUrl,
   mediaUrls,
@@ -22,7 +21,7 @@ import type {
 } from "@/graphql/models";
 import { productPath } from "@/lib/category-tree";
 import { localizedText } from "@/lib/localized";
-import { catalogueMinorUnits } from "@/lib/money";
+import { catalogueMinorUnits, minorUnitFactor } from "@/lib/money";
 import { ttlCache } from "@/lib/ttl-cache";
 import { listingFilters, stockStates, MAX_CATALOG_VALUES } from "./listing";
 import {
@@ -394,9 +393,7 @@ export async function loadProducts(
     loadCategories(locale),
   ]);
   const currencyHint = viewer?.currency ?? shop.currency ?? null;
-  const factorFor = (currency: string | null) =>
-    currency ? 10 ** currencyFractionDigits(currency) : 100;
-  const filters = listingFilters(params, factorFor(currencyHint));
+  const filters = listingFilters(params, minorUnitFactor(currencyHint));
   const brandsAvailable = brands.size <= MAX_CATALOG_VALUES;
   const known = [...brands.values()].filter(
     (brand) => brandsAvailable || filters.brands.includes(brand.slug),
@@ -460,7 +457,7 @@ export async function loadProducts(
   // A probe may be stale or missing. Bounds are expressed in the currency
   // returned by the catalogue, even if the first page matched nothing.
   const currency = data.currency ?? currencyHint;
-  const factor = factorFor(currency);
+  const factor = minorUnitFactor(currency);
   const prices = listingFilters(params, factor);
   if (
     !data.priceWithheld &&

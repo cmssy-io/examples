@@ -26,6 +26,10 @@ export function formatMoney(
   }).format(amount);
 }
 
+export function minorUnitFactor(currency: string | null): number {
+  return currency ? 10 ** currencyFractionDigits(currency) : 100;
+}
+
 export function catalogueMinorUnits(
   price: number,
   currency: string | null,

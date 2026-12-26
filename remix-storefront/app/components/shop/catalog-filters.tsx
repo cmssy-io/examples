@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { StockState } from "../../services/catalog";
 import type { CatalogData } from "../../services/listing";
 import { priceInput, stockStates } from "../../lib/listing";
+import { minorUnitFactor } from "../../lib/money";
 import { useShopCopy, useShopLocale } from "./locale-ui";
 import {
   CheckIcon,
@@ -22,21 +23,20 @@ import styles from "./catalog-filters.module.css";
 type Listing = CatalogData["filters"] &
   CatalogData["facets"] & { count: number };
 
-function PriceFilter({
+export function PriceFilter({
   listing,
   updateListing,
   ceiling,
-  factor,
   currency,
 }: {
   listing: Listing;
   updateListing: UpdateListing;
   ceiling: number;
-  factor: number;
   currency: string | null;
 }) {
   const copy = useShopCopy();
   const { min, max, bins } = listing;
+  const factor = minorUnitFactor(currency);
   const [low, setLow] = useState(min);
   const [high, setHigh] = useState(max);
   const [draft, setDraft] = useState<{
@@ -142,7 +142,7 @@ function PriceFilter({
               }}
               onBlur={commitPrice}
               onChange={(event) => {
-                const next = priceInput(event.target.value);
+                const next = priceInput(event.target.value, factor);
                 if (!next) return;
                 setDraft({ field, value: next.value });
                 const amount = next.normalized
@@ -170,7 +170,6 @@ export function CatalogFilters({
   brands,
   stockNames,
   currency,
-  factor,
   reset,
   children,
 }: {
@@ -183,7 +182,6 @@ export function CatalogFilters({
   brands: Map<string, string>;
   stockNames: Record<StockState, string>;
   currency: string | null;
-  factor: number;
   reset: () => void;
   children: ReactNode;
 }) {
@@ -376,7 +374,6 @@ export function CatalogFilters({
           listing={listing}
           updateListing={updateListing}
           ceiling={ceiling}
-          factor={factor}
           currency={currency}
         />
       ),

@@ -9,6 +9,7 @@ import {
   listingProduct,
 } from "../lib/listing";
 import { retryMode } from "../lib/cmssy/retry-mode";
+import { minorUnitFactor } from "../lib/money";
 import {
   loadBrandIndex,
   loadCategories,
@@ -42,7 +43,7 @@ export async function loadListing(
       : null,
     categorySlug: slug,
   };
-  const filters = listingFilters(params, index);
+  const filters = listingFilters(params, index, minorUnitFactor(shop.currency));
   const large = !!index && index.size > MAX_CATALOG_VALUES;
   const multipleBrands = large && filters.brands.length > 1;
   const useCategoryFacet = multipleBrands && !!scope && scope.length > 1;
