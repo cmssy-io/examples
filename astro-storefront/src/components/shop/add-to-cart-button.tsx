@@ -30,7 +30,7 @@ export function AddToCartButton({
           setFailed(false);
           setAdding(true);
           try {
-            if (await addToCart(recordId, 1)) announceAdded(name);
+            if (await addToCart(recordId, 1)) announceAdded(recordId, name);
             else setFailed(true);
           } catch {
             setFailed(true);

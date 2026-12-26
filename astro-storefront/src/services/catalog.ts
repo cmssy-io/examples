@@ -8,6 +8,7 @@ import {
 } from "@cmssy/core";
 import { client } from "./gateway";
 import {
+  CartProductNamesDocument,
   ProductDocument,
   ProductVariantPageDocument,
 } from "../graphql/generated/graphql";
@@ -108,6 +109,27 @@ export type Product = {
  */
 function text(value: CmssyLocalized | undefined, fallback = ""): string {
   return localizedText(value, { fallback });
+}
+
+export async function localizedProductNames(
+  locale: string,
+  ids: string[],
+): Promise<Record<string, string>> {
+  const names: Record<string, string> = {};
+  const unique = [...new Set(ids)];
+  for (let i = 0; i < unique.length; i += API_PAGE_SIZE) {
+    const result = await client.graphql.query(
+      CartProductNamesDocument,
+      { ids: unique.slice(i, i + API_PAGE_SIZE), locale },
+      { retry: retryMode() },
+    );
+    for (const { id, data } of result.public.model.recordsByIds) {
+      const value = (data as ProductData).title;
+      const title = text(typeof value === "string" ? value : value?.[locale]);
+      if (title) names[id] = title;
+    }
+  }
+  return names;
 }
 
 function blank(value: string | null | undefined): string | null {
