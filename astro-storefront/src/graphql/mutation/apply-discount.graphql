@@ -1,6 +1,6 @@
-mutation ApplyDiscount($workspaceId: ID!, $code: String!) {
+mutation ApplyDiscount($code: String!) {
   cart {
-    applyDiscount(workspaceId: $workspaceId, code: $code) {
+    applyDiscount(code: $code) {
       id
       status
       itemCount

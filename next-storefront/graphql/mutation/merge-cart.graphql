@@ -1,6 +1,6 @@
-mutation MergeCart($workspaceId: ID!, $channel: String) {
+mutation MergeCart($channel: String) {
   cart {
-    merge(workspaceId: $workspaceId, channel: $channel) {
+    merge(channel: $channel) {
       id
       status
       itemCount

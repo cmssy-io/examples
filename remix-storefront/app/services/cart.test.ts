@@ -26,13 +26,8 @@ function wire() {
   const sent: { query: string; variables: Record<string, unknown> }[] = [];
   vi.stubGlobal("fetch", async (_url: unknown, init: RequestInit) => {
     const { query, variables } = JSON.parse(String(init.body));
-    if (query.includes("siteConfig")) {
-      return Response.json({
-        data: {
-          public: { siteConfig: { workspaceId: "w1", defaultLanguage: "en" } },
-        },
-      });
-    }
+    expect(query).not.toContain("PublicSiteConfig");
+    expect(variables).not.toHaveProperty("workspaceId");
     sent.push({ query, variables });
     return Response.json({ data: answered });
   });
@@ -40,7 +35,7 @@ function wire() {
 }
 
 function operation(query: string): string {
-  return query.trim().split("(")[0];
+  return query.trim().split(/[({]/)[0].trim();
 }
 
 function forwarded(query: string): string[] {
@@ -79,10 +74,8 @@ describe("cart documents", () => {
 
     await send();
 
-    expect(sent[0].variables).toEqual({ ...input, workspaceId: "w1" });
-    expect(forwarded(sent[0].query)).toEqual(
-      [...Object.keys(input), "workspaceId"].sort(),
-    );
+    expect(sent[0].variables).toEqual(input);
+    expect(forwarded(sent[0].query)).toEqual(Object.keys(input).sort());
   });
 });
 
@@ -97,7 +90,7 @@ describe("cart requests", () => {
       "getCart",
       () => cart.getCart(auth),
       "query Cart",
-      { workspaceId: "w1" },
+      {},
       { id: "get" },
     ],
     [
@@ -105,7 +98,6 @@ describe("cart requests", () => {
       () => cart.addToCart(auth, line),
       "mutation AddToCart",
       {
-        workspaceId: "w1",
         recordId: "p1",
         quantity: 2,
         variantSelections: { size: "m" },
@@ -116,42 +108,42 @@ describe("cart requests", () => {
       "updateItem",
       () => cart.updateItem(auth, change),
       "mutation UpdateCartItem",
-      { workspaceId: "w1", itemId: "i1", quantity: 3 },
+      { itemId: "i1", quantity: 3 },
       { id: "updateItem" },
     ],
     [
       "removeItem",
       () => cart.removeItem(auth, "i1"),
       "mutation RemoveCartItem",
-      { workspaceId: "w1", itemId: "i1" },
+      { itemId: "i1" },
       { id: "removeItem" },
     ],
     [
       "clearCart",
       () => cart.clearCart(auth),
       "mutation ClearCart",
-      { workspaceId: "w1" },
+      {},
       { id: "clear" },
     ],
     [
       "applyDiscount",
       () => cart.applyDiscount(auth, "SPRING10"),
       "mutation ApplyDiscount",
-      { workspaceId: "w1", code: "SPRING10" },
+      { code: "SPRING10" },
       { id: "applyDiscount" },
     ],
     [
       "removeDiscount",
       () => cart.removeDiscount(auth),
       "mutation RemoveDiscount",
-      { workspaceId: "w1" },
+      {},
       { id: "removeDiscount" },
     ],
     [
       "setShippingMethod",
       () => cart.setShippingMethod(auth, "courier"),
       "mutation SetShippingMethod",
-      { workspaceId: "w1", shippingMethodId: "courier" },
+      { shippingMethodId: "courier" },
       { id: "setShippingMethod" },
     ],
     [
@@ -159,7 +151,6 @@ describe("cart requests", () => {
       () => cart.checkout(auth, order),
       "mutation Checkout",
       {
-        workspaceId: "w1",
         customerEmail: "buyer@example.com",
         poNumber: "PO-1",
         customerNote: "ring twice",

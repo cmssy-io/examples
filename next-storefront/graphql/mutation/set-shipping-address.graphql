@@ -1,6 +1,6 @@
-mutation SetShippingAddress($workspaceId: ID!, $shippingAddress: ShippingAddressInput, $channel: String) {
+mutation SetShippingAddress($shippingAddress: ShippingAddressInput, $channel: String) {
   cart {
-    setShippingAddress(workspaceId: $workspaceId, channel: $channel, shippingAddress: $shippingAddress) {
+    setShippingAddress(channel: $channel, shippingAddress: $shippingAddress) {
       id
       status
       itemCount

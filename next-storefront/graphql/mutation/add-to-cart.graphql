@@ -1,5 +1,4 @@
 mutation AddToCart(
-  $workspaceId: ID!
   $channel: String
   $recordId: ID!
   $quantity: Int!
@@ -8,7 +7,6 @@ mutation AddToCart(
   cart {
     addItem(
       input: {
-        workspaceId: $workspaceId
         channel: $channel
         recordId: $recordId
         quantity: $quantity

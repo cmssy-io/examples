@@ -18,7 +18,7 @@ const DEFAULT_RETRY_AFTER_S = 60;
 const WINDOW_S = 60;
 const WINDOW_MARGIN_MS = 1_500;
 const SITE_CONFIG_QUERY = `query ($workspaceSlug: String!) {
-  public { siteConfig(workspaceSlug: $workspaceSlug) { workspaceId } }
+  public { siteConfig(workspaceSlug: $workspaceSlug) { id } }
 }`;
 
 const args = process.argv.slice(2);
@@ -111,24 +111,19 @@ async function delivery(query, variables) {
 }
 
 async function pickSlugs() {
-  const site = await delivery(SITE_CONFIG_QUERY, { workspaceSlug });
-  const workspaceId = site.data.public?.siteConfig?.workspaceId;
-  if (!workspaceId) throw new Error(`no workspaceId for ${workspaceSlug}`);
-
   const catalog = await delivery(
-    `query ($workspaceId: String!) {
+    `query {
       public {
         model {
-          categories: records(workspaceId: $workspaceId, modelSlug: "category", limit: 50) {
+          categories: records(modelSlug: "category", limit: 50) {
             items { data }
           }
-          products: records(workspaceId: $workspaceId, modelSlug: "product", limit: 1) {
+          products: records(modelSlug: "product", limit: 1) {
             items { data }
           }
         }
       }
     }`,
-    { workspaceId },
   );
   const model = catalog.data.public?.model;
   const category = (model?.categories?.items ?? [])

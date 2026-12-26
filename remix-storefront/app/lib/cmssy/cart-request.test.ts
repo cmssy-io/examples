@@ -19,13 +19,8 @@ function wire() {
   const sent: { variables: Record<string, unknown>; headers: Headers }[] = [];
   vi.stubGlobal("fetch", async (_url: unknown, init: RequestInit) => {
     const { query, variables } = JSON.parse(String(init.body));
-    if (query.includes("siteConfig")) {
-      return Response.json({
-        data: {
-          public: { siteConfig: { workspaceId: "w1", defaultLanguage: "en" } },
-        },
-      });
-    }
+    expect(query).not.toContain("PublicSiteConfig");
+    expect(variables).not.toHaveProperty("workspaceId");
     sent.push({ variables, headers: new Headers(init.headers) });
     return Response.json({ data: { cart: { get: null, addItem: null } } });
   });
@@ -42,7 +37,7 @@ describe("cartRequest", () => {
     vi.restoreAllMocks();
   });
 
-  it("sends the visitor's cart session and address, and fills the workspace", async () => {
+  it("sends the visitor's cart session and address", async () => {
     const sent = wire();
 
     await cartRequest(auth, AddToCartDocument, line);
@@ -50,7 +45,7 @@ describe("cartRequest", () => {
     expect(sent[0].headers.get("x-cart-session")).toBe("cart-1");
     expect(sent[0].headers.get(CLIENT_IP_HEADER_NAME)).toBe("203.0.113.7");
     expect(sent[0].headers.get(API_TOKEN_HEADER_NAME)).toBe("server-token");
-    expect(sent[0].variables).toEqual({ ...line, workspaceId: "w1" });
+    expect(sent[0].variables).toEqual(line);
   });
 
   it("reads the cart with the visitor's cart session and address", async () => {
@@ -61,7 +56,7 @@ describe("cartRequest", () => {
     expect(sent[0].headers.get("x-cart-session")).toBe("cart-1");
     expect(sent[0].headers.get(CLIENT_IP_HEADER_NAME)).toBe("203.0.113.7");
     expect(sent[0].headers.get(API_TOKEN_HEADER_NAME)).toBe("server-token");
-    expect(sent[0].variables).toEqual({ workspaceId: "w1" });
+    expect(sent[0].variables).toEqual({});
   });
 
   it("sends a change as a mutation", async () => {

@@ -1,0 +1,10 @@
+query CartProductNames($ids: [String!]!, $locale: String!, $previewSecret: String) {
+  public {
+    model {
+      recordsByIds(ids: $ids, locale: $locale, previewSecret: $previewSecret) {
+        id
+        data
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
-mutation ClearCart($workspaceId: ID!) {
+mutation ClearCart {
   cart {
-    clear(workspaceId: $workspaceId) {
+    clear {
       id
       status
       itemCount

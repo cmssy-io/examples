@@ -39,13 +39,8 @@ function wire() {
   const sent: { query: string; variables: Record<string, unknown> }[] = [];
   vi.stubGlobal("fetch", async (_url: unknown, init: RequestInit) => {
     const { query, variables } = JSON.parse(String(init.body));
-    if (query.includes("siteConfig")) {
-      return Response.json({
-        data: {
-          public: { siteConfig: { workspaceId: "w1", defaultLanguage: "en" } },
-        },
-      });
-    }
+    expect(query).not.toContain("PublicSiteConfig");
+    expect(variables).not.toHaveProperty("workspaceId");
     sent.push({ query, variables });
     return Response.json({ data: answered });
   });
@@ -103,9 +98,9 @@ describe("cart documents", () => {
 
     await send();
 
-    expect(sent[0].variables).toEqual({ ...input, workspaceId: "w1" });
+    expect(sent[0].variables).toEqual(input);
     expect(forwarded(sent[0].query)).toEqual(
-      [...Object.keys(input), "workspaceId", "channel"].sort(),
+      [...Object.keys(input), "channel"].sort(),
     );
   });
 });
@@ -124,7 +119,7 @@ describe("cart requests on a channel", () => {
       "getCart",
       () => cart.getCart(),
       "query Cart",
-      { workspaceId: "w1", channel: "b2b" },
+      { channel: "b2b" },
       { id: "get" },
     ],
     [
@@ -132,7 +127,6 @@ describe("cart requests on a channel", () => {
       () => cart.addToCart(line),
       "mutation AddToCart",
       {
-        workspaceId: "w1",
         channel: "b2b",
         recordId: "p1",
         quantity: 2,
@@ -144,42 +138,42 @@ describe("cart requests on a channel", () => {
       "updateItem",
       () => cart.updateItem(change),
       "mutation UpdateCartItem",
-      { workspaceId: "w1", channel: "b2b", itemId: "i1", quantity: 3 },
+      { channel: "b2b", itemId: "i1", quantity: 3 },
       { id: "updateItem" },
     ],
     [
       "removeItem",
       () => cart.removeItem("i1"),
       "mutation RemoveCartItem",
-      { workspaceId: "w1", channel: "b2b", itemId: "i1" },
+      { channel: "b2b", itemId: "i1" },
       { id: "removeItem" },
     ],
     [
       "clearCart",
       () => cart.clearCart(),
       "mutation ClearCart",
-      { workspaceId: "w1", channel: "b2b" },
+      { channel: "b2b" },
       { id: "clear" },
     ],
     [
       "applyDiscount",
       () => cart.applyDiscount("SPRING10"),
       "mutation ApplyDiscount",
-      { workspaceId: "w1", channel: "b2b", code: "SPRING10" },
+      { channel: "b2b", code: "SPRING10" },
       { id: "applyDiscount" },
     ],
     [
       "removeDiscount",
       () => cart.removeDiscount(),
       "mutation RemoveDiscount",
-      { workspaceId: "w1", channel: "b2b" },
+      { channel: "b2b" },
       { id: "removeDiscount" },
     ],
     [
       "setShippingMethod",
       () => cart.setShippingMethod("courier"),
       "mutation SetShippingMethod",
-      { workspaceId: "w1", channel: "b2b", shippingMethodId: "courier" },
+      { channel: "b2b", shippingMethodId: "courier" },
       { id: "setShippingMethod" },
     ],
     [
@@ -187,7 +181,6 @@ describe("cart requests on a channel", () => {
       () => cart.setShippingAddress(address),
       "mutation SetShippingAddress",
       {
-        workspaceId: "w1",
         channel: "b2b",
         shippingAddress: {
           name: "Ada Lovelace",
@@ -203,7 +196,7 @@ describe("cart requests on a channel", () => {
       "mergeCart",
       () => cart.mergeCart(),
       "mutation MergeCart",
-      { workspaceId: "w1", channel: "b2b" },
+      { channel: "b2b" },
       { id: "merge" },
     ],
     [
@@ -211,7 +204,6 @@ describe("cart requests on a channel", () => {
       () => cart.checkout(order),
       "mutation Checkout",
       {
-        workspaceId: "w1",
         channel: "b2b",
         customerEmail: "buyer@example.com",
         poNumber: "PO-1",
@@ -226,7 +218,7 @@ describe("cart requests on a channel", () => {
       "findBySku",
       () => cart.findBySku("product", "BRG-1", "pl"),
       "query ProductBySku",
-      { workspaceId: "w1", modelSlug: "product", sku: "BRG-1", locale: "pl" },
+      { modelSlug: "product", sku: "BRG-1", locale: "pl" },
       [{ id: "match" }],
     ],
   ])(

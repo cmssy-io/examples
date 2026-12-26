@@ -1,5 +1,4 @@
 mutation UpdateCartItem(
-  $workspaceId: ID!
   $channel: String
   $itemId: ID!
   $quantity: Int!
@@ -7,7 +6,6 @@ mutation UpdateCartItem(
   cart {
     updateItem(
       input: {
-        workspaceId: $workspaceId
         channel: $channel
         itemId: $itemId
         quantity: $quantity

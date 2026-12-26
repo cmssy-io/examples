@@ -7,7 +7,7 @@ import {
 } from "@cmssy/core";
 import { client } from "@/services/gateway";
 import {
-  PublicRecordsByIdsDocument,
+  CartProductNamesDocument,
   ProductDocument,
   ProductVariantPageDocument,
 } from "@/graphql/generated/graphql";
@@ -537,7 +537,7 @@ export async function localizedProductNames(
   const unique = [...new Set(ids)];
   for (let i = 0; i < unique.length; i += CATALOG_PAGE_SIZE) {
     const result = await catalogClient(secret).graphql.query(
-      PublicRecordsByIdsDocument,
+      CartProductNamesDocument,
       {
         ids: unique.slice(i, i + CATALOG_PAGE_SIZE),
         locale,

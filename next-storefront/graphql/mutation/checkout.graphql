@@ -1,5 +1,4 @@
 mutation Checkout(
-  $workspaceId: ID!
   $channel: String
   $customerEmail: String!
   $poNumber: String
@@ -11,7 +10,6 @@ mutation Checkout(
   cart {
     checkout(
       input: {
-        workspaceId: $workspaceId
         channel: $channel
         customerEmail: $customerEmail
         poNumber: $poNumber

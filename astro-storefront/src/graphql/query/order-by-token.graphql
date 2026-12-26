@@ -1,7 +1,7 @@
-query PublicOrder($workspaceId: ID!, $orderId: ID!, $accessToken: String!) {
+query PublicOrder($orderId: ID!, $accessToken: String!) {
   public {
     order {
-      byToken(workspaceId: $workspaceId, orderId: $orderId, accessToken: $accessToken) {
+      byToken(orderId: $orderId, accessToken: $accessToken) {
         id
         orderNumber
         state

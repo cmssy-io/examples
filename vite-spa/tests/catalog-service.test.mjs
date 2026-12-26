@@ -38,19 +38,14 @@ test("loads one ranked page even for 10k products and retries a failed brand loo
     t.mock.method(globalThis, "fetch", async (url, init) => {
       assert.equal(new URL(url).pathname, "/public/acme/store/graphql");
       const { query, variables } = JSON.parse(init.body);
-      if (query.includes("siteConfig("))
-        return Response.json({
-          data: {
-            public: {
-              siteConfig: { workspaceId: "workspace", defaultLanguage: "en" },
-            },
-          },
-        });
+      assert.doesNotMatch(query, /PublicSiteConfig/);
+      assert.ok(!Object.hasOwn(variables, "workspaceId"));
       if (query.includes("byType(")) {
         postVars = variables;
         return Response.json({
           data: {
             public: {
+              siteConfig: { defaultLanguage: "en" },
               page: {
                 byType: {
                   items: [
@@ -71,7 +66,6 @@ test("loads one ranked page even for 10k products and retries a failed brand loo
         });
       }
       const { modelSlug } = variables;
-      assert.equal(variables.workspaceId, "workspace");
       calls.push(modelSlug);
       translations.push(variables.translations);
       if (modelSlug === "category") {
@@ -162,12 +156,13 @@ test("loads one ranked page even for 10k products and retries a failed brand loo
       { parentSlug: "blog", limit: 9 },
     );
     assert.equal(posts[0].title, "Wpis");
-    assert.equal(
-      postVars.locale,
-      "pl",
-      "The page locale must reach delivery for translated media",
-    );
-    assert.equal(postVars.parentSlug, "blog");
+    assert.deepEqual(postVars, {
+      parentSlug: "blog",
+      locale: "pl",
+      limit: 9,
+      offset: 0,
+      includeDrafts: false,
+    });
   } finally {
     await server.close();
   }

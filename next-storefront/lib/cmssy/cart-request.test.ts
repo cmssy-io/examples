@@ -42,13 +42,8 @@ function wire(): Sent[] {
   const sent: Sent[] = [];
   vi.stubGlobal("fetch", async (_url: unknown, init: RequestInit) => {
     const { query, variables } = JSON.parse(String(init.body));
-    if (query.includes("siteConfig")) {
-      return Response.json({
-        data: {
-          public: { siteConfig: { workspaceId: "w1", defaultLanguage: "en" } },
-        },
-      });
-    }
+    expect(query).not.toContain("PublicSiteConfig");
+    expect(variables).not.toHaveProperty("workspaceId");
     sent.push({ variables, headers: new Headers(init.headers) });
     return Response.json({ data: { cart: { get: null, addItem: null } } });
   });
@@ -122,7 +117,7 @@ describe("cartRequest", () => {
     ).toEqual(["server-token", "server-token"]);
   });
 
-  it("fills the workspace and the visitor's channel the caller never passes", async () => {
+  it("adds the visitor's channel to a cart change", async () => {
     vi.mocked(activeChannelKey).mockResolvedValue("b2b");
     const sent = wire();
 
@@ -130,7 +125,6 @@ describe("cartRequest", () => {
 
     expect(sent[0].variables).toEqual({
       ...line,
-      workspaceId: "w1",
       channel: "b2b",
     });
   });
@@ -141,7 +135,7 @@ describe("cartRequest", () => {
 
     await cartRequest(CartDocument, {});
 
-    expect(sent[0].variables).toEqual({ workspaceId: "w1", channel: "b2b" });
+    expect(sent[0].variables).toEqual({ channel: "b2b" });
   });
 
   it("sends the channel only to a document that declares it", async () => {
@@ -162,6 +156,6 @@ describe("cartRequest", () => {
 
     await cartRequest(AddToCartDocument, line);
 
-    expect(sent[0].variables).toEqual({ ...line, workspaceId: "w1" });
+    expect(sent[0].variables).toEqual(line);
   });
 });

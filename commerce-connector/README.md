@@ -169,8 +169,8 @@ the ERP has answered, and shows it as waiting. Without that flag a checkout of e
 The shop asks whether the buyer may pay, and calls the payment provider itself:
 
 ```graphql
-query Order($ws: ID!, $id: ID!, $token: String!) {
-  public { order { byToken(workspaceId: $ws, orderId: $id, accessToken: $token) {
+query Order($id: ID!, $token: String!) {
+  public { order { byToken(orderId: $id, accessToken: $token) {
     reservation { status expiresAt pollAfterSeconds }
     payment { allowed reason expiresAt }
   } } }

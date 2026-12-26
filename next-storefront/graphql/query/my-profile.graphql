@@ -1,6 +1,6 @@
-query MyProfile($workspaceId: ID!) {
+query MyProfile {
   account {
-    profile(workspaceId: $workspaceId) {
+    profile {
       id
       login
       pendingLogin

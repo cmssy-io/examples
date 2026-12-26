@@ -106,7 +106,6 @@ export type TaxTreatmentKind =
   | 'standard';
 
 export type AddToCartMutationVariables = Exact<{
-  workspaceId: string | number;
   recordId: string | number;
   quantity: number;
   variantSelections?: unknown;
@@ -116,7 +115,6 @@ export type AddToCartMutationVariables = Exact<{
 export type AddToCartMutation = { cart: { addItem: { id: string, status: string, itemCount: number, userId: string | null, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, shippingTotal: number, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
 export type ApplyDiscountMutationVariables = Exact<{
-  workspaceId: string | number;
   code: string;
 }>;
 
@@ -124,7 +122,6 @@ export type ApplyDiscountMutationVariables = Exact<{
 export type ApplyDiscountMutation = { cart: { applyDiscount: { id: string, status: string, itemCount: number, userId: string | null, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, shippingTotal: number, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
 export type CheckoutMutationVariables = Exact<{
-  workspaceId: string | number;
   customerEmail: string;
   poNumber?: string | null | undefined;
   customerNote?: string | null | undefined;
@@ -135,30 +132,24 @@ export type CheckoutMutationVariables = Exact<{
 
 export type CheckoutMutation = { cart: { checkout: { id: string, orderNumber: number | null, state: OrderState, subtotal: number, discount: number, tax: number, total: number, currency: string, customerEmail: string, accessToken: string | null, poNumber: string | null, customerNote: string | null, customFields: unknown, shippingTotal: number, pricesIncludeTax: boolean, appliedDiscount: { code: string, type: string, value: number, amount: number } | null, shippingMethod: { id: string, label: string, price: number } | null, shippingAddress: { name: string, company: string | null, line1: string, line2: string | null, postalCode: string, city: string, region: string | null, country: string, phone: string | null, vatId: string | null } | null, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, items: Array<{ name: string, sku: string | null, quantity: number, price: number, listPrice: number | null, tierMinQty: number | null, currency: string, taxRate: number, taxAmount: number }> } } };
 
-export type ClearCartMutationVariables = Exact<{
-  workspaceId: string | number;
-}>;
+export type ClearCartMutationVariables = Exact<{ [key: string]: never; }>;
 
 
 export type ClearCartMutation = { cart: { clear: { id: string, status: string, itemCount: number, userId: string | null, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, shippingTotal: number, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
 export type RemoveCartItemMutationVariables = Exact<{
-  workspaceId: string | number;
   itemId: string | number;
 }>;
 
 
 export type RemoveCartItemMutation = { cart: { removeItem: { id: string, status: string, itemCount: number, userId: string | null, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, shippingTotal: number, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
-export type RemoveDiscountMutationVariables = Exact<{
-  workspaceId: string | number;
-}>;
+export type RemoveDiscountMutationVariables = Exact<{ [key: string]: never; }>;
 
 
 export type RemoveDiscountMutation = { cart: { removeDiscount: { id: string, status: string, itemCount: number, userId: string | null, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, shippingTotal: number, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
 export type SetShippingMethodMutationVariables = Exact<{
-  workspaceId: string | number;
   shippingMethodId?: string | null | undefined;
 }>;
 
@@ -166,7 +157,6 @@ export type SetShippingMethodMutationVariables = Exact<{
 export type SetShippingMethodMutation = { cart: { setShippingMethod: { id: string, status: string, itemCount: number, userId: string | null, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, shippingTotal: number, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
 export type UpdateCartItemMutationVariables = Exact<{
-  workspaceId: string | number;
   itemId: string | number;
   quantity: number;
 }>;
@@ -174,15 +164,12 @@ export type UpdateCartItemMutationVariables = Exact<{
 
 export type UpdateCartItemMutation = { cart: { updateItem: { id: string, status: string, itemCount: number, userId: string | null, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, shippingTotal: number, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
-export type CartQueryVariables = Exact<{
-  workspaceId: string | number;
-}>;
+export type CartQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type CartQuery = { cart: { get: { id: string, status: string, itemCount: number, userId: string | null, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, shippingTotal: number, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
 export type PublicOrderQueryVariables = Exact<{
-  workspaceId: string | number;
   orderId: string | number;
   accessToken: string;
 }>;
@@ -191,7 +178,6 @@ export type PublicOrderQueryVariables = Exact<{
 export type PublicOrderQuery = { public: { order: { byToken: { id: string, orderNumber: number | null, state: OrderState, paymentStatus: string, fulfillmentStatus: string, deliveryStatus: OrderDeliveryStatus, subtotal: number, discount: number, tax: number, total: number, pricesIncludeTax: boolean, currency: string, customerEmail: string, poNumber: string | null, customerNote: string | null, customFields: unknown, shippingTotal: number, amountPaid: number, balanceDue: number, refundedAmount: number, invoiceNumber: string | null, invoiceUrl: string | null, paidAt: string | null, fulfilledAt: string | null, createdAt: string, appliedDiscount: { code: string, type: string, value: number, amount: number } | null, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number } | null, shippingAddress: { name: string, company: string | null, line1: string, line2: string | null, postalCode: string, city: string, region: string | null, country: string, phone: string | null, vatId: string | null } | null, shipments: Array<{ carrier: string | null, trackingNumber: string | null, trackingUrl: string | null, status: ShipmentStatus, updatedAt: string }>, items: Array<{ name: string, price: number, listPrice: number | null, tierMinQty: number | null, currency: string, quantity: number, sku: string | null, taxRate: number, taxAmount: number }> } } } };
 
 export type PublicPagesByTypeQueryVariables = Exact<{
-  workspaceId: string;
   parentSlug?: string | null | undefined;
   limit?: number | null | undefined;
   offset?: number | null | undefined;
@@ -201,15 +187,12 @@ export type PublicPagesByTypeQueryVariables = Exact<{
 
 export type PublicPagesByTypeQuery = { public: { page: { byType: { hasMore: boolean, items: Array<{ id: string, slug: string, fullSlug: string, publishedAt: string | null, displayName: unknown, seoTitle: unknown, seoDescription: unknown }> } } } };
 
-export type ProductRolesQueryVariables = Exact<{
-  workspaceId: string;
-}>;
+export type ProductRolesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type ProductRolesQuery = { public: { model: { definitions: Array<{ slug: string, productRoles: { taxRate: string } | null }> } } };
 
 export type ProductVariantPageQueryVariables = Exact<{
-  workspaceId: string;
   modelSlug: string;
   filter?: unknown;
   locale?: string | null | undefined;
@@ -220,7 +203,6 @@ export type ProductVariantPageQueryVariables = Exact<{
 export type ProductVariantPageQuery = { public: { model: { records: { items: Array<{ id: string, variantCount: number, available: number | null, variantPriceRange: { min: number } | null, v0: Array<{ id: string, sku: string | null, price: number }>, v1: Array<{ id: string, sku: string | null, price: number }>, v2: Array<{ id: string, sku: string | null, price: number }>, v3: Array<{ id: string, sku: string | null, price: number }>, v4: Array<{ id: string, sku: string | null, price: number }>, v5: Array<{ id: string, sku: string | null, price: number }>, v6: Array<{ id: string, sku: string | null, price: number }>, v7: Array<{ id: string, sku: string | null, price: number }>, v8: Array<{ id: string, sku: string | null, price: number }>, v9: Array<{ id: string, sku: string | null, price: number }>, page: Array<{ id: string, sku: string | null, price: number, inventory: number | null, tiers: Array<{ minQty: number, price: number }>, selectedOptions: Array<{ name: string, value: string }> }> }> } } } };
 
 export type ProductQueryVariables = Exact<{
-  workspaceId: string;
   modelSlug: string;
   filter?: unknown;
   locale?: string | null | undefined;
@@ -375,11 +357,10 @@ export class TypedDocumentString<TResult, TVariables>
 }
 
 export const AddToCartDocument = new TypedDocumentString(`
-    mutation AddToCart($workspaceId: ID!, $recordId: ID!, $quantity: Int!, $variantSelections: JSON) {
+    mutation AddToCart($recordId: ID!, $quantity: Int!, $variantSelections: JSON) {
   cart {
     addItem(
       input: {
-        workspaceId: $workspaceId
         recordId: $recordId
         quantity: $quantity
         variantSelections: $variantSelections
@@ -446,9 +427,9 @@ export const AddToCartDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<AddToCartMutation, AddToCartMutationVariables>;
 export const ApplyDiscountDocument = new TypedDocumentString(`
-    mutation ApplyDiscount($workspaceId: ID!, $code: String!) {
+    mutation ApplyDiscount($code: String!) {
   cart {
-    applyDiscount(workspaceId: $workspaceId, code: $code) {
+    applyDiscount(code: $code) {
       id
       status
       itemCount
@@ -510,11 +491,10 @@ export const ApplyDiscountDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<ApplyDiscountMutation, ApplyDiscountMutationVariables>;
 export const CheckoutDocument = new TypedDocumentString(`
-    mutation Checkout($workspaceId: ID!, $customerEmail: String!, $poNumber: String, $customerNote: String, $customFields: JSON, $shippingAddress: ShippingAddressInput) {
+    mutation Checkout($customerEmail: String!, $poNumber: String, $customerNote: String, $customFields: JSON, $shippingAddress: ShippingAddressInput) {
   cart {
     checkout(
       input: {
-        workspaceId: $workspaceId
         customerEmail: $customerEmail
         poNumber: $poNumber
         customerNote: $customerNote
@@ -583,9 +563,9 @@ export const CheckoutDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<CheckoutMutation, CheckoutMutationVariables>;
 export const ClearCartDocument = new TypedDocumentString(`
-    mutation ClearCart($workspaceId: ID!) {
+    mutation ClearCart {
   cart {
-    clear(workspaceId: $workspaceId) {
+    clear {
       id
       status
       itemCount
@@ -647,9 +627,9 @@ export const ClearCartDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<ClearCartMutation, ClearCartMutationVariables>;
 export const RemoveCartItemDocument = new TypedDocumentString(`
-    mutation RemoveCartItem($workspaceId: ID!, $itemId: ID!) {
+    mutation RemoveCartItem($itemId: ID!) {
   cart {
-    removeItem(workspaceId: $workspaceId, itemId: $itemId) {
+    removeItem(itemId: $itemId) {
       id
       status
       itemCount
@@ -711,9 +691,9 @@ export const RemoveCartItemDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<RemoveCartItemMutation, RemoveCartItemMutationVariables>;
 export const RemoveDiscountDocument = new TypedDocumentString(`
-    mutation RemoveDiscount($workspaceId: ID!) {
+    mutation RemoveDiscount {
   cart {
-    removeDiscount(workspaceId: $workspaceId) {
+    removeDiscount {
       id
       status
       itemCount
@@ -775,12 +755,9 @@ export const RemoveDiscountDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<RemoveDiscountMutation, RemoveDiscountMutationVariables>;
 export const SetShippingMethodDocument = new TypedDocumentString(`
-    mutation SetShippingMethod($workspaceId: ID!, $shippingMethodId: String) {
+    mutation SetShippingMethod($shippingMethodId: String) {
   cart {
-    setShippingMethod(
-      workspaceId: $workspaceId
-      shippingMethodId: $shippingMethodId
-    ) {
+    setShippingMethod(shippingMethodId: $shippingMethodId) {
       id
       status
       itemCount
@@ -842,11 +819,9 @@ export const SetShippingMethodDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<SetShippingMethodMutation, SetShippingMethodMutationVariables>;
 export const UpdateCartItemDocument = new TypedDocumentString(`
-    mutation UpdateCartItem($workspaceId: ID!, $itemId: ID!, $quantity: Int!) {
+    mutation UpdateCartItem($itemId: ID!, $quantity: Int!) {
   cart {
-    updateItem(
-      input: { workspaceId: $workspaceId, itemId: $itemId, quantity: $quantity }
-    ) {
+    updateItem(input: { itemId: $itemId, quantity: $quantity }) {
       id
       status
       itemCount
@@ -908,9 +883,9 @@ export const UpdateCartItemDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<UpdateCartItemMutation, UpdateCartItemMutationVariables>;
 export const CartDocument = new TypedDocumentString(`
-    query Cart($workspaceId: ID!) {
+    query Cart {
   cart {
-    get(workspaceId: $workspaceId) {
+    get {
       id
       status
       itemCount
@@ -972,10 +947,10 @@ export const CartDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<CartQuery, CartQueryVariables>;
 export const PublicOrderDocument = new TypedDocumentString(`
-    query PublicOrder($workspaceId: ID!, $orderId: ID!, $accessToken: String!) {
+    query PublicOrder($orderId: ID!, $accessToken: String!) {
   public {
     order {
-      byToken(workspaceId: $workspaceId, orderId: $orderId, accessToken: $accessToken) {
+      byToken(orderId: $orderId, accessToken: $accessToken) {
         id
         orderNumber
         state
@@ -1055,16 +1030,10 @@ export const PublicOrderDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<PublicOrderQuery, PublicOrderQueryVariables>;
 export const PublicPagesByTypeDocument = new TypedDocumentString(`
-    query PublicPagesByType($workspaceId: String!, $parentSlug: String, $limit: Int, $offset: Int, $locale: String) {
+    query PublicPagesByType($parentSlug: String, $limit: Int, $offset: Int, $locale: String) {
   public {
     page {
-      byType(
-        workspaceId: $workspaceId
-        parentSlug: $parentSlug
-        limit: $limit
-        offset: $offset
-        locale: $locale
-      ) {
+      byType(parentSlug: $parentSlug, limit: $limit, offset: $offset, locale: $locale) {
         items {
           id
           slug
@@ -1081,10 +1050,10 @@ export const PublicPagesByTypeDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<PublicPagesByTypeQuery, PublicPagesByTypeQueryVariables>;
 export const ProductRolesDocument = new TypedDocumentString(`
-    query ProductRoles($workspaceId: String!) {
+    query ProductRoles {
   public {
     model {
-      definitions(workspaceId: $workspaceId) {
+      definitions {
         slug
         productRoles {
           taxRate
@@ -1095,16 +1064,10 @@ export const ProductRolesDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<ProductRolesQuery, ProductRolesQueryVariables>;
 export const ProductVariantPageDocument = new TypedDocumentString(`
-    query ProductVariantPage($workspaceId: String!, $modelSlug: String!, $filter: JSON, $locale: String, $offset: Int!) {
+    query ProductVariantPage($modelSlug: String!, $filter: JSON, $locale: String, $offset: Int!) {
   public {
     model {
-      records(
-        workspaceId: $workspaceId
-        modelSlug: $modelSlug
-        filter: $filter
-        locale: $locale
-        limit: 1
-      ) {
+      records(modelSlug: $modelSlug, filter: $filter, locale: $locale, limit: 1) {
         items {
           id
           variantCount
@@ -1183,16 +1146,10 @@ export const ProductVariantPageDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<ProductVariantPageQuery, ProductVariantPageQueryVariables>;
 export const ProductDocument = new TypedDocumentString(`
-    query Product($workspaceId: String!, $modelSlug: String!, $filter: JSON, $locale: String) {
+    query Product($modelSlug: String!, $filter: JSON, $locale: String) {
   public {
     model {
-      records(
-        workspaceId: $workspaceId
-        modelSlug: $modelSlug
-        filter: $filter
-        locale: $locale
-        limit: 1
-      ) {
+      records(modelSlug: $modelSlug, filter: $filter, locale: $locale, limit: 1) {
         items {
           id
           data
