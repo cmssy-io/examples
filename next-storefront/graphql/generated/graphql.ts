@@ -451,6 +451,15 @@ export type UpdateCartItemMutationVariables = Exact<{
 
 export type UpdateCartItemMutation = { cart: { updateItem: { id: string, status: string, itemCount: number, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, channel: string | null, displayMode: PriceDisplayMode, shippingTotal: number, amounts: { subtotal: { gross: number }, discount: { gross: number }, shipping: { gross: number } }, taxTreatment: { kind: TaxTreatmentKind, legalNote: string | null, buyerVatId: string | null, buyerVatCountry: string | null }, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null, amount: { gross: number } }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, unit: { net: number, gross: number }, line: { net: number, gross: number }, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
+export type CartProductNamesQueryVariables = Exact<{
+  ids: Array<string> | string;
+  locale: string;
+  previewSecret?: string | null | undefined;
+}>;
+
+
+export type CartProductNamesQuery = { public: { model: { recordsByIds: Array<{ id: string, data: unknown }> } } };
+
 export type CartQueryVariables = Exact<{
   channel?: string | null | undefined;
 }>;
@@ -1959,6 +1968,18 @@ export const UpdateCartItemDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<UpdateCartItemMutation, UpdateCartItemMutationVariables>;
+export const CartProductNamesDocument = new TypedDocumentString(`
+    query CartProductNames($ids: [String!]!, $locale: String!, $previewSecret: String) {
+  public {
+    model {
+      recordsByIds(ids: $ids, locale: $locale, previewSecret: $previewSecret) {
+        id
+        data
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<CartProductNamesQuery, CartProductNamesQueryVariables>;
 export const CartDocument = new TypedDocumentString(`
     query Cart($channel: String) {
   cart {
