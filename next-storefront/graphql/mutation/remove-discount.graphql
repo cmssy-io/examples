@@ -1,6 +1,6 @@
-mutation RemoveDiscount($workspaceId: ID!, $channel: String) {
+mutation RemoveDiscount($channel: String) {
   cart {
-    removeDiscount(workspaceId: $workspaceId, channel: $channel) {
+    removeDiscount(channel: $channel) {
       id
       status
       itemCount

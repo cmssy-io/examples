@@ -1,5 +1,4 @@
 query ProductVariantPage(
-  $workspaceId: String!
   $modelSlug: String!
   $filter: JSON
   $locale: String
@@ -9,7 +8,6 @@ query ProductVariantPage(
   public {
     model {
       records(
-        workspaceId: $workspaceId
         modelSlug: $modelSlug
         filter: $filter
         locale: $locale

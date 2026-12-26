@@ -1,5 +1,4 @@
 query ProductBySku(
-  $workspaceId: String!
   $modelSlug: String!
   $sku: String!
   $locale: String
@@ -7,7 +6,6 @@ query ProductBySku(
   public {
     model {
       records(
-        workspaceId: $workspaceId
         modelSlug: $modelSlug
         sku: $sku
         locale: $locale

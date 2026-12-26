@@ -1,6 +1,6 @@
-mutation ClearCart($workspaceId: ID!, $channel: String) {
+mutation ClearCart($channel: String) {
   cart {
-    clear(workspaceId: $workspaceId, channel: $channel) {
+    clear(channel: $channel) {
       id
       status
       itemCount

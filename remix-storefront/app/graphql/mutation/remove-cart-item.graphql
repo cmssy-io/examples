@@ -1,6 +1,6 @@
-mutation RemoveCartItem($workspaceId: ID!, $itemId: ID!) {
+mutation RemoveCartItem($itemId: ID!) {
   cart {
-    removeItem(workspaceId: $workspaceId, itemId: $itemId) {
+    removeItem(itemId: $itemId) {
       id
       status
       itemCount

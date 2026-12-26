@@ -1,6 +1,6 @@
-mutation RemoveDiscount($workspaceId: ID!) {
+mutation RemoveDiscount {
   cart {
-    removeDiscount(workspaceId: $workspaceId) {
+    removeDiscount {
       id
       status
       itemCount

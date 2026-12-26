@@ -1,6 +1,7 @@
 "use server";
 
-import { CmssyGraphqlError } from "@cmssy/core";
+import { customerMessage } from "@/lib/cmssy/api-refusal";
+import { actionCopy } from "@/lib/locale";
 import { submitForm } from "@/services/forms";
 
 export interface FormActionResult {
@@ -22,9 +23,11 @@ export async function submitFormAction(
       redirectUrl: result.redirectUrl ?? null,
     };
   } catch (error) {
-    if (error instanceof CmssyGraphqlError) {
-      return { ok: false, message: error.message, redirectUrl: null };
-    }
-    throw error;
+    const copy = await actionCopy();
+    return {
+      ok: false,
+      message: customerMessage(error, copy, copy.accountActionFailed),
+      redirectUrl: null,
+    };
   }
 }

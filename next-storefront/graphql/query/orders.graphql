@@ -1,6 +1,6 @@
-query MyOrders($workspaceId: ID!, $skip: Int, $limit: Int, $scope: AccountOrderScope) {
+query MyOrders($skip: Int, $limit: Int, $scope: AccountOrderScope) {
   account {
-    orders(workspaceId: $workspaceId, skip: $skip, limit: $limit, scope: $scope) {
+    orders(skip: $skip, limit: $limit, scope: $scope) {
       total
       hasMore
       items {
@@ -46,9 +46,9 @@ query MyOrders($workspaceId: ID!, $skip: Int, $limit: Int, $scope: AccountOrderS
   }
 }
 
-query MyOrder($workspaceId: ID!, $id: ID!) {
+query MyOrder($id: ID!) {
   account {
-    order(workspaceId: $workspaceId, id: $id) {
+    order(id: $id) {
       id
       state
       subtotal

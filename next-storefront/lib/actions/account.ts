@@ -1,10 +1,11 @@
 "use server";
 
-import { CmssyGraphqlError } from "@cmssy/core";
 import * as accountService from "@/services/account";
 import { toSessionPayload } from "@/lib/cmssy/access-claims";
+import { customerMessage } from "@/lib/cmssy/api-refusal";
 import { clearCartToken } from "@/lib/cmssy/cart-cookie";
 import { clearSession, writeSession } from "@/lib/cmssy/session";
+import { actionCopy } from "@/lib/locale";
 
 export interface AccountActionResult {
   ok: boolean;
@@ -17,10 +18,11 @@ async function refused(
   try {
     return await run();
   } catch (error) {
-    if (error instanceof CmssyGraphqlError) {
-      return { ok: false, message: error.message };
-    }
-    throw error;
+    const copy = await actionCopy();
+    return {
+      ok: false,
+      message: customerMessage(error, copy, copy.accountActionFailed),
+    };
   }
 }
 

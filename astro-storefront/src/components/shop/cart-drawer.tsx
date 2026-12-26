@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { selectionLabel } from "../../lib/variants";
 import { useCart } from "./cart-store";
-import { TOAST_MS, useCartUi } from "./cart-ui";
+import { TOAST_MS, useCartUi, useProductName } from "./cart-ui";
 import styles from "./cart-drawer.module.css";
 import { useLocalePath, useMoney, useShopCopy } from "./locale-ui";
 
@@ -45,6 +45,7 @@ function CloseIcon({ size }: { size: number }) {
 export function CartDrawer() {
   const localePath = useLocalePath();
   const copy = useShopCopy();
+  const productName = useProductName();
   const { cart } = useCart();
   const { drawerOpen, toastName, closeDrawer, dismissToast } = useCartUi();
   const money = useMoney(cart?.currency);
@@ -112,7 +113,9 @@ export function CartDrawer() {
                     {item.snapshot.sku?.slice(0, 4) ?? "—"}
                   </span>
                   <div className={styles.body}>
-                    <div className={styles.name}>{item.snapshot.name}</div>
+                    <div className={styles.name}>
+                      {productName(item.recordId, item.snapshot.name)}
+                    </div>
                     {item.snapshot.sku ? (
                       <div className={styles.sku}>{item.snapshot.sku}</div>
                     ) : null}

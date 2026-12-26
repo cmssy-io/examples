@@ -10,6 +10,7 @@ const SECRET = "s".repeat(32);
 const delivery = vi.fn();
 const draft = { isEnabled: false };
 let taxKey = "taxRate";
+let currency = "EUR";
 let stockItem: Record<string, unknown>;
 let sent = new Headers();
 
@@ -35,6 +36,7 @@ vi.mock("@/services/site", () => ({
       ]),
     },
     lowStockThreshold: null,
+    currency,
   }),
   fetchProductRoles: async () => ({ taxRate: taxKey }),
 }));
@@ -103,6 +105,14 @@ beforeEach(() => {
 });
 
 describe("the product page and the editor's unsaved values", () => {
+  it("reads a yen price as whole yen", async () => {
+    stockItem = { ...STORED, data: { ...STORED.data, price: 1000 } };
+    currency = "JPY";
+    const product = await loadProductBySlug("valve-52", "en");
+    currency = "EUR";
+    expect(product?.price).toBe(1000);
+  });
+
   it("previews canonical prices and leaves the public price unchanged", async () => {
     stockItem = { ...STORED, data: { ...STORED.data, price: 669 } };
     await send({ price: "299.99" });

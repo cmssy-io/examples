@@ -1,10 +1,11 @@
 "use server";
 
-import { CmssyGraphqlError } from "@cmssy/core";
+import type { CmssyGraphqlError } from "@cmssy/core";
 import type { ReturnLineInput } from "@/graphql/generated/graphql";
 import { requestReturn } from "@/services/orders";
-import { shopLocale } from "@/lib/locale";
-import { copyFor, type ShopCopy } from "@/lib/shop-copy";
+import { apiRefusal, customerMessage } from "@/lib/cmssy/api-refusal";
+import { actionCopy } from "@/lib/locale";
+import type { ShopCopy } from "@/lib/shop-copy";
 
 export type ReturnRequestResult = { requested: true } | { error: string };
 
@@ -29,18 +30,18 @@ export async function requestReturnAction(input: {
   lines: ReturnLineInput[];
   note?: string;
 }): Promise<ReturnRequestResult> {
-  const { locale } = await shopLocale();
-  const copy = copyFor(locale);
+  const copy = await actionCopy();
   const lines = input.lines.filter((line) => line.quantity > 0);
   if (lines.length === 0) return { error: copy.returnPickItems };
   try {
     await requestReturn({ ...input, lines });
     return { requested: true };
   } catch (error) {
-    if (error instanceof CmssyGraphqlError) {
-      const key = REFUSALS[refusalReason(error) ?? ""];
-      return { error: key ? copy[key] : error.message };
+    const refusal = apiRefusal(error);
+    if (refusal) {
+      const key = REFUSALS[refusalReason(refusal) ?? ""];
+      if (key) return { error: copy[key] };
     }
-    return { error: copy.returnRequestFailed };
+    return { error: customerMessage(error, copy, copy.returnRequestFailed) };
   }
 }

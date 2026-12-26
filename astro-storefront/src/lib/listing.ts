@@ -111,13 +111,13 @@ const normalize = (value: string) =>
     .replace(/[-_/\s]+/g, " ");
 
 // Preserve intermediate text ("1.", "1.0") while keeping the URL numeric.
-export function priceInput(value: string) {
+export function priceInput(value: string, factor: number) {
   if (!/^\d*([.,]\d*)?$/.test(value)) return null;
   const normalized = value
     .replace(",", ".")
     .replace(/^\./, "0.")
     .replace(/\.$/, "");
-  if (normalized && amount(normalized, 100) === null) return null;
+  if (normalized && amount(normalized, factor) === null) return null;
   return { value, normalized };
 }
 
@@ -134,6 +134,7 @@ export const stockStates: StockState[] = ["in", "low", "out"];
 export function listingFilters(
   params: Pick<URLSearchParams, "get" | "getAll">,
   brandsById: ReadonlyMap<string, { slug: string }> | null,
+  factor: number,
 ) {
   const q = params.get("q")?.trim().slice(0, MAX_SEARCH_LENGTH) ?? "";
   const sort = params.get("sort");
@@ -153,8 +154,8 @@ export function listingFilters(
     stocks: stockStates.filter((state) =>
       params.getAll("stock").includes(state),
     ),
-    min: amount(params.get("min"), 100),
-    max: amount(params.get("max"), 100),
+    min: amount(params.get("min"), factor),
+    max: amount(params.get("max"), factor),
     sort: order,
   };
 }

@@ -1,4 +1,4 @@
-import { CmssyGraphqlError } from "@cmssy/core";
+import { CmssyError, CmssyGraphqlError } from "@cmssy/core";
 import { describe, expect, it } from "vitest";
 import { cartFailure } from "./cart-errors";
 import { copyFor } from "./shop-copy";
@@ -7,6 +7,13 @@ const copy = copyFor("en");
 
 function graphqlError(extensions: Record<string, unknown>): CmssyGraphqlError {
   return new CmssyGraphqlError("refused", [{ message: "refused", extensions }]);
+}
+
+function wrapped(
+  code: string,
+  extensions: Record<string, unknown>,
+): CmssyError {
+  return new CmssyError(code, "refused", graphqlError({ code, ...extensions }));
 }
 
 describe("cartFailure", () => {
@@ -112,9 +119,28 @@ describe("cartFailure", () => {
     expect(failure).toEqual({ error: "Quantity must be positive" });
   });
 
+  it("reads a channel refusal the client wrapped", () => {
+    const failure = cartFailure(
+      wrapped("UNAUTHORIZED", { reason: "MEMBERS_ONLY", channel: "workshop" }),
+      copy,
+    );
+    expect(failure).toEqual({ error: copy.channelSignInToBuy, signIn: true });
+  });
+
+  it("reads a checkout refusal the client wrapped, and the line it names", () => {
+    const failure = cartFailure(
+      wrapped("CONFLICT", { reason: "PRODUCT_NOT_SOLD", itemId: "line-7" }),
+      copy,
+    );
+    expect(failure).toEqual({
+      error: copy.lineUnavailable,
+      unavailableItemId: "line-7",
+    });
+  });
+
   it("falls back to a generic message for a non-error throw", () => {
     expect(cartFailure("boom", copy)).toEqual({
-      error: "Commerce request failed",
+      error: copy.cartActionFailed,
     });
   });
 });

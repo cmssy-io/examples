@@ -8,7 +8,7 @@ export async function submitForm(
   website: string,
 ) {
   const variables = { formId, input: { data, website: website || null } };
-  const asMember = await memberRequest(SubmitFormDocument, () => variables);
+  const asMember = await memberRequest(SubmitFormDocument, variables);
   const result = asMember ?? (await authRequest(SubmitFormDocument, variables));
   return result.public.form.submit;
 }

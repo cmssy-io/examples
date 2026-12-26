@@ -43,14 +43,17 @@ export function AccountPanel({ brandName }: { brandName: string }) {
           });
 
     if (!result.ok) {
-      setError(result.message ?? copy.couldNotSignIn);
+      setError(
+        result.message ||
+          (mode === "signin" ? copy.signInFailed : copy.registrationFailed),
+      );
       return;
     }
 
     if (mode === "signup") {
       const signedIn = await signIn(email, password);
       if (!signedIn.ok) {
-        setError(result.message ?? signedIn.message ?? copy.couldNotSignIn);
+        setError(result.message || signedIn.message || copy.signInFailed);
         return;
       }
     }

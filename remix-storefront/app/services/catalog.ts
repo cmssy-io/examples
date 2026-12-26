@@ -1,4 +1,5 @@
 import { listingProduct } from "../lib/listing";
+import { catalogueMinorUnits } from "../lib/money";
 import { readRecordPages } from "../lib/record-pages";
 import {
   mediaAlt,
@@ -8,6 +9,7 @@ import {
 } from "@cmssy/core";
 import { client } from "./gateway";
 import {
+  CartProductNamesDocument,
   ProductDocument,
   ProductVariantPageDocument,
 } from "../graphql/generated/graphql";
@@ -108,6 +110,27 @@ export type Product = {
  */
 function text(value: CmssyLocalized | undefined, fallback = ""): string {
   return localizedText(value, { fallback });
+}
+
+export async function localizedProductNames(
+  locale: string,
+  ids: string[],
+): Promise<Record<string, string>> {
+  const names: Record<string, string> = {};
+  const unique = [...new Set(ids)];
+  for (let i = 0; i < unique.length; i += API_PAGE_SIZE) {
+    const result = await client.graphql.query(
+      CartProductNamesDocument,
+      { ids: unique.slice(i, i + API_PAGE_SIZE), locale },
+      { retry: retryMode() },
+    );
+    for (const { id, data } of result.public.model.recordsByIds) {
+      const value = (data as ProductData).title;
+      const title = text(typeof value === "string" ? value : value?.[locale]);
+      if (title) names[id] = title;
+    }
+  }
+  return names;
 }
 
 function blank(value: string | null | undefined): string | null {
@@ -259,7 +282,7 @@ export function toProduct(
   brands: ReadonlyMap<string, Brand> | null,
 ): Product {
   const { data } = item;
-  const price = Math.round((data.price ?? 0) * 100);
+  const price = catalogueMinorUnits(data.price ?? 0, shop.currency);
 
   return {
     id: item.id,
@@ -270,7 +293,7 @@ export function toProduct(
     // A relation stores the related record's id.
     categoryId: blank(data.category),
     description: blank(text(data.description)),
-    // The model stores a net price in major units; the app works in cents.
+    // The model stores a net price in major units; the app works in minor units.
     price,
     taxRate: resolveTaxRate(
       (data as unknown as Record<string, unknown>)[roles?.taxRate ?? "taxRate"],

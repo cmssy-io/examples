@@ -1,5 +1,4 @@
 mutation RequestReturn(
-  $workspaceId: ID!
   $orderId: ID!
   $accessToken: String
   $lines: [ReturnLineInput!]!
@@ -8,7 +7,6 @@ mutation RequestReturn(
   public {
     order {
       requestReturn(
-        workspaceId: $workspaceId
         orderId: $orderId
         accessToken: $accessToken
         lines: $lines

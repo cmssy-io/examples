@@ -1,6 +1,8 @@
 import { data } from "react-router";
 import type { Cart, CheckoutOrder } from "../graphql/types";
+import { customerMessage } from "../lib/cmssy/api-refusal";
 import { parseShippingAddress } from "../lib/cmssy/shipping-address";
+import { copyFor, type ShopCopy } from "../lib/shop-copy";
 import * as cart from "../services/cart";
 import {
   clearCartToken,
@@ -39,21 +41,21 @@ function record(value: unknown): Record<string, unknown> {
     : {};
 }
 
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : "Commerce request failed";
-}
-
-async function settle(work: Promise<Cart>): Promise<CartResult> {
+async function settle(
+  copy: ShopCopy,
+  work: Promise<Cart>,
+): Promise<CartResult> {
   try {
     return { cart: await work };
   } catch (err) {
-    return { error: errorMessage(err) };
+    return { error: customerMessage(err, copy, copy.cartActionFailed) };
   }
 }
 
 async function checkout(
   shop: ShopRequest,
   body: Body,
+  copy: ShopCopy,
 ): Promise<CheckoutResult> {
   try {
     const order = await cart.checkout(shopAuth(shop), {
@@ -66,7 +68,7 @@ async function checkout(
     clearCartToken(shop);
     return { order };
   } catch (err) {
-    return { error: errorMessage(err) };
+    return { error: customerMessage(err, copy, copy.checkoutFailed) };
   }
 }
 
@@ -80,11 +82,13 @@ export function loader() {
 export async function action({ request, context }: Route.ActionArgs) {
   const shop = context.get(shopContext);
   const body = record(await request.json().catch(() => null));
+  const copy = copyFor(request.headers.get("x-cmssy-locale"));
   const auth = () => shopAuth(shop);
 
   switch (body.intent) {
     case "add":
       return settle(
+        copy,
         cart.addToCart(auth(), {
           recordId: text(body.recordId),
           quantity: quantity(body.quantity),
@@ -95,25 +99,27 @@ export async function action({ request, context }: Route.ActionArgs) {
       );
     case "update":
       return settle(
+        copy,
         cart.updateItem(auth(), {
           itemId: text(body.itemId),
           quantity: quantity(body.quantity),
         }),
       );
     case "remove":
-      return settle(cart.removeItem(auth(), text(body.itemId)));
+      return settle(copy, cart.removeItem(auth(), text(body.itemId)));
     case "clear":
-      return settle(cart.clearCart(auth()));
+      return settle(copy, cart.clearCart(auth()));
     case "applyDiscount":
-      return settle(cart.applyDiscount(auth(), text(body.code)));
+      return settle(copy, cart.applyDiscount(auth(), text(body.code)));
     case "removeDiscount":
-      return settle(cart.removeDiscount(auth()));
+      return settle(copy, cart.removeDiscount(auth()));
     case "setShipping":
       return settle(
+        copy,
         cart.setShippingMethod(auth(), textOrNull(body.shippingMethodId)),
       );
     case "checkout":
-      return checkout(shop, body);
+      return checkout(shop, body, copy);
     default:
       return data({ error: "Unknown cart intent" }, { status: 400 });
   }

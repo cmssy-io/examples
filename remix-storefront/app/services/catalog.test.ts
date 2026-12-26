@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { loadListing } from "./listing";
 import { loadMegaMenu, menuPreview } from "../cmssy/load-mega";
 import {
+  localizedProductNames,
   loadProductSlugs,
   loadCategories,
   loadBrandIndex,
@@ -22,13 +23,22 @@ vi.mock("./gateway", () => ({
     },
     graphql: {
       query: async (_query: unknown, variables: object) => ({
-        public: { model: { records: await read(variables) } },
+        public: {
+          model: {
+            ["ids" in variables ? "recordsByIds" : "records"]:
+              await read(variables),
+          },
+        },
       }),
     },
   },
 }));
 vi.mock("./site", () => ({
-  fetchShopSettings: async () => ({ tax: null, lowStockThreshold: 2 }),
+  fetchShopSettings: async () => ({
+    tax: null,
+    lowStockThreshold: 2,
+    currency: "JPY",
+  }),
   fetchProductRoles: async () => null,
   resolveSiteLocales: async () => ({ locales: ["menu"] }),
 }));
@@ -247,7 +257,7 @@ it.each([100, 10_000])(
         "parts",
         locale,
         new URLSearchParams(
-          "page=2&brand=b&brand=skf&stock=in&stock=low&q=BRG&min=1.05&max=3&sort=-price",
+          "page=2&brand=b&brand=skf&stock=in&stock=low&q=BRG&min=105&max=300&sort=-price",
         ),
       ),
     ]);
@@ -488,22 +498,20 @@ it.each([0, 20, 45])(
 );
 
 it("respects selected brands in oversized dictionaries without requesting all brand facets", async () => {
-  read
-    .mockReset()
-    .mockImplementation(({ modelSlug }) =>
-      modelSlug === "brand"
-        ? page(
-            brand,
-            ...Array.from({ length: 250 }, (_, i) => ({
-              id: "b-" + i,
-              data: { name: "Other", slug: "brand-" + i },
-            })),
-          )
-        : page(
-            { id: "parent", data: { name: "Parts", slug: "parts" } },
-            { id: "leaf", data: { parent: "parent" } },
-          ),
-    );
+  read.mockReset().mockImplementation(({ modelSlug }) =>
+    modelSlug === "brand"
+      ? page(
+          brand,
+          ...Array.from({ length: 250 }, (_, i) => ({
+            id: "b-" + i,
+            data: { name: "Other", slug: "brand-" + i },
+          })),
+        )
+      : page(
+          { id: "parent", data: { name: "Parts", slug: "parts" } },
+          { id: "leaf", data: { parent: "parent" } },
+        ),
+  );
   catalog.mockReset().mockResolvedValue(pricedPage([part], 1));
   const result = await loadListing(
     "parts",
@@ -581,4 +589,37 @@ it("repeats a brand search once when a page reveals new labels", async () => {
     {},
     { b: "SKF" },
   ]);
+});
+
+it("reads distinct cart ids in localized batches of 50 and skips missing titles", async () => {
+  const ids = Array.from({ length: 51 }, (_, i) => String(i));
+  read
+    .mockReset()
+    .mockResolvedValueOnce([
+      { id: "0", data: { title: "Łożysko" } },
+      { id: "1", data: {} },
+      { id: "2", data: { title: " " } },
+      { id: "3", data: { title: { en: "Bearing" } } },
+    ])
+    .mockResolvedValueOnce([{ id: "50", data: { title: "Trójnik" } }]);
+  expect(await localizedProductNames("pl", [...ids, "0"])).toEqual({
+    "0": "Łożysko",
+    "50": "Trójnik",
+  });
+  expect(read.mock.calls).toEqual([
+    [{ locale: "pl", ids: ids.slice(0, 50) }],
+    [{ locale: "pl", ids: ["50"] }],
+  ]);
+});
+
+it("reads a yen price as whole yen", async () => {
+  read.mockReset().mockResolvedValue(
+    page({
+      ...part,
+      data: { ...part.data, price: 1000 },
+      variantCount: 0,
+      variants: [],
+    }),
+  );
+  expect((await loadProductBySlug("part", "en"))?.price).toBe(1000);
 });

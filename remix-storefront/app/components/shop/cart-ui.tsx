@@ -15,13 +15,33 @@ interface CartUi {
   toastName: string | null;
   openDrawer: () => void;
   closeDrawer: () => void;
-  announceAdded: (name: string) => void;
+  productName: (recordId: string, fallback: string) => string;
+  announceAdded: (recordId: string, name: string) => void;
   dismissToast: () => void;
 }
 
-const CartUiContext = createContext<CartUi | null>(null);
+export const CartUiContext = createContext<CartUi | null>(null);
 
-export function CartUiProvider({ children }: { children: ReactNode }) {
+export function CartUiProvider({
+  children,
+  productNames,
+}: {
+  children: ReactNode;
+  productNames: Record<string, string>;
+}) {
+  const value = useCartUiState(productNames);
+  return (
+    <CartUiContext.Provider value={value}>{children}</CartUiContext.Provider>
+  );
+}
+
+export function useCartUiState(productNames: Record<string, string>): CartUi {
+  const [addedNames, setAddedNames] = useState<Record<string, string>>({});
+  const productName = useCallback(
+    (recordId: string, fallback: string) =>
+      addedNames[recordId] ?? productNames[recordId] ?? fallback,
+    [addedNames, productNames],
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [toastName, setToastName] = useState<string | null>(null);
 
@@ -29,7 +49,8 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
   const openDrawer = useCallback(() => setDrawerOpen(true), []);
   const dismissToast = useCallback(() => setToastName(null), []);
 
-  const announceAdded = useCallback((name: string) => {
+  const announceAdded = useCallback((recordId: string, name: string) => {
+    if (name) setAddedNames((previous) => ({ ...previous, [recordId]: name }));
     setToastName(name);
     setDrawerOpen(true);
   }, []);
@@ -49,12 +70,13 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [drawerOpen]);
 
-  const value = useMemo(
+  return useMemo(
     () => ({
       drawerOpen,
       toastName,
       openDrawer,
       closeDrawer,
+      productName,
       announceAdded,
       dismissToast,
     }),
@@ -63,13 +85,10 @@ export function CartUiProvider({ children }: { children: ReactNode }) {
       toastName,
       openDrawer,
       closeDrawer,
+      productName,
       announceAdded,
       dismissToast,
     ],
-  );
-
-  return (
-    <CartUiContext.Provider value={value}>{children}</CartUiContext.Provider>
   );
 }
 

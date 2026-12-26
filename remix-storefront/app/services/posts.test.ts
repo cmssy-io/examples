@@ -11,13 +11,8 @@ it("requests children in the page locale and returns localized block data", asyn
   const calls: unknown[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
     const { query, variables } = JSON.parse(String(init.body));
-    if (query.includes("siteConfig(")) {
-      return Response.json({
-        data: {
-          public: { siteConfig: { workspaceId: "w1", defaultLanguage: "en" } },
-        },
-      });
-    }
+    expect(query).not.toContain("PublicSiteConfig");
+    expect(variables).not.toHaveProperty("workspaceId");
     calls.push(variables);
     const items = [
       {
@@ -48,11 +43,11 @@ it("requests children in the page locale and returns localized block data", asyn
     fullSlug: "blog/post",
   });
   expect(calls).toEqual([
-    expect.objectContaining({
-      workspaceId: "w1",
+    {
+      offset: 0,
       locale: "pl",
       parentSlug: "blog",
       limit: 9,
-    }),
+    },
   ]);
 });

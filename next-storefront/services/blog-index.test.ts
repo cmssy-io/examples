@@ -11,13 +11,8 @@ it("loads localized blog cards and returns only serializable block data", async 
   const calls: unknown[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
     const { query, variables } = JSON.parse(String(init.body));
-    if (query.includes("siteConfig(")) {
-      return Response.json({
-        data: {
-          public: { siteConfig: { workspaceId: "w1", defaultLanguage: "en" } },
-        },
-      });
-    }
+    expect(query).not.toContain("PublicSiteConfig");
+    expect(variables).not.toHaveProperty("workspaceId");
     calls.push(variables);
     const items = [
       {
@@ -30,7 +25,10 @@ it("loads localized blog cards and returns only serializable block data", async 
     ];
     return Response.json({
       data: {
-        public: { page: { byType: { items, hasMore: true, total: 2 } } },
+        public: {
+          siteConfig: { defaultLanguage: "en" },
+          page: { byType: { items, hasMore: true, total: 2 } },
+        },
       },
     });
   });
@@ -49,11 +47,12 @@ it("loads localized blog cards and returns only serializable block data", async 
     hasMore: true,
   });
   expect(calls).toEqual([
-    expect.objectContaining({
-      workspaceId: "w1",
+    {
+      offset: 0,
+      includeDrafts: false,
       parentSlug: "blog",
       locale: "pl",
       limit: 1,
-    }),
+    },
   ]);
 });

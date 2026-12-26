@@ -1,6 +1,6 @@
-mutation SetShippingMethod($workspaceId: ID!, $shippingMethodId: String) {
+mutation SetShippingMethod($shippingMethodId: String) {
   cart {
-    setShippingMethod(workspaceId: $workspaceId, shippingMethodId: $shippingMethodId) {
+    setShippingMethod(shippingMethodId: $shippingMethodId) {
       id
       status
       itemCount

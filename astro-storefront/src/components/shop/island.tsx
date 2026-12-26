@@ -1,11 +1,13 @@
 import type { ComponentType, ReactNode } from "react";
 import type { Cart } from "../../graphql/types";
 import { CartSeedContext } from "./cart-store";
+import { ProductNamesContext } from "./cart-ui";
 import { LocaleProvider, type ShopLocation } from "./locale-ui";
 
 export interface ShopState {
   location: ShopLocation;
   cart: Cart | null;
+  productNames: Record<string, string>;
 }
 
 export function ShopIsland({
@@ -18,7 +20,9 @@ export function ShopIsland({
   return (
     <LocaleProvider value={state.location}>
       <CartSeedContext.Provider value={state.cart}>
-        {children}
+        <ProductNamesContext.Provider value={state.productNames}>
+          {children}
+        </ProductNamesContext.Provider>
       </CartSeedContext.Provider>
     </LocaleProvider>
   );

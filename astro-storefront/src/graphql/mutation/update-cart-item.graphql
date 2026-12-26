@@ -1,6 +1,8 @@
-mutation UpdateCartItem($input: UpdateCartItemInput!) {
+mutation UpdateCartItem($itemId: ID!, $quantity: Int!) {
   cart {
-    updateItem(input: $input) {
+    updateItem(
+      input: { itemId: $itemId, quantity: $quantity }
+    ) {
       id
       status
       itemCount

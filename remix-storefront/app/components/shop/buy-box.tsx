@@ -45,9 +45,7 @@ export function BuyBox({
     : null;
   const needsVariant = hasVariants && !variant;
 
-  const basePrice = variant
-    ? variant.price
-    : product.fromPrice;
+  const basePrice = variant ? variant.price : product.fromPrice;
   const tiers =
     variant && variant.tiers.length > 0 ? variant.tiers : product.tiers;
   const inventory = variant
@@ -79,7 +77,7 @@ export function BuyBox({
         quantity,
         variant ? { variantSelections: selectionsOf(variant) } : undefined,
       );
-      if (added) announceAdded(product.title);
+      if (added) announceAdded(product.id, product.title);
     } finally {
       setAdding(false);
     }

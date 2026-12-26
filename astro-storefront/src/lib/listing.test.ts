@@ -10,10 +10,11 @@ import {
   refreshPrices,
 } from "./listing";
 
-const query = (s: string) =>
+const query = (s: string, factor = 100) =>
   listingFilters(
     new URLSearchParams(s),
     new Map([["ref-skf", { slug: "skf" }]]),
+    factor,
   );
 
 describe("product listing", () => {
@@ -71,12 +72,22 @@ describe("product listing", () => {
     let draft = "";
     let url = "page=2";
     for (const key of "1.05") {
-      const next = priceInput(draft + key)!;
+      const next = priceInput(draft + key, 100)!;
       draft = next.value;
       url = listingQuery(url, { min: next.normalized });
     }
     expect(url).toBe("min=1.05");
     expect(query(url + "&max=12,01")).toMatchObject({ min: 105, max: 1201 });
+  });
+
+  it("reads price bounds in the minor units of the currency", () => {
+    expect(query("min=500&max=1000", 1)).toMatchObject({ min: 500, max: 1000 });
+    expect(query("min=1.5&max=2", 1000)).toMatchObject({
+      min: 1500,
+      max: 2000,
+    });
+    expect(priceInput("30000000", 1)).not.toBeNull();
+    expect(priceInput("30000000", 100)).toBeNull();
   });
 
   it("clears every dependent filter on category change but keeps display preferences", () => {

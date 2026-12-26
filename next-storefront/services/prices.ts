@@ -2,13 +2,9 @@ import {
   CMSSY_BUYER_PRICES_MAX_ITEMS,
   CMSSY_PUBLIC_PRICES_MAX_ITEMS,
   channelRefusal,
-  createCmssyClient,
-  getBuyerPrices,
-  getPublicPrices,
   type CmssyPriceQueryItem,
   type CmssyPriceWithheldReason,
 } from "@cmssy/core";
-import { cmssy } from "@/cmssy.config";
 import { loadProducts, type Product, type ProductQuery } from "@/lib/catalog";
 import { memberAccessToken } from "@/lib/cmssy/member-token";
 import { previewSecret } from "@/lib/cmssy/preview-secret";
@@ -22,11 +18,9 @@ import {
   type PriceOverlay,
 } from "@/lib/price-overlay";
 import { activeChannel } from "@/services/channel";
-
-const client = createCmssyClient(cmssy);
+import { client } from "@/services/gateway";
 
 export interface Viewer {
-  workspaceId: string;
   accessToken: string | undefined;
   channel: string | null;
   channelCurrency: string | null;
@@ -41,9 +35,7 @@ async function priceViewer(): Promise<Viewer | null> {
     memberAccessToken(),
   ]);
   if (!channel && !accessToken) return null;
-  const workspaceId = await client.resolveWorkspaceId({ retry: retryMode() });
   return {
-    workspaceId,
     accessToken,
     channel: channel?.key ?? null,
     channelCurrency: probe?.known ? probe.currency : null,
@@ -103,19 +95,21 @@ export async function loadPriceOverlay(
 ): Promise<PriceOverlay | null> {
   const viewer = await priceViewer();
   if (!viewer || items.length === 0) return null;
-  const { workspaceId, accessToken, channel } = viewer;
+  const { accessToken, channel } = viewer;
   const retry = retryMode();
   const secret = await previewSecret();
+  const { prices } = (
+    secret ? client.with({ preview: true, draftSecret: secret }) : client
+  ).commerce;
 
   return settleOverlay(viewer, async () => {
     if (accessToken) {
       const pages = await Promise.all(
         chunks(items, CMSSY_BUYER_PRICES_MAX_ITEMS).map((batch) =>
-          getBuyerPrices(cmssy, batch, {
-            workspaceId,
+          prices.buyer({
+            items: batch,
             accessToken,
-            channel,
-            previewSecret: secret,
+            channel: channel ?? undefined,
             retry,
           }),
         ),
@@ -129,11 +123,10 @@ export async function loadPriceOverlay(
     }
     const pages = await Promise.all(
       chunks(items, CMSSY_PUBLIC_PRICES_MAX_ITEMS).map((batch) =>
-        getPublicPrices(cmssy, batch, {
-          workspaceId,
+        prices.public({
+          items: batch,
           channel: channel ?? undefined,
           locale,
-          previewSecret: secret,
           retry,
         }),
       ),

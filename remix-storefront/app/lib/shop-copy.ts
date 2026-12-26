@@ -147,6 +147,11 @@ const en = {
   netTotal: "Net total",
   placeOrder: "Place order",
   placingOrder: "Placing order...",
+  tooManyAttempts: "Too many attempts. Wait a few minutes and try again.",
+  shopNotAnswering:
+    "The shop did not answer. Refresh the page before you try again.",
+  cartActionFailed: "The cart was not updated. Try again.",
+  addressIncomplete: "Fill in all required address fields.",
   checkoutFailed: "Checkout failed",
 
   orderNotFound: "Order not found",
@@ -174,6 +179,8 @@ const en = {
   po: "PO",
   confirmationSentTo: "confirmation sent to",
 
+  errorTitle: "Something went wrong",
+  errorBody: "We couldn't load this page. Please try again in a moment.",
   notFoundTitle: "Page not found",
   notFoundBody: "The page you're looking for doesn't exist or has moved.",
   fullShopOnlyTitle: "Not part of this example",
@@ -336,6 +343,10 @@ const no: ShopCopy = {
   netTotal: "Sum netto",
   placeOrder: "Send bestilling",
   placingOrder: "Sender bestilling...",
+  tooManyAttempts: "For mange forsøk. Vent noen minutter og prøv igjen.",
+  shopNotAnswering: "Butikken svarte ikke. Oppdater siden før du prøver igjen.",
+  cartActionFailed: "Handlekurven ble ikke oppdatert. Prøv igjen.",
+  addressIncomplete: "Fyll ut alle obligatoriske adressefelt.",
   checkoutFailed: "Bestillingen mislyktes",
 
   orderNotFound: "Fant ikke bestillingen",
@@ -364,6 +375,8 @@ const no: ShopCopy = {
   po: "PO",
   confirmationSentTo: "bekreftelse sendt til",
 
+  errorTitle: "Noe gikk galt",
+  errorBody: "Vi kunne ikke laste denne siden. Prøv igjen om et øyeblikk.",
   notFoundTitle: "Siden finnes ikke",
   notFoundBody: "Siden du leter etter finnes ikke eller er flyttet.",
   fullShopOnlyTitle: "Ikke en del av dette eksempelet",
@@ -520,6 +533,11 @@ const pl: ShopCopy = {
   netTotal: "Razem netto",
   placeOrder: "Złóż zamówienie",
   placingOrder: "Składam zamówienie...",
+  tooManyAttempts: "Za dużo prób. Poczekaj kilka minut i spróbuj ponownie.",
+  shopNotAnswering:
+    "Sklep nie odpowiedział. Odśwież stronę przed kolejną próbą.",
+  cartActionFailed: "Nie udało się zaktualizować koszyka. Spróbuj ponownie.",
+  addressIncomplete: "Wypełnij wszystkie wymagane pola adresu.",
   checkoutFailed: "Nie udało się złożyć zamówienia",
   orderNotFound: "Nie znaleziono zamówienia",
   orderLinkExpired:
@@ -545,6 +563,8 @@ const pl: ShopCopy = {
   progressCanceled: "Anulowane",
   po: "PO",
   confirmationSentTo: "potwierdzenie wysłano na",
+  errorTitle: "Coś poszło nie tak",
+  errorBody: "Nie udało się wczytać tej strony. Spróbuj ponownie za chwilę.",
   notFoundTitle: "Nie znaleziono strony",
   notFoundBody:
     "Strona, której szukasz, nie istnieje lub została przeniesiona.",
@@ -557,8 +577,10 @@ const pl: ShopCopy = {
 
 const dictionaries: Record<string, ShopCopy> = { en, no, pl };
 
-export function copyFor(locale: string): ShopCopy {
-  return dictionaries[locale] ?? en;
+export function copyFor(locale?: string | null): ShopCopy {
+  return locale && Object.hasOwn(dictionaries, locale)
+    ? dictionaries[locale]
+    : en;
 }
 
 export function fill(
