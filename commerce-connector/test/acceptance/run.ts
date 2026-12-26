@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { rmSync } from "node:fs";
 import { pool, qualify } from "../../src/setup.js";
-import { account, advance, code, jobs, now, shop, until, type Shop } from "./world.js";
+import { account, advance, code, jobs, now, shop, until, type Command, type Shop } from "./world.js";
 
 const HOUR = 3_600_000;
 const PAYMENT = "id kind status applied";
@@ -37,9 +37,12 @@ const other = await shop(await account(), "Second");
 let app = s.boot();
 const second = other.boot();
 const free = () => app.erp.stock().free["MUG-1"];
-const settled = (orderId: string, action: string) =>
-  until(`${action} of ${orderId} to be reported`, async () =>
-    !(await s.operations(orderId)).some((c) => c.action === action && c.status !== "SUCCEEDED"));
+// An operation that never existed is not on the open list either, so cmssy must
+// also have said that it saved the result.
+const settled = (orderId: string, action: Command["action"]) =>
+  until(`${action} of ${orderId} to be recorded`, async () =>
+    s.recorded(orderId, action).some(({ status }) => status === "SUCCEEDED") &&
+    !(await s.operations(orderId)).some((c) => c.action === action.toUpperCase() && c.status !== "SUCCEEDED"));
 
 step("sells nothing before the connector passed its test run", async () => {
   await Promise.all([app.service.start(), second.service.start()]);
@@ -111,7 +114,51 @@ step("sells the last unit once when the shop and a marketplace want it", async (
   app.erp.count("MUG-1", 20);
 });
 
-step("deducts once after a lost reserve answer, a lost commit answer and a restart", async () => {
+step("sells the last unit once when cmssy saved both results and its answers were lost", async () => {
+  app.erp.count("MUG-1", 1);
+  s.faults.loseAnswers = true;
+  const order = await s.order();
+  const [{ id: itemId }] = (await order.look()).items as [{ id: string }];
+  const reportAgain = async (action: Command["action"]) => {
+    await until(`cmssy to save the ${action}`, async () => s.recorded(order.id, action).length > 0);
+    assert.equal(app.service.pending(), 1);
+    await app.service.stop();
+    // stop drains outstanding reports. Only later answers prove recovery.
+    const before = s.recorded(order.id, action).length;
+    s.faults.loseAnswers = false;
+    app = s.boot();
+    await app.service.start();
+    assert.ok(s.recorded(order.id, action).length > before, `the restart did not report the ${action} again`);
+  };
+  const sold = async () => {
+    for (const action of ["reserve", "commit"] as const) {
+      const saved = s.recorded(order.id, action);
+      assert.ok(saved.length >= 2, `cmssy never saved the ${action} twice`);
+      // A webhook may come twice and add a report, but never a key or a result.
+      assert.deepEqual([...new Set(saved.map(({ status }) => status))], ["SUCCEEDED"]);
+      assert.equal(new Set(saved.map(({ key }) => key)).size, 1);
+    }
+    // A hold would end now and give the unit back. A sale does not.
+    await advance(HOUR);
+    await jobs();
+    assert.deepEqual([free(), app.service.pending()], [0, 0]);
+    assert.deepEqual(await s.operations(order.id), []);
+    assert.equal(app.erp.sell([{ itemId: "MUG-1", quantity: 1 }]), "REJECTED");
+    assert.equal(await code(ship(s, order.id, itemId, 1)), "OK");
+  };
+
+  await reportAgain("reserve");
+  await order.is("HELD");
+  // The control: an order without a commit must not pass for a sold one.
+  await assert.rejects(sold, /cmssy never saved the commit twice/);
+  s.faults.loseAnswers = true;
+  await collect(s, order.id, money(`pay-${order.id}`, order.total));
+  await reportAgain("commit");
+  await sold();
+  app.erp.count("MUG-1", 20);
+});
+
+step("deducts once after a lost reserve report, a lost commit report and a restart", async () => {
   s.faults.loseReports = true;
   const order = await s.order(2);
   await until("the ERP to hold the units", async () => free() === 18);
@@ -131,7 +178,7 @@ step("deducts once after a lost reserve answer, a lost commit answer and a resta
   s.faults.loseReports = false;
   app = s.boot();
   await app.service.start();
-  await settled(order.id, "COMMIT");
+  await settled(order.id, "commit");
   await app.service.recover();
   assert.equal(free(), 18);
 });
@@ -147,7 +194,7 @@ step("neither ships nor refunds early, and returns a part once", async () => {
   assert.equal(await code(refund(s, paid, money(`early-${order.id}`, order.total))), "STOCK_NOT_TAKEN");
   s.faults.loseReports = false;
   await app.service.recover();
-  await settled(order.id, "COMMIT");
+  await settled(order.id, "commit");
   await until("the shipment to be allowed", async () => (await code(ship(s, order.id, itemId, 2))) === "OK");
   assert.equal(free(), 16);
 
@@ -191,7 +238,7 @@ step("does not take units twice for a payment after the deadline", async () => {
     await app.service.recover();
     return free() === 16;
   }, 40);
-  await settled(order.id, "COMMIT");
+  await settled(order.id, "commit");
   assert.equal(free(), 16);
 });
 

@@ -26,17 +26,10 @@ export type ConnectorOptions = {
   mappings: Mapping[];
   port?: number;
   now?: () => number;
-  // The acceptance test uses this to lose an answer on purpose.
+  // The acceptance test uses this to break the connection before a report leaves.
   beforeReport?: (command: Report) => void;
   log?: (message: string) => void;
 };
-
-// Two order lines may ask for the same item. The ERP has to see their sum.
-export function totals(lines: Line[]): Line[] {
-  const sums = new Map<string, number>();
-  for (const { itemId, quantity } of lines) sums.set(itemId, (sums.get(itemId) ?? 0) + quantity);
-  return [...sums].map(([itemId, quantity]) => ({ itemId, quantity }));
-}
 
 async function rawBody(request: IncomingMessage) {
   const chunks: Buffer[] = [];
@@ -102,7 +95,7 @@ export function connector(options: ConnectorOptions) {
             orderId,
             poolId,
             qualification,
-            lines: totals(lines.map(erpLine)),
+            lines: lines.map(erpLine),
           });
         }
       after = nextCursor;
@@ -143,7 +136,7 @@ export function connector(options: ConnectorOptions) {
   const receive = ({ event, data }: { event: string; data: unknown }) => {
     if (event !== "inventory.command") return;
     const { command } = data as { command: SentCommand };
-    carryOut({ ...command, lines: totals(command.lines.map(erpLine)) });
+    carryOut({ ...command, lines: command.lines.map(erpLine) });
   };
 
   const server = createServer((request, response) => {

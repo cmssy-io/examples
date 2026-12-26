@@ -1,3 +1,4 @@
+import { totals } from "./lines.js";
 import { store } from "./store.js";
 
 export type Result = "SUCCEEDED" | "REJECTED";
@@ -40,22 +41,29 @@ export function erp(path: string, now: () => number = Date.now) {
         move(state, hold.lines, 1);
       }
   };
-  const covers = (state: State, lines: Line[]) =>
-    lines.every((line) => (state.free[line.itemId] ?? 0) >= line.quantity);
+  const valid = (lines: Line[]) => lines.every(({ quantity }) => Number.isSafeInteger(quantity) && quantity > 0);
+  // Keep the original quantities through mapping. Adding them first can hide a negative line.
+  const available = (state: State, lines: Line[]) => {
+    if (!valid(lines)) return null;
+    const basket = totals(lines);
+    return basket.every(({ itemId, quantity }) => (state.free[itemId] ?? 0) >= quantity) ? basket : null;
+  };
 
   const decide = (state: State, command: Command): Result => {
     const hold = state.holds[command.attemptId];
     switch (command.action) {
-      case "reserve":
+      case "reserve": {
         // Webhooks can change places: a hold that was already released is over.
-        if (hold || !covers(state, command.lines)) return "REJECTED";
-        move(state, command.lines, -1);
+        const lines = available(state, command.lines);
+        if (hold || !lines) return "REJECTED";
+        move(state, lines, -1);
         state.holds[command.attemptId] = {
-          lines: command.lines,
+          lines,
           until: Date.parse(command.expiresAt!),
           state: "held",
         };
         return "SUCCEEDED";
+      }
       case "commit":
         if (hold?.state !== "held") return "REJECTED";
         hold.state = "sold";
@@ -69,8 +77,8 @@ export function erp(path: string, now: () => number = Date.now) {
         state.holds[command.attemptId] ??= { lines: [], until: 0, state: "free" };
         return "SUCCEEDED";
       case "restock":
-        if (command.lines.some(({ itemId }) => !(itemId in state.free))) return "REJECTED";
-        move(state, command.lines, 1);
+        if (!valid(command.lines) || command.lines.some(({ itemId }) => !(itemId in state.free))) return "REJECTED";
+        move(state, totals(command.lines), 1);
         return "SUCCEEDED";
     }
   };
@@ -94,8 +102,9 @@ export function erp(path: string, now: () => number = Date.now) {
       let result: Result = "REJECTED";
       db.write((state) => {
         expire(state);
-        if (!covers(state, lines)) return;
-        move(state, lines, -1);
+        const basket = available(state, lines);
+        if (!basket) return;
+        move(state, basket, -1);
         result = "SUCCEEDED";
       });
       return result;
