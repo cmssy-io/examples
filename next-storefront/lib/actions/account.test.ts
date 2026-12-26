@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CmssyError, CmssyGraphqlError } from "@cmssy/core";
+import { copyFor } from "@/lib/shop-copy";
 
 const updateMyProfile = vi.hoisted(() => vi.fn());
 
@@ -9,6 +10,8 @@ vi.mock("@/lib/cmssy/session", () => ({
   clearSession: vi.fn(),
   writeSession: vi.fn(),
 }));
+
+vi.mock("@/lib/locale", () => ({ actionCopy: async () => copyFor("no") }));
 
 const { updateProfileAction } = await import("./account");
 
@@ -33,13 +36,16 @@ describe("updateProfileAction", () => {
     });
   });
 
-  it("fails on an error that is not the API's answer", async () => {
+  it("returns localized copy when the API is unavailable", async () => {
     const down = new CmssyError(
       "UNAVAILABLE",
       "cmssy: request failed with 503",
     );
     updateMyProfile.mockRejectedValue(down);
 
-    await expect(updateProfileAction(fields)).rejects.toBe(down);
+    expect(await updateProfileAction(fields)).toEqual({
+      ok: false,
+      message: copyFor("no").shopNotAnswering,
+    });
   });
 });

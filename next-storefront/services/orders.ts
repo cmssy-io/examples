@@ -1,5 +1,5 @@
 import type { Order, MyOrders, PublicOrder } from "@/graphql/types";
-import { apiRefusal } from "@/lib/cmssy/api-refusal";
+import { apiRefusal, SignedOutError } from "@/lib/cmssy/api-refusal";
 import { authRequest } from "@/lib/cmssy/auth-request";
 import { memberRequest } from "@/lib/cmssy/member-request";
 import {
@@ -63,7 +63,7 @@ export async function requestReturn(request: ReturnRequest): Promise<void> {
   };
   if (!request.accessToken) {
     const data = await memberRequest(RequestReturnDocument, variables);
-    if (!data) throw new Error("Sign in to return items from this order");
+    if (!data) throw new SignedOutError();
     return;
   }
   await authRequest(RequestReturnDocument, variables);

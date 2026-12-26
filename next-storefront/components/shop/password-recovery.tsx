@@ -6,7 +6,7 @@ import {
   forgotPasswordAction,
   resetPasswordAction,
 } from "@/lib/actions/account";
-import { actionErrorMessage } from "@/lib/action-errors";
+import { actionErrorMessage, ActionResultError } from "@/lib/action-errors";
 import { fill } from "@/lib/shop-copy";
 import { useShopCopy } from "./locale-ui";
 import styles from "./account-settings.module.css";
@@ -26,7 +26,7 @@ export function ForgotPasswordForm({ accountHref }: { accountHref: string }) {
     setError(null);
     try {
       const result = await forgotPasswordAction(email);
-      if (!result.ok) throw new Error(result.message);
+      if (!result.ok) throw new ActionResultError(result.message);
       setSentTo(email);
     } catch (cause) {
       setError(actionErrorMessage(cause, copy.accountActionFailed));
@@ -94,7 +94,8 @@ export function ResetPasswordForm({
     setError(null);
     try {
       const result = await resetPasswordAction(token, newPassword);
-      if (!result.ok) throw new Error(result.message || copy.linkInvalid);
+      if (!result.ok)
+        throw new ActionResultError(result.message || copy.linkInvalid);
       setDone(true);
     } catch (cause) {
       setError(actionErrorMessage(cause, copy.linkInvalid));

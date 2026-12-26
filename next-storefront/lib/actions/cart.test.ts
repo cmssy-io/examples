@@ -1,19 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CmssyError, CmssyGraphqlError } from "@cmssy/core";
 import { copyFor } from "@/lib/shop-copy";
 import {
   addItemAction,
   checkoutAction,
+  getCartAction,
   payMyOrderAction,
   payOrderAction,
 } from "./cart";
 
 const state = vi.hoisted(() => ({
   preview: true,
+  getCart: vi.fn(),
+  headers: vi.fn(),
+  locales: vi.fn(),
   addToCart: vi.fn().mockResolvedValue({ items: [] }),
   checkout: vi.fn().mockResolvedValue({ id: "order", total: 669 }),
   order: vi.fn(),
   payment: vi.fn().mockResolvedValue(null),
   clearCartToken: vi.fn(),
+  clearChannelCookie: vi.fn(),
 }));
 
 vi.mock("@/services/orders", () => ({
@@ -24,23 +30,29 @@ vi.mock("@/services/payments", () => ({ createPaymentSession: state.payment }));
 vi.mock("@/lib/cmssy/cart-cookie", () => ({
   clearCartToken: state.clearCartToken,
 }));
-vi.mock("@/lib/cmssy/channel-cookie", () => ({}));
+vi.mock("@/lib/cmssy/channel-cookie", () => ({
+  clearChannelCookie: state.clearChannelCookie,
+}));
 vi.mock("@/lib/site-url", () => ({ siteUrl: () => "" }));
 vi.mock("next/headers", () => ({
+  headers: state.headers,
   draftMode: async () => ({ isEnabled: state.preview }),
 }));
-vi.mock("@/lib/locale", () => ({
-  localePath: (path: string) => path,
-  shopLocale: async () => ({ locale: "pl" }),
-}));
+vi.mock("@/services/site", () => ({ resolveSiteLocales: state.locales }));
 vi.mock("@/services/cart", () => ({
   addToCart: state.addToCart,
+  getCart: state.getCart,
   checkout: state.checkout,
 }));
 
 describe("storefront preview", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    state.headers.mockResolvedValue(new Headers({ "x-cmssy-locale": "pl" }));
+    state.locales.mockResolvedValue({
+      defaultLocale: "en",
+      locales: ["en", "pl"],
+    });
   });
   it("blocks cart writes and checkout before contacting commerce", async () => {
     state.preview = true;
@@ -65,6 +77,49 @@ describe("storefront preview", () => {
     expect(state.payment).not.toHaveBeenCalled();
     expect(state.addToCart).not.toHaveBeenCalled();
     expect(state.checkout).not.toHaveBeenCalled();
+  });
+
+  it("returns copy when the cart and site config both fail", async () => {
+    state.preview = false;
+    state.headers.mockResolvedValue(new Headers());
+    state.locales.mockRejectedValue(new Error("offline"));
+    state.addToCart.mockRejectedValueOnce(
+      new CmssyError("TIMEOUT", "cmssy: timeout"),
+    );
+
+    expect(await addItemAction({ recordId: "kit", quantity: 1 })).toEqual({
+      error: copyFor("en").shopNotAnswering,
+    });
+    expect(state.locales).toHaveBeenCalledOnce();
+  });
+
+  it("tells the page to leave a channel that a cart refresh finds gone", async () => {
+    const message = "Unknown sales channel";
+    state.getCart.mockRejectedValueOnce(
+      new CmssyGraphqlError(message, [
+        {
+          message,
+          extensions: { code: "BAD_USER_INPUT", channel: "plant" },
+        },
+      ]),
+    );
+    expect(await getCartAction()).toEqual({
+      error: copyFor("pl").channelUnavailable,
+      leaveChannel: true,
+    });
+    expect(state.clearChannelCookie).toHaveBeenCalledOnce();
+  });
+
+  it("distinguishes a failed refresh from an empty cart", async () => {
+    state.getCart.mockRejectedValueOnce(
+      new CmssyError("NETWORK_ERROR", "fetch failed"),
+    );
+    expect(await getCartAction()).toEqual({
+      error: copyFor("pl").shopNotAnswering,
+    });
+    state.getCart.mockResolvedValueOnce(null);
+    expect(await getCartAction()).toEqual({ cart: null });
+    expect(state.locales).not.toHaveBeenCalled();
   });
 
   it("keeps live purchases available", async () => {

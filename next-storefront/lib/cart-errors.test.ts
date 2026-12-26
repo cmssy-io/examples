@@ -140,7 +140,7 @@ describe("cartFailure", () => {
 
   it("falls back to a generic message for a non-error throw", () => {
     expect(cartFailure("boom", copy)).toEqual({
-      error: "Commerce request failed",
+      error: copy.cartActionFailed,
     });
   });
 });

@@ -11,7 +11,7 @@ import {
   type AccountActionResult,
 } from "@/lib/actions/account";
 import { looksLikeEmail, planAccountFields } from "@/lib/account-fields";
-import { actionErrorMessage } from "@/lib/action-errors";
+import { actionErrorMessage, ActionResultError } from "@/lib/action-errors";
 import { fill, type ShopCopy } from "@/lib/shop-copy";
 import { useCart } from "./cart-provider";
 import { useShopCopy } from "./locale-ui";
@@ -59,7 +59,7 @@ function SettingsForm({
     setNotice(null);
     try {
       const result = await submit(new FormData(form));
-      if (!result.ok) throw new Error(result.message);
+      if (!result.ok) throw new ActionResultError(result.message);
       if (result.done) setNotice(result.done);
       form.reset();
     } catch (cause) {

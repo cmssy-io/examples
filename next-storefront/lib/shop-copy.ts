@@ -176,6 +176,15 @@ const en = {
   paymentConfirming:
     "Payment received - the order updates as soon as Stripe confirms it. Refresh in a moment.",
   previewReadOnly: "Purchases are disabled in preview.",
+  tooManyAttempts: "Too many attempts. Wait a few minutes and try again.",
+  shopNotAnswering:
+    "The shop did not answer. Refresh the page before you try again.",
+  cartActionFailed: "The cart was not updated. Try again.",
+  signedOut: "You are signed out. Sign in and try again.",
+  signInFailed: "Sign in failed.",
+  registrationFailed: "Registration failed.",
+  siteUpdated:
+    "The site was updated in the background. Refresh the page and try again.",
   checkoutFailed: "Checkout failed",
 
   tradeAccount: "Trade account",
@@ -190,7 +199,6 @@ const en = {
   orderHistory: "Order history",
   loadingOrders: "Loading orders...",
   noOrdersYet: "No orders yet.",
-  couldNotSignIn: "Could not sign in",
 
   loadingOrder: "Loading the order...",
   orderNotAvailable: "Order not available",
@@ -574,6 +582,14 @@ const no: ShopCopy = {
   paymentConfirming:
     "Betalingen er mottatt - bestillingen oppdateres så snart Stripe bekrefter den. Oppdater siden om et øyeblikk.",
   previewReadOnly: "Kjøp er deaktivert i forhåndsvisning.",
+  tooManyAttempts: "For mange forsøk. Vent noen minutter og prøv igjen.",
+  shopNotAnswering: "Butikken svarte ikke. Oppdater siden før du prøver igjen.",
+  cartActionFailed: "Handlekurven ble ikke oppdatert. Prøv igjen.",
+  signedOut: "Du er logget ut. Logg inn og prøv igjen.",
+  signInFailed: "Innloggingen mislyktes.",
+  registrationFailed: "Registreringen mislyktes.",
+  siteUpdated:
+    "Nettstedet ble oppdatert i bakgrunnen. Oppdater siden og prøv igjen.",
   checkoutFailed: "Bestillingen mislyktes",
 
   tradeAccount: "Bedriftskonto",
@@ -588,7 +604,6 @@ const no: ShopCopy = {
   orderHistory: "Ordrehistorikk",
   loadingOrders: "Laster bestillinger...",
   noOrdersYet: "Ingen bestillinger ennå.",
-  couldNotSignIn: "Kunne ikke logge inn",
 
   loadingOrder: "Laster bestillingen...",
   orderNotAvailable: "Bestillingen er ikke tilgjengelig",
@@ -968,6 +983,15 @@ const pl: ShopCopy = {
   paymentConfirming:
     "Płatność otrzymana - zamówienie zaktualizuje się, gdy Stripe ją potwierdzi. Odśwież za chwilę.",
   previewReadOnly: "Zakupy są wyłączone w podglądzie.",
+  tooManyAttempts: "Za dużo prób. Poczekaj kilka minut i spróbuj ponownie.",
+  shopNotAnswering:
+    "Sklep nie odpowiedział. Odśwież stronę przed kolejną próbą.",
+  cartActionFailed: "Nie udało się zaktualizować koszyka. Spróbuj ponownie.",
+  signedOut: "Sesja wygasła. Zaloguj się i spróbuj ponownie.",
+  signInFailed: "Nie udało się zalogować.",
+  registrationFailed: "Nie udało się zarejestrować.",
+  siteUpdated:
+    "Strona została zaktualizowana w tle. Odśwież ją i spróbuj ponownie.",
   checkoutFailed: "Nie udało się złożyć zamówienia",
   tradeAccount: "Konto firmowe",
   tradeSignIn: "Logowanie dla firm",
@@ -981,7 +1005,6 @@ const pl: ShopCopy = {
   orderHistory: "Historia zamówień",
   loadingOrders: "Wczytuję zamówienia...",
   noOrdersYet: "Nie masz jeszcze zamówień.",
-  couldNotSignIn: "Nie udało się zalogować",
   loadingOrder: "Wczytuję zamówienie...",
   orderNotAvailable: "Zamówienie niedostępne",
   orderNotAvailableHint:
@@ -1182,8 +1205,10 @@ const pl: ShopCopy = {
 
 const dictionaries: Record<string, ShopCopy> = { en, no, pl };
 
-export function copyFor(locale: string): ShopCopy {
-  return dictionaries[locale] ?? en;
+export function copyFor(locale?: string | null): ShopCopy {
+  return locale && Object.hasOwn(dictionaries, locale)
+    ? dictionaries[locale]
+    : en;
 }
 
 export function fill(

@@ -6,6 +6,7 @@ import { ProductImage } from "./ui/product-image";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/shop/cart-provider";
 import { useCmssyUser } from "@/components/shop/user-provider";
+import { actionErrorMessage } from "@/lib/action-errors";
 import { fill } from "@/lib/shop-copy";
 import { readOrderFieldValues } from "@/lib/order-fields";
 import type { ShippingAddressInput } from "@/graphql/generated/graphql";
@@ -166,9 +167,7 @@ export function CartView({
 
       router.push(confirmation);
     } catch (cause) {
-      setCheckoutError(
-        cause instanceof Error ? cause.message : copy.checkoutFailed,
-      );
+      setCheckoutError(actionErrorMessage(cause, copy.checkoutFailed));
       setSubmitting(false);
     }
   }

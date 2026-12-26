@@ -11,7 +11,11 @@ async function post<T>(
   const response = await fetch("/api/cart", {
     method: "POST",
     credentials: "same-origin",
-    headers: { "content-type": "application/json", accept: "application/json" },
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json",
+      "x-cmssy-locale": document.documentElement.lang,
+    },
     body: JSON.stringify({ intent, ...payload }),
   });
   if (!response.ok) {

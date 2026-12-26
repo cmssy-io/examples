@@ -1,4 +1,5 @@
 import { isInputError, type ActionError } from "astro:actions";
+import { ActionResultError } from "../action-errors";
 
 type ActionOutcome<T> =
   | { data: T; error: undefined }
@@ -12,6 +13,11 @@ function describe(error: ActionError): string {
 }
 
 export function unwrap<T>(outcome: ActionOutcome<T>): T {
-  if (outcome.error) throw new Error(describe(outcome.error));
+  if (outcome.error) {
+    if (outcome.error.code !== "BAD_REQUEST" && !isInputError(outcome.error)) {
+      throw outcome.error;
+    }
+    throw new ActionResultError(describe(outcome.error));
+  }
   return outcome.data;
 }

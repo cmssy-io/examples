@@ -4,7 +4,7 @@ import { useCart } from "./cart-provider";
 
 import { useState } from "react";
 import { payMyOrderAction, payOrderAction } from "@/lib/actions/cart";
-import { actionErrorMessage } from "@/lib/action-errors";
+import { actionErrorMessage, ActionResultError } from "@/lib/action-errors";
 import { useShopCopy } from "./locale-ui";
 
 export function PayOrderButton({
@@ -26,7 +26,7 @@ export function PayOrderButton({
       const result = token
         ? await payOrderAction(orderId, token)
         : await payMyOrderAction(orderId);
-      if ("error" in result) throw new Error(result.error);
+      if ("error" in result) throw new ActionResultError(result.error);
       window.location.assign(result.url);
     } catch (cause) {
       setError(actionErrorMessage(cause, copy.checkoutFailed));

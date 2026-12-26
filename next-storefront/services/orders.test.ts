@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CmssyError, CmssyGraphqlError } from "@cmssy/core";
+import { SignedOutError } from "@/lib/cmssy/api-refusal";
 import {
   MyOrderDocument,
   MyOrdersDocument,
@@ -138,7 +139,7 @@ describe("requestReturn", () => {
     requests.memberRequest.mockResolvedValue(null);
 
     await expect(requestReturn({ orderId: "o1", lines })).rejects.toThrow(
-      "Sign in to return items from this order",
+      SignedOutError,
     );
   });
 });

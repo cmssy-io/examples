@@ -9,7 +9,7 @@ import type {
 } from "@/graphql/generated/graphql";
 import type { Order } from "@/graphql/types";
 import { requestReturnAction } from "@/lib/actions/orders";
-import { actionErrorMessage } from "@/lib/action-errors";
+import { actionErrorMessage, ActionResultError } from "@/lib/action-errors";
 import { RETURN_REASONS, returnableLines } from "@/lib/returns";
 import { fill, type ShopCopy } from "@/lib/shop-copy";
 import type { BadgeVariant } from "./ui/badge";
@@ -133,7 +133,7 @@ function ReturnRequestForm({
         lines: requested,
         note: String(form.get("note") ?? "").trim() || undefined,
       });
-      if ("error" in result) throw new Error(result.error);
+      if ("error" in result) throw new ActionResultError(result.error);
       setDone(true);
       router.refresh();
     } catch (cause) {

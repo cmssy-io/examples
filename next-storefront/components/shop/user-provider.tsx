@@ -17,6 +17,7 @@ import {
   reloadIfStaleDeployment,
 } from "@/lib/action-errors";
 import type { SessionUser } from "@/lib/cmssy/session";
+import { useShopCopy } from "./locale-ui";
 
 export interface AuthResult {
   ok: boolean;
@@ -45,6 +46,7 @@ export function UserProvider({
   children: ReactNode;
   initialUser: SessionUser | null;
 }) {
+  const copy = useShopCopy();
   const [user, setUser] = useState(initialUser);
   const [loading, setLoading] = useState(false);
 
@@ -61,7 +63,7 @@ export function UserProvider({
         } catch (err) {
           return {
             ok: false,
-            message: actionErrorMessage(err, "Sign in failed."),
+            message: actionErrorMessage(err, copy.signInFailed),
           };
         } finally {
           setLoading(false);
@@ -75,7 +77,7 @@ export function UserProvider({
         } catch (err) {
           return {
             ok: false,
-            message: actionErrorMessage(err, "Registration failed."),
+            message: actionErrorMessage(err, copy.registrationFailed),
           };
         } finally {
           setLoading(false);
@@ -91,7 +93,7 @@ export function UserProvider({
       },
       forget: () => setUser(null),
     }),
-    [user, loading],
+    [copy, user, loading],
   );
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
