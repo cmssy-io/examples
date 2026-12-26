@@ -430,6 +430,20 @@ Use the **Deploy with Vercel** button above, or push to any Node 22.13+ host. Se
 environment variables in your host's dashboard. After deploying, open the site in the cmssy
 editor to start editing visually.
 
+## Updates from the template
+
+A shop you start from this folder is a copy, so a later fix here does not reach it. Run this in
+your shop's git repository to see which template changes it does not have and which files you can
+take as they are:
+
+```bash
+npx @cmssy/cli@latest template
+```
+
+It changes nothing in your project. The
+[CLI guide](https://www.cmssy.com/docs/api/cli#cmssy-template) explains the report, how to take a
+change and how to run the check in CI.
+
 ## Learn more
 
 - [cmssy docs](https://www.cmssy.com/docs)
