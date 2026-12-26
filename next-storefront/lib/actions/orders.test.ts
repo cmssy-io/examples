@@ -2,12 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 import { CmssyError, CmssyGraphqlError } from "@cmssy/core";
 import { copyFor } from "@/lib/shop-copy";
 
+const resolveSiteLocales = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({ defaultLocale: "en" }),
+);
 const requestReturn = vi.hoisted(() => vi.fn());
 
 vi.mock("@/services/orders", () => ({ requestReturn }));
-vi.mock("@/lib/locale", () => ({
-  shopLocale: async () => ({ locale: "en" }),
-}));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/services/site", () => ({ resolveSiteLocales }));
 
 const { requestReturnAction } = await import("./orders");
 
@@ -46,13 +48,14 @@ describe("requestReturnAction", () => {
     });
   });
 
-  it("hides a failure that is not the API's answer", async () => {
+  it("returns copy when the return and site config both fail", async () => {
+    resolveSiteLocales.mockRejectedValueOnce(new Error("offline"));
     requestReturn.mockRejectedValue(
       new CmssyError("UNAVAILABLE", "cmssy: request failed with 503"),
     );
 
     expect(await requestReturnAction(input)).toEqual({
-      error: copy.returnRequestFailed,
+      error: copy.shopNotAnswering,
     });
   });
 });

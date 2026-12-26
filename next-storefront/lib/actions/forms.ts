@@ -1,6 +1,7 @@
 "use server";
 
-import { apiRefusal } from "@/lib/cmssy/api-refusal";
+import { customerMessage } from "@/lib/cmssy/api-refusal";
+import { actionCopy } from "@/lib/locale";
 import { submitForm } from "@/services/forms";
 
 export interface FormActionResult {
@@ -22,10 +23,11 @@ export async function submitFormAction(
       redirectUrl: result.redirectUrl ?? null,
     };
   } catch (error) {
-    const refusal = apiRefusal(error);
-    if (refusal) {
-      return { ok: false, message: refusal.message, redirectUrl: null };
-    }
-    throw error;
+    const copy = await actionCopy();
+    return {
+      ok: false,
+      message: customerMessage(error, copy, copy.accountActionFailed),
+      redirectUrl: null,
+    };
   }
 }

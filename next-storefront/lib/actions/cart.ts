@@ -8,25 +8,27 @@ import { fetchOrderByToken, getMyOrder } from "@/services/orders";
 import { createPaymentSession } from "@/services/payments";
 import { clearCartToken } from "@/lib/cmssy/cart-cookie";
 import { clearChannelCookie } from "@/lib/cmssy/channel-cookie";
-import { cartFailure, errorMessage, type CartFailure } from "@/lib/cart-errors";
+import { cartFailure, type CartFailure } from "@/lib/cart-errors";
 import { parseShippingAddress } from "@/lib/cmssy/shipping-address";
-import { localePath, shopLocale } from "@/lib/locale";
+import { actionCopy, localePath, shopLocale } from "@/lib/locale";
 import { siteUrl } from "@/lib/site-url";
-import { copyFor } from "@/lib/shop-copy";
+import { customerMessage } from "@/lib/cmssy/api-refusal";
 
 export type CartResult = { cart: Cart } | CartFailure;
 
-async function failure(err: unknown): Promise<CartFailure> {
-  const { locale } = await shopLocale();
-  const result = cartFailure(err, copyFor(locale));
+async function failure(
+  err: unknown,
+  fallback: "cartActionFailed" | "checkoutFailed" = "cartActionFailed",
+): Promise<CartFailure> {
+  const copy = await actionCopy();
+  const result = cartFailure(err, copy, copy[fallback]);
   if (result.leaveChannel) await clearChannelCookie();
   return result;
 }
 
 async function previewRefusal() {
   if (!(await draftMode()).isEnabled) return null;
-  const { locale } = await shopLocale();
-  return { error: copyFor(locale).previewReadOnly };
+  return { error: (await actionCopy()).previewReadOnly };
 }
 
 async function settle(work: () => Promise<Cart>): Promise<CartResult> {
@@ -39,8 +41,14 @@ async function settle(work: () => Promise<Cart>): Promise<CartResult> {
   }
 }
 
-export async function getCartAction(): Promise<Cart | null> {
-  return cart.getCart();
+export async function getCartAction(): Promise<
+  { cart: Cart | null } | CartFailure
+> {
+  try {
+    return { cart: await cart.getCart() };
+  } catch (err) {
+    return failure(err);
+  }
 }
 
 export async function addItemAction(input: {
@@ -83,13 +91,9 @@ export async function setShippingAction(
 export async function setShippingAddressAction(
   shippingAddress: ShippingAddressInput,
 ): Promise<CartResult> {
-  try {
-    return settle(() =>
-      cart.setShippingAddress(parseShippingAddress(shippingAddress)),
-    );
-  } catch (err) {
-    return { error: errorMessage(err) };
-  }
+  return settle(() =>
+    cart.setShippingAddress(parseShippingAddress(shippingAddress)),
+  );
 }
 
 export async function mergeCartAction(): Promise<CartResult> {
@@ -106,7 +110,7 @@ export async function findBySkuAction(
   try {
     return { matches: await cart.findBySku(modelSlug, sku, locale) };
   } catch (err) {
-    return { error: errorMessage(err) };
+    return failure(err);
   }
 }
 
@@ -179,7 +183,7 @@ export async function checkoutAction(input: {
     }
     return { order, paymentUrl };
   } catch (err) {
-    return failure(err);
+    return failure(err, "checkoutFailed");
   }
 }
 
@@ -196,8 +200,7 @@ async function payExistingOrder(
   } | null,
   accessToken: string | null,
 ): Promise<PayOrderResult> {
-  const { locale } = await shopLocale();
-  const copy = copyFor(locale);
+  const copy = await actionCopy();
   if (!order) return { error: copy.orderNotFound };
   if (order.state === "canceled") return { error: copy.orderCanceled };
   if (order.balanceDue <= 0) return { error: copy.orderAlreadyPaid };
@@ -222,7 +225,8 @@ export async function payOrderAction(
     const order = await fetchOrderByToken(orderId, accessToken);
     return await payExistingOrder(order, accessToken);
   } catch (err) {
-    return { error: errorMessage(err) };
+    const copy = await actionCopy();
+    return { error: customerMessage(err, copy, copy.checkoutFailed) };
   }
 }
 
@@ -235,6 +239,7 @@ export async function payMyOrderAction(
     const order = await getMyOrder(orderId);
     return await payExistingOrder(order, null);
   } catch (err) {
-    return { error: errorMessage(err) };
+    const copy = await actionCopy();
+    return { error: customerMessage(err, copy, copy.checkoutFailed) };
   }
 }

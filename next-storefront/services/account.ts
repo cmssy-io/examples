@@ -1,3 +1,4 @@
+import { SignedOutError } from "@/lib/cmssy/api-refusal";
 import { MEMBER_MODEL_SLUG } from "@/cmssy.config";
 import type { AuthTokenResult } from "@/lib/cmssy/access-claims";
 import { authRequest } from "@/lib/cmssy/auth-request";
@@ -16,10 +17,8 @@ import {
   SiteMemberVerifyEmailDocument,
 } from "@/graphql/generated/graphql";
 
-const NOT_SIGNED_IN = "Sign in to manage your account.";
-
 function signedIn<R>(data: R | null): R {
-  if (!data) throw new Error(NOT_SIGNED_IN);
+  if (!data) throw new SignedOutError();
   return data;
 }
 

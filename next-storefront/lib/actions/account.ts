@@ -2,7 +2,8 @@
 
 import * as accountService from "@/services/account";
 import { toSessionPayload } from "@/lib/cmssy/access-claims";
-import { apiRefusal } from "@/lib/cmssy/api-refusal";
+import { customerMessage } from "@/lib/cmssy/api-refusal";
+import { actionCopy } from "@/lib/locale";
 import { clearCartToken } from "@/lib/cmssy/cart-cookie";
 import { clearSession, writeSession } from "@/lib/cmssy/session";
 
@@ -17,9 +18,11 @@ async function refused(
   try {
     return await run();
   } catch (error) {
-    const refusal = apiRefusal(error);
-    if (refusal) return { ok: false, message: refusal.message };
-    throw error;
+    const copy = await actionCopy();
+    return {
+      ok: false,
+      message: customerMessage(error, copy, copy.accountActionFailed),
+    };
   }
 }
 

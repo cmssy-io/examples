@@ -1,5 +1,6 @@
 "use client";
 
+import { useShopCopy } from "./locale-ui";
 import {
   createContext,
   useContext,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/actions/cart";
 import {
   actionErrorMessage,
+  ActionResultError,
   reloadIfStaleDeployment,
 } from "@/lib/action-errors";
 import type { CartReview } from "@/lib/cart-errors";
@@ -141,6 +143,7 @@ export function CartProvider({
   preview?: boolean;
 }) {
   const [cart, setCart] = useState(initialCart);
+  const copy = useShopCopy();
   const [optimisticCart, applyOptimistic] = useOptimistic(cart, cartReducer);
   const [pendingAdds, addPending] = useOptimistic(
     0,
@@ -156,10 +159,12 @@ export function CartProvider({
   const value = useMemo<CartContextValue>(() => {
     const refresh = async () => {
       try {
-        setCart(await getCartAction());
+        const result = await getCartAction();
+        if ("error" in result) setError(result.error);
+        else setCart(result.cart);
       } catch (err) {
         if (!reloadIfStaleDeployment(err)) {
-          setError(actionErrorMessage(err, "Commerce request failed"));
+          setError(actionErrorMessage(err, copy.cartActionFailed));
         }
       }
     };
@@ -194,7 +199,7 @@ export function CartProvider({
           }
         } catch (err) {
           if (!reloadIfStaleDeployment(err)) {
-            setError(actionErrorMessage(err, "Commerce request failed"));
+            setError(actionErrorMessage(err, copy.cartActionFailed));
           }
           settle(false);
         }
@@ -253,20 +258,15 @@ export function CartProvider({
         run(null, () => setShippingAddressAction(shippingAddress)),
       merge: () => run(null, () => mergeCartAction()),
       checkout: async (input) => {
-        if (preview) throw new Error("Checkout disabled in preview");
-        let result: Awaited<ReturnType<typeof checkoutAction>>;
-        try {
-          result = await checkoutAction(input);
-        } catch (err) {
-          throw new Error(actionErrorMessage(err, "Checkout failed"));
-        }
+        if (preview) throw new ActionResultError(copy.previewReadOnly);
+        const result = await checkoutAction(input);
         if ("error" in result) {
           if (result.leaveChannel) window.location.reload();
           setSignInRequired(Boolean(result.signIn));
           setUnavailableItemId(result.unavailableItemId ?? null);
           if (result.review) await review(result.review, input.shippingAddress);
           if (result.unavailableItemId) await refresh();
-          throw new Error(result.error);
+          throw new ActionResultError(result.error);
         }
         setCart(null);
         return result;
@@ -274,6 +274,7 @@ export function CartProvider({
       refresh,
     };
   }, [
+    copy,
     preview,
     optimisticCart,
     pendingAdds,

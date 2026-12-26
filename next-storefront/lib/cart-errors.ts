@@ -3,6 +3,7 @@ import {
   checkoutErrorItemId,
   checkoutErrorReason,
 } from "@cmssy/core";
+import { customerMessage } from "./cmssy/api-refusal";
 import type { ShopCopy } from "@/lib/shop-copy";
 
 export type CartReview =
@@ -19,11 +20,11 @@ export interface CartFailure {
   unavailableItemId?: string;
 }
 
-export function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : "Commerce request failed";
-}
-
-export function cartFailure(err: unknown, copy: ShopCopy): CartFailure {
+export function cartFailure(
+  err: unknown,
+  copy: ShopCopy,
+  fallback = copy.cartActionFailed,
+): CartFailure {
   const refusal = channelRefusal(err);
   if (refusal?.reason === "UNKNOWN_CHANNEL") {
     return { error: copy.channelUnavailable, leaveChannel: true };
@@ -51,5 +52,5 @@ export function cartFailure(err: unknown, copy: ShopCopy): CartFailure {
     };
   }
 
-  return { error: errorMessage(err) };
+  return { error: customerMessage(err, copy, fallback) };
 }

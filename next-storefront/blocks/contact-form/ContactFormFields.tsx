@@ -8,6 +8,7 @@ import {
 } from "@cmssy/core";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import { actionErrorMessage } from "@/lib/action-errors";
 import { submitFormAction } from "@/lib/actions/forms";
 import { useShopCopy } from "@/components/shop/locale-ui";
 import {
@@ -189,7 +190,16 @@ export function ContactFormFields({
     const data = formValues(fields, entries);
     const website = String(entries.get("website") ?? "");
     startTransition(async () => {
-      const result = await submitFormAction(form.id, data, website);
+      let result;
+      try {
+        result = await submitFormAction(form.id, data, website);
+      } catch (error) {
+        setOutcome({
+          ok: false,
+          message: actionErrorMessage(error, copy.accountActionFailed),
+        });
+        return;
+      }
       if (result.ok && result.redirectUrl) {
         router.push(result.redirectUrl);
         return;

@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/action-errors";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { ProductImage } from "./ui/product-image";
@@ -132,7 +133,7 @@ export function CartView({
     if (preview) return;
     const shippingAddress = readAddress(event.currentTarget);
     if (!isComplete(shippingAddress)) {
-      setCheckoutError(copy.addressIncomplete);
+      setCheckoutError(copy.checkoutAddressIncomplete);
       return;
     }
     setCheckoutError(null);
@@ -166,9 +167,7 @@ export function CartView({
 
       router.push(confirmation);
     } catch (cause) {
-      setCheckoutError(
-        cause instanceof Error ? cause.message : copy.checkoutFailed,
-      );
+      setCheckoutError(actionErrorMessage(cause, copy.checkoutFailed));
       setSubmitting(false);
     }
   }
