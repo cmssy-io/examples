@@ -1,3 +1,4 @@
+import { actionErrorMessage } from "../../lib/action-errors";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { fill } from "../../lib/shop-copy";
@@ -84,9 +85,7 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
 
       void navigate(confirmation);
     } catch (cause) {
-      setCheckoutError(
-        cause instanceof Error ? cause.message : copy.checkoutFailed,
-      );
+      setCheckoutError(actionErrorMessage(cause, copy.checkoutFailed));
       setSubmitting(false);
     }
   }

@@ -51,15 +51,14 @@ export function ShopNotFound() {
 }
 
 export function ShopErrorBoundary({ error }: { error: unknown }) {
+  const copy = useShopCopy();
   if (isRouteErrorResponse(error) && error.status === 404) {
     return <ShopNotFound />;
   }
-  const message =
-    error instanceof Error ? error.message : "Something went wrong.";
   return (
     <div className="shop-card" style={{ maxWidth: 640, margin: "48px auto" }}>
-      <h1 style={{ marginTop: 0 }}>Error</h1>
-      <p className="shop-muted">{message}</p>
+      <h1 style={{ marginTop: 0 }}>{copy.errorTitle}</h1>
+      <p className="shop-muted">{copy.errorBody}</p>
     </div>
   );
 }

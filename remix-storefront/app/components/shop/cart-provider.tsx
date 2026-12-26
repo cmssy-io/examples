@@ -1,3 +1,4 @@
+import { useShopCopy } from "./locale-ui";
 import {
   createContext,
   useContext,
@@ -9,7 +10,7 @@ import {
 } from "react";
 import type { ShippingAddressInput } from "../../graphql/generated/graphql";
 import type { Cart, CartItem, CheckoutOrder } from "../../graphql/types";
-import { actionErrorMessage } from "../../lib/action-errors";
+import { actionErrorMessage, ActionResultError } from "../../lib/action-errors";
 import { selectionKey } from "../../lib/variants";
 import {
   addItemAction,
@@ -120,6 +121,7 @@ export function CartProvider({
   initialCart: Cart | null;
 }) {
   const [cart, setCart] = useState(initialCart);
+  const copy = useShopCopy();
   const [optimisticCart, applyOptimistic] = useOptimistic(cart, cartReducer);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -146,7 +148,7 @@ export function CartProvider({
             settle(true);
           }
         } catch (err) {
-          setError(actionErrorMessage(err, "Commerce request failed"));
+          setError(actionErrorMessage(err, copy.cartActionFailed));
           settle(false);
         }
       });
@@ -184,18 +186,13 @@ export function CartProvider({
       setShippingMethod: (shippingMethodId) =>
         run(null, () => setShippingAction(shippingMethodId)),
       checkout: async (input) => {
-        let result: Awaited<ReturnType<typeof checkoutAction>>;
-        try {
-          result = await checkoutAction(input);
-        } catch (err) {
-          throw new Error(actionErrorMessage(err, "Checkout failed"));
-        }
-        if ("error" in result) throw new Error(result.error);
+        const result = await checkoutAction(input);
+        if ("error" in result) throw new ActionResultError(result.error);
         setCart(null);
         return result;
       },
     };
-  }, [optimisticCart, isPending, error, applyOptimistic, startTransition]);
+  }, [copy, optimisticCart, isPending, error, applyOptimistic, startTransition]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
