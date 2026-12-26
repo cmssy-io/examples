@@ -69,6 +69,29 @@ describe("ERP", () => {
     expect(system.handle(command("1", { lines }))).toBe("REJECTED");
     expect(system.stock().free).toEqual({ A: 1 });
   });
+  it("adds unequal quantities rather than counting lines", () => {
+    const system = open();
+    system.count("A", 2);
+    expect(system.sell([{ itemId: "A", quantity: 1 }, { itemId: "A", quantity: 3 }])).toBe("REJECTED");
+    expect(system.stock().free.A).toBe(2);
+  });
+  it("does not let a negative quantity offset a shortage", () => {
+    const system = open();
+    system.count("A", 1);
+    const lines = [{ itemId: "A", quantity: 2 }, { itemId: "A", quantity: -3 }];
+    expect(system.sell(lines)).toBe("REJECTED");
+    expect(system.handle(command("1", { lines }))).toBe("REJECTED");
+    expect(system.stock().free.A).toBe(1);
+  });
+  it("restores the actual reserved sum even if the caller edits the basket", () => {
+    const system = open();
+    system.count("A", 4);
+    const lines = [{ itemId: "A", quantity: 1 }, { itemId: "A", quantity: 3 }];
+    expect(system.handle(command("1", { lines }))).toBe("SUCCEEDED");
+    lines[1]!.quantity = 1;
+    time += 1_000;
+    expect(system.stock().free.A).toBe(4);
+  });
   const basket = (items: string) => [...items].map((itemId) => ({ itemId, quantity: 1 }));
   it.each([
     ["one unit for two lines", { A: 1 }, "AA", "REJECTED", { A: 1 }],
