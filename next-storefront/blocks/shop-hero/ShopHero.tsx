@@ -61,6 +61,7 @@ export default function ShopHero({
         <div className={styles.background}>
           <Image
             src={image}
+            unoptimized={image !== "/bearing.webp" && !image.startsWith("https://assets.cmssy.io/")}
             alt=""
             fill
             preload
