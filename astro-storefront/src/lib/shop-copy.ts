@@ -146,6 +146,10 @@ const en = {
   netTotal: "Net total",
   placeOrder: "Place order",
   placingOrder: "Placing order...",
+  tooManyAttempts: "Too many attempts. Wait a few minutes and try again.",
+  shopNotAnswering:
+    "The shop did not answer. Refresh the page before you try again.",
+  cartActionFailed: "The cart was not updated. Try again.",
   checkoutFailed: "Checkout failed",
 
   orderNotFound: "Order not found",
@@ -338,6 +342,9 @@ const no: ShopCopy = {
   netTotal: "Sum netto",
   placeOrder: "Send bestilling",
   placingOrder: "Sender bestilling...",
+  tooManyAttempts: "For mange forsøk. Vent noen minutter og prøv igjen.",
+  shopNotAnswering: "Butikken svarte ikke. Oppdater siden før du prøver igjen.",
+  cartActionFailed: "Handlekurven ble ikke oppdatert. Prøv igjen.",
   checkoutFailed: "Bestillingen mislyktes",
 
   orderNotFound: "Fant ikke bestillingen",
@@ -525,6 +532,10 @@ const pl: ShopCopy = {
   netTotal: "Razem netto",
   placeOrder: "Złóż zamówienie",
   placingOrder: "Składam zamówienie...",
+  tooManyAttempts: "Za dużo prób. Poczekaj kilka minut i spróbuj ponownie.",
+  shopNotAnswering:
+    "Sklep nie odpowiedział. Odśwież stronę przed kolejną próbą.",
+  cartActionFailed: "Nie udało się zaktualizować koszyka. Spróbuj ponownie.",
   checkoutFailed: "Nie udało się złożyć zamówienia",
   orderNotFound: "Nie znaleziono zamówienia",
   orderLinkExpired:
@@ -567,7 +578,7 @@ const pl: ShopCopy = {
 const dictionaries: Record<string, ShopCopy> = { en, no, pl };
 
 export function copyFor(locale: string): ShopCopy {
-  return dictionaries[locale] ?? en;
+  return Object.hasOwn(dictionaries, locale) ? dictionaries[locale] : en;
 }
 
 export function fill(

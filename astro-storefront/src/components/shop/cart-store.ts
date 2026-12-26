@@ -1,3 +1,4 @@
+import { useShopCopy } from "./locale-ui";
 import { useStore } from "@nanostores/react";
 import { atom } from "nanostores";
 import {
@@ -108,6 +109,7 @@ export function useCart(): CartContextValue {
   const seed = useContext(CartSeedContext);
   const stored = useStore($cart);
   const cart = stored === undefined ? seed : stored;
+  const copy = useShopCopy();
   const [optimisticCart, applyOptimistic] = useOptimistic(cart, cartReducer);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -128,7 +130,7 @@ export function useCart(): CartContextValue {
           setError(null);
           settle(true);
         } catch (err) {
-          setError(actionErrorMessage(err, "Commerce request failed"));
+          setError(actionErrorMessage(err, copy.cartActionFailed));
           settle(false);
         }
       });
@@ -166,15 +168,10 @@ export function useCart(): CartContextValue {
       setShippingMethod: (shippingMethodId) =>
         run(null, () => setShippingAction(shippingMethodId)),
       checkout: async (input) => {
-        let outcome: CheckoutOutcome;
-        try {
-          outcome = await checkoutAction(input);
-        } catch (err) {
-          throw new Error(actionErrorMessage(err, "Checkout failed"));
-        }
+        const outcome = await checkoutAction(input);
         $cart.set(null);
         return outcome;
       },
     };
-  }, [optimisticCart, isPending, error, applyOptimistic, startTransition]);
+  }, [copy, optimisticCart, isPending, error, applyOptimistic, startTransition]);
 }
