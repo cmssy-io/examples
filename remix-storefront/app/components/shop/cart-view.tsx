@@ -6,6 +6,7 @@ import { readOrderFieldValues } from "../../lib/order-fields";
 import type { OrderField } from "../../graphql/types";
 import { selectionLabel } from "../../lib/variants";
 import { useCart } from "./cart-provider";
+import { useCartUi } from "./cart-ui";
 import styles from "./cart.module.css";
 import {
   useLocalePath,
@@ -19,6 +20,7 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
   const localePath = useLocalePath();
   const { locale, defaultLocale } = useShopLocale();
   const copy = useShopCopy();
+  const { productName } = useCartUi();
   const {
     cart,
     loading,
@@ -47,7 +49,6 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
       </div>
     );
   }
-
 
   async function handleCheckout(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,6 +97,7 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
         <div className={`shop-card ${styles.lines}`}>
           {cart.items.map((item) => {
             const snapshot = item.snapshot;
+            const name = productName(item.recordId, snapshot.name);
             const tier = snapshot.tiers?.find(
               (candidate) => candidate.price === item.unitPrice,
             );
@@ -106,7 +108,7 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
             return (
               <div key={item.id} className={styles.line}>
                 <div className={styles.lineInfo}>
-                  <span className={styles.lineName}>{snapshot.name}</span>
+                  <span className={styles.lineName}>{name}</span>
                   {snapshot.sku ? (
                     <span className={styles.lineSku}>{snapshot.sku}</span>
                   ) : null}
@@ -115,9 +117,7 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
                   ) : null}
                   <span>
                     {discounted ? (
-                      <span className={styles.lineWas}>
-                        {money(listPrice)}
-                      </span>
+                      <span className={styles.lineWas}>{money(listPrice)}</span>
                     ) : null}
                     {money(item.unitPrice)} {copy.netEach}
                   </span>
@@ -141,7 +141,7 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
                   min={1}
                   max={999}
                   defaultValue={item.quantity}
-                  aria-label={fill(copy.quantityFor, { name: snapshot.name })}
+                  aria-label={fill(copy.quantityFor, { name })}
                   onBlur={(event) => {
                     const quantity = Math.max(
                       1,
@@ -340,9 +340,7 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
             <span>
               {copy.discount} {cart.appliedDiscount.code}
             </span>
-            <span>
-              -{money(cart.subtotal - cart.discountedTotal)}
-            </span>
+            <span>-{money(cart.subtotal - cart.discountedTotal)}</span>
           </div>
         ) : null}
 
