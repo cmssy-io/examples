@@ -185,3 +185,17 @@ is why serving it yourself is `pnpm build:local && pnpm start`, not
 `pnpm build && pnpm start`. The cart cookie is `Secure` when the request arrived over https -
 read from the URL, or from `x-forwarded-proto` behind a TLS-terminating proxy - so the cart
 works on `pnpm start` over plain http as it does behind Vercel's TLS.
+
+## Updates from the template
+
+A shop you start from this folder is a copy, so a later fix here does not reach it. Run this in
+your shop's git repository to see which template changes it does not have and which files you can
+take as they are:
+
+```bash
+npx @cmssy/cli@latest template
+```
+
+It changes nothing in your project. The
+[CLI guide](https://www.cmssy.com/docs/api/cli#cmssy-template) explains the report, how to take a
+change and how to run the check in CI.

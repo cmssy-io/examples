@@ -211,3 +211,17 @@ Node adapter for that one build.
 `sanitize-html` is bundled into the server function (`vite.ssr.noExternal`) rather than
 loaded from `node_modules`: it is CommonJS and `require()`s `htmlparser2`, which is ESM-only,
 and Vercel's Node 22 function runtime refuses that where a plain `node` does not.
+
+## Updates from the template
+
+A shop you start from this folder is a copy, so a later fix here does not reach it. Run this in
+your shop's git repository to see which template changes it does not have and which files you can
+take as they are:
+
+```bash
+npx @cmssy/cli@latest template
+```
+
+It changes nothing in your project. The
+[CLI guide](https://www.cmssy.com/docs/api/cli#cmssy-template) explains the report, how to take a
+change and how to run the check in CI.
