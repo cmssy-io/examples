@@ -146,7 +146,7 @@ const en = {
   country: "Country",
   countryIso: "Country (ISO-2)",
   selectCountry: "Select a country",
-  checkoutAddressIncomplete:
+  addressIncomplete:
     "Fill in the name, street, postal code, city, country and phone, and the state or region for the US, Canada or Australia.",
   region: "State / region",
   phone: "Phone",
@@ -180,7 +180,6 @@ const en = {
   shopNotAnswering:
     "The shop did not answer. Refresh the page before you try again.",
   cartActionFailed: "The cart was not updated. Try again.",
-  addressIncomplete: "Fill in all required address fields.",
   signedOut: "You are signed out. Sign in and try again.",
   signInFailed: "Sign in failed.",
   registrationFailed: "Registration failed.",
@@ -553,7 +552,7 @@ const no: ShopCopy = {
   country: "Land",
   countryIso: "Land (ISO-2)",
   selectCountry: "Velg land",
-  checkoutAddressIncomplete:
+  addressIncomplete:
     "Fyll ut navn, gate, postnummer, sted, land og telefon, og delstat eller region for USA, Canada eller Australia.",
   region: "Delstat / region",
   phone: "Telefon",
@@ -586,7 +585,6 @@ const no: ShopCopy = {
   tooManyAttempts: "For mange forsøk. Vent noen minutter og prøv igjen.",
   shopNotAnswering: "Butikken svarte ikke. Oppdater siden før du prøver igjen.",
   cartActionFailed: "Handlekurven ble ikke oppdatert. Prøv igjen.",
-  addressIncomplete: "Fyll ut alle obligatoriske adressefelt.",
   signedOut: "Du er logget ut. Logg inn og prøv igjen.",
   signInFailed: "Innloggingen mislyktes.",
   registrationFailed: "Registreringen mislyktes.",
@@ -955,7 +953,7 @@ const pl: ShopCopy = {
   country: "Kraj",
   countryIso: "Kraj (ISO-2)",
   selectCountry: "Wybierz kraj",
-  checkoutAddressIncomplete:
+  addressIncomplete:
     "Uzupełnij imię i nazwisko, ulicę, kod pocztowy, miejscowość, kraj i telefon, a dla USA, Kanady i Australii także stan lub region.",
   region: "Stan / region",
   phone: "Telefon",
@@ -989,7 +987,6 @@ const pl: ShopCopy = {
   shopNotAnswering:
     "Sklep nie odpowiedział. Odśwież stronę przed kolejną próbą.",
   cartActionFailed: "Nie udało się zaktualizować koszyka. Spróbuj ponownie.",
-  addressIncomplete: "Wypełnij wszystkie wymagane pola adresu.",
   signedOut: "Sesja wygasła. Zaloguj się i spróbuj ponownie.",
   signInFailed: "Nie udało się zalogować.",
   registrationFailed: "Nie udało się zarejestrować.",
@@ -1209,7 +1206,9 @@ const pl: ShopCopy = {
 const dictionaries: Record<string, ShopCopy> = { en, no, pl };
 
 export function copyFor(locale?: string | null): ShopCopy {
-  return locale && Object.hasOwn(dictionaries, locale) ? dictionaries[locale] : en;
+  return locale && Object.hasOwn(dictionaries, locale)
+    ? dictionaries[locale]
+    : en;
 }
 
 export function fill(

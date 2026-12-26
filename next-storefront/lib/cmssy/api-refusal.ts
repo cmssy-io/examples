@@ -9,10 +9,14 @@ export function apiRefusal(error: unknown): CmssyGraphqlError | null {
   return cause instanceof CmssyGraphqlError ? cause : null;
 }
 
-const technicalCodes = new Set([
-  "INTERNAL_SERVER_ERROR",
-  "GRAPHQL_VALIDATION_FAILED",
-  "GRAPHQL_PARSE_FAILED",
+const customerCodes = new Set([
+  "BAD_USER_INPUT",
+  "CONFLICT",
+  "NOT_FOUND",
+  "NOT_APPLICABLE",
+  "LIMIT_EXCEEDED",
+  "SHIPPING_METHOD_UNAVAILABLE",
+  "NO_SHIPPING_TO_ADDRESS",
 ]);
 
 export function customerMessage(
@@ -35,17 +39,17 @@ export function customerMessage(
   }
 
   const refusal = apiRefusal(error);
+  if (refusal?.code === "UNAUTHORIZED") return copy.signedOut;
   if (
-    refusal?.code &&
-    !refusal.errors.some(({ extensions }) =>
-      technicalCodes.has(String(extensions?.code)),
+    refusal?.errors.every(
+      ({ extensions }) => extensions?.code && customerCodes.has(extensions.code),
     )
   ) {
     const message = refusal.errors
       .map((entry) => entry.message)
       .join(" ")
       .trim();
-    if (message && !message.includes("cmssy:")) return message;
+    if (message) return message;
   }
   if (error instanceof AddressError) return copy.addressIncomplete;
   if (error instanceof SignedOutError) return copy.signedOut;

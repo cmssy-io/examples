@@ -6,13 +6,13 @@ import type { Cart, CheckoutOrder, SkuMatch } from "@/graphql/types";
 import * as cart from "@/services/cart";
 import { fetchOrderByToken, getMyOrder } from "@/services/orders";
 import { createPaymentSession } from "@/services/payments";
+import { customerMessage } from "@/lib/cmssy/api-refusal";
 import { clearCartToken } from "@/lib/cmssy/cart-cookie";
 import { clearChannelCookie } from "@/lib/cmssy/channel-cookie";
 import { cartFailure, type CartFailure } from "@/lib/cart-errors";
 import { parseShippingAddress } from "@/lib/cmssy/shipping-address";
 import { actionCopy, localePath, shopLocale } from "@/lib/locale";
 import { siteUrl } from "@/lib/site-url";
-import { customerMessage } from "@/lib/cmssy/api-refusal";
 
 export type CartResult = { cart: Cart } | CartFailure;
 

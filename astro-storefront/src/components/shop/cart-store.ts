@@ -1,4 +1,3 @@
-import { useShopCopy } from "./locale-ui";
 import { useStore } from "@nanostores/react";
 import { atom } from "nanostores";
 import {
@@ -24,6 +23,7 @@ import {
   type CheckoutInput,
   type CheckoutOutcome,
 } from "../../lib/actions/cart";
+import { useShopCopy } from "./locale-ui";
 
 export type { CheckoutInput, CheckoutOutcome } from "../../lib/actions/cart";
 
@@ -173,5 +173,12 @@ export function useCart(): CartContextValue {
         return outcome;
       },
     };
-  }, [copy, optimisticCart, isPending, error, applyOptimistic, startTransition]);
+  }, [
+    copy,
+    optimisticCart,
+    isPending,
+    error,
+    applyOptimistic,
+    startTransition,
+  ]);
 }

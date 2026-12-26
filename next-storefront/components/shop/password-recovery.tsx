@@ -94,7 +94,8 @@ export function ResetPasswordForm({
     setError(null);
     try {
       const result = await resetPasswordAction(token, newPassword);
-      if (!result.ok) throw new ActionResultError(result.message || copy.linkInvalid);
+      if (!result.ok)
+        throw new ActionResultError(result.message || copy.linkInvalid);
       setDone(true);
     } catch (cause) {
       setError(actionErrorMessage(cause, copy.linkInvalid));

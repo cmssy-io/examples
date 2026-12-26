@@ -1,12 +1,12 @@
 "use client";
 
-import { actionErrorMessage } from "@/lib/action-errors";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { ProductImage } from "./ui/product-image";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/shop/cart-provider";
 import { useCmssyUser } from "@/components/shop/user-provider";
+import { actionErrorMessage } from "@/lib/action-errors";
 import { fill } from "@/lib/shop-copy";
 import { readOrderFieldValues } from "@/lib/order-fields";
 import type { ShippingAddressInput } from "@/graphql/generated/graphql";
@@ -133,7 +133,7 @@ export function CartView({
     if (preview) return;
     const shippingAddress = readAddress(event.currentTarget);
     if (!isComplete(shippingAddress)) {
-      setCheckoutError(copy.checkoutAddressIncomplete);
+      setCheckoutError(copy.addressIncomplete);
       return;
     }
     setCheckoutError(null);

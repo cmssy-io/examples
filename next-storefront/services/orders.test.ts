@@ -1,6 +1,6 @@
-import { SignedOutError } from "@/lib/cmssy/api-refusal";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CmssyError, CmssyGraphqlError } from "@cmssy/core";
+import { SignedOutError } from "@/lib/cmssy/api-refusal";
 import {
   MyOrderDocument,
   MyOrdersDocument,

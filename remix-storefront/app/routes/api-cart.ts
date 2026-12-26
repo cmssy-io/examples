@@ -1,8 +1,8 @@
-import { customerMessage } from "../lib/cmssy/api-refusal";
-import { copyFor, type ShopCopy } from "../lib/shop-copy";
 import { data } from "react-router";
 import type { Cart, CheckoutOrder } from "../graphql/types";
+import { customerMessage } from "../lib/cmssy/api-refusal";
 import { parseShippingAddress } from "../lib/cmssy/shipping-address";
+import { copyFor, type ShopCopy } from "../lib/shop-copy";
 import * as cart from "../services/cart";
 import {
   clearCartToken,

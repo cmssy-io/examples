@@ -1,4 +1,3 @@
-import { useShopCopy } from "./locale-ui";
 import {
   createContext,
   useContext,
@@ -23,6 +22,7 @@ import {
   updateItemAction,
   type CartResult,
 } from "../../lib/actions/cart";
+import { useShopCopy } from "./locale-ui";
 
 type CartAction =
   | {
@@ -192,7 +192,14 @@ export function CartProvider({
         return result;
       },
     };
-  }, [copy, optimisticCart, isPending, error, applyOptimistic, startTransition]);
+  }, [
+    copy,
+    optimisticCart,
+    isPending,
+    error,
+    applyOptimistic,
+    startTransition,
+  ]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

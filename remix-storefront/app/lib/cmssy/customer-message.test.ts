@@ -7,10 +7,13 @@ import { AddressError } from "./shipping-address";
 const copy = copyFor("pl");
 const fallback = copy.cartActionFailed;
 
-function refusal(code?: string) {
+function refusal(code?: string, second: { code?: string | null } = { code }) {
   return new CmssyGraphqlError("cmssy: request error - Sold out", [
     { message: "Sold out.", extensions: { code } },
-    { message: "Choose another size.", extensions: { code } },
+    {
+      message: "Choose another size.",
+      extensions: second as { code?: string },
+    },
   ]);
 }
 
@@ -34,9 +37,32 @@ const cases: [string, Error, string][] = [
     "Sold out. Choose another size.",
   ],
   ["missing code", refusal(), fallback],
+  ["missing second code", refusal("BAD_USER_INPUT", {}), fallback],
+  ["null second code", refusal("BAD_USER_INPUT", { code: null }), fallback],
+  ["unknown code", refusal("UNKNOWN_CODE"), fallback],
   ["unknown", new Error("cmssy: unexpected"), fallback],
   ["address", new AddressError(["city"]), copy.addressIncomplete],
 ];
+
+for (const code of ["UNAVAILABLE", "INTERNAL_SERVER_ERROR"]) {
+  cases.push([
+    `second code ${code}`,
+    refusal("BAD_USER_INPUT", { code }),
+    fallback,
+  ]);
+}
+
+for (const code of [
+  "BAD_USER_INPUT",
+  "CONFLICT",
+  "NOT_FOUND",
+  "NOT_APPLICABLE",
+  "LIMIT_EXCEEDED",
+  "SHIPPING_METHOD_UNAVAILABLE",
+  "NO_SHIPPING_TO_ADDRESS",
+]) {
+  cases.push([code, refusal(code), "Sold out. Choose another size."]);
+}
 
 for (const code of [
   "UNAVAILABLE",

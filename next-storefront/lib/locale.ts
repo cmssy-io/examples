@@ -1,6 +1,6 @@
-import { copyFor, type ShopCopy } from "./shop-copy";
 import { headers } from "next/headers";
 import { CMSSY_LOCALE_HEADER, type ShopLocale } from "./locale-path";
+import { copyFor, type ShopCopy } from "./shop-copy";
 import { resolveSiteLocales } from "@/services/site";
 
 export { localePath, type ShopLocale } from "./locale-path";

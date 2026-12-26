@@ -1,9 +1,8 @@
 "use server";
 
-import { customerMessage } from "@/lib/cmssy/api-refusal";
-import { actionCopy } from "@/lib/locale";
 import * as authService from "@/services/auth";
 import { toSessionPayload } from "@/lib/cmssy/access-claims";
+import { customerMessage } from "@/lib/cmssy/api-refusal";
 import { clearCartToken } from "@/lib/cmssy/cart-cookie";
 import {
   clearSession,
@@ -11,6 +10,7 @@ import {
   writeSession,
   type SessionUser,
 } from "@/lib/cmssy/session";
+import { actionCopy } from "@/lib/locale";
 
 export interface AuthActionResult {
   ok: boolean;

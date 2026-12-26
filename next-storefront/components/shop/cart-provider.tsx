@@ -1,6 +1,5 @@
 "use client";
 
-import { useShopCopy } from "./locale-ui";
 import {
   createContext,
   useContext,
@@ -33,6 +32,7 @@ import {
 } from "@/lib/action-errors";
 import type { CartReview } from "@/lib/cart-errors";
 import { selectionKey } from "@/lib/variants";
+import { useShopCopy } from "./locale-ui";
 
 type CartAction =
   | {

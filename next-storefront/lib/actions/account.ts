@@ -3,9 +3,9 @@
 import * as accountService from "@/services/account";
 import { toSessionPayload } from "@/lib/cmssy/access-claims";
 import { customerMessage } from "@/lib/cmssy/api-refusal";
-import { actionCopy } from "@/lib/locale";
 import { clearCartToken } from "@/lib/cmssy/cart-cookie";
 import { clearSession, writeSession } from "@/lib/cmssy/session";
+import { actionCopy } from "@/lib/locale";
 
 export interface AccountActionResult {
   ok: boolean;

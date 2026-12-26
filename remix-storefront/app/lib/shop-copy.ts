@@ -578,7 +578,9 @@ const pl: ShopCopy = {
 const dictionaries: Record<string, ShopCopy> = { en, no, pl };
 
 export function copyFor(locale?: string | null): ShopCopy {
-  return locale && Object.hasOwn(dictionaries, locale) ? dictionaries[locale] : en;
+  return locale && Object.hasOwn(dictionaries, locale)
+    ? dictionaries[locale]
+    : en;
 }
 
 export function fill(

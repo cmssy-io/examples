@@ -53,7 +53,7 @@ export function AccountPanel({ brandName }: { brandName: string }) {
     if (mode === "signup") {
       const signedIn = await signIn(email, password);
       if (!signedIn.ok) {
-        setError(signedIn.message || copy.signInFailed);
+        setError(result.message || signedIn.message || copy.signInFailed);
         return;
       }
     }

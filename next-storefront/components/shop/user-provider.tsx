@@ -16,8 +16,8 @@ import {
   actionErrorMessage,
   reloadIfStaleDeployment,
 } from "@/lib/action-errors";
-import { useShopCopy } from "./locale-ui";
 import type { SessionUser } from "@/lib/cmssy/session";
+import { useShopCopy } from "./locale-ui";
 
 export interface AuthResult {
   ok: boolean;

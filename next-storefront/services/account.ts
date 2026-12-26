@@ -1,6 +1,6 @@
-import { SignedOutError } from "@/lib/cmssy/api-refusal";
 import { MEMBER_MODEL_SLUG } from "@/cmssy.config";
 import type { AuthTokenResult } from "@/lib/cmssy/access-claims";
+import { SignedOutError } from "@/lib/cmssy/api-refusal";
 import { authRequest } from "@/lib/cmssy/auth-request";
 import { memberRequest } from "@/lib/cmssy/member-request";
 import type { MemberProfile } from "@/graphql/types";
