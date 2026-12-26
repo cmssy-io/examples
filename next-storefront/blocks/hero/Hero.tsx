@@ -91,7 +91,7 @@ export default function Hero({ content }: BlockProps<typeof heroProps>) {
                   fill
                   sizes="(max-width: 768px) 100vw, 768px"
                   style={{ objectFit: "cover" }}
-                  priority
+                  preload
                 />
               )}
             </div>
