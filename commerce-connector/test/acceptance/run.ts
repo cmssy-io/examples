@@ -122,8 +122,9 @@ step("sells the last unit once when cmssy saved both results and its answers wer
   const reportAgain = async (action: Command["action"]) => {
     await until(`cmssy to save the ${action}`, async () => s.recorded(order.id, action).length > 0);
     assert.equal(app.service.pending(), 1);
-    const before = s.recorded(order.id, action).length;
     await app.service.stop();
+    // stop drains outstanding reports. Only later answers prove recovery.
+    const before = s.recorded(order.id, action).length;
     s.faults.loseAnswers = false;
     app = s.boot();
     await app.service.start();
