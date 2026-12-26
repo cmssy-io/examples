@@ -5,8 +5,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { ApiError, type Api } from "../../src/api.js";
 import { mirror } from "../../src/changes.js";
 import { overHttp } from "../../src/cmssy.js";
-import { connector, totals } from "../../src/connector.js";
+import { connector } from "../../src/connector.js";
 import { erp, type Command } from "../../src/erp.js";
+import { totals } from "../../src/lines.js";
 import { sign, verify } from "../../src/signature.js";
 
 let dir: string;
@@ -67,6 +68,22 @@ describe("ERP", () => {
     const lines = [{ itemId: "A", quantity: 1 }, { itemId: "B", quantity: 1 }];
     expect(system.handle(command("1", { lines }))).toBe("REJECTED");
     expect(system.stock().free).toEqual({ A: 1 });
+  });
+  const basket = (items: string) => [...items].map((itemId) => ({ itemId, quantity: 1 }));
+  it.each([
+    ["one unit for two lines", { A: 1 }, "AA", "REJECTED", { A: 1 }],
+    ["two units for two lines", { A: 2 }, "AA", "SUCCEEDED", { A: 0 }],
+    ["a mixed basket that is one unit short", { A: 1, B: 5 }, "ABA", "REJECTED", { A: 1, B: 5 }],
+    ["a mixed basket short of its last item", { A: 5, B: 0 }, "AAB", "REJECTED", { A: 5, B: 0 }],
+    ["a mixed basket that fits exactly", { A: 2, B: 1 }, "ABA", "SUCCEEDED", { A: 0, B: 0 }],
+  ])("adds up the lines of one item: %s", (_, stock, items, result, left) => {
+    for (const channel of ["marketplace", "shop"]) {
+      const system = erp(join(dir, `${channel}.json`), now);
+      for (const [itemId, quantity] of Object.entries(stock)) system.count(itemId, quantity);
+      const lines = basket(items);
+      expect(channel === "shop" ? system.handle(command("1", { lines })) : system.sell(lines), channel).toBe(result);
+      expect(system.stock().free, channel).toEqual(left);
+    }
   });
   it("ends a hold at its deadline and gives the units back once", () => {
     const system = open();

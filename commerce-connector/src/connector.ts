@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { errorCode, NO_ANSWER } from "./api.js";
 import type { Cmssy, OpenCommands } from "./cmssy.js";
 import type { Command, Erp, Line } from "./erp.js";
+import { totals } from "./lines.js";
 import { store } from "./store.js";
 
 export const VERSION = "1.0.0";
@@ -30,13 +31,6 @@ export type ConnectorOptions = {
   beforeReport?: (command: Report) => void;
   log?: (message: string) => void;
 };
-
-// Two order lines may ask for the same item. The ERP has to see their sum.
-export function totals(lines: Line[]): Line[] {
-  const sums = new Map<string, number>();
-  for (const { itemId, quantity } of lines) sums.set(itemId, (sums.get(itemId) ?? 0) + quantity);
-  return [...sums].map(([itemId, quantity]) => ({ itemId, quantity }));
-}
 
 async function rawBody(request: IncomingMessage) {
   const chunks: Buffer[] = [];

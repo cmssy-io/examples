@@ -1,3 +1,4 @@
+import { totals } from "./lines.js";
 import { store } from "./store.js";
 
 export type Result = "SUCCEEDED" | "REJECTED";
@@ -41,7 +42,7 @@ export function erp(path: string, now: () => number = Date.now) {
       }
   };
   const covers = (state: State, lines: Line[]) =>
-    lines.every((line) => (state.free[line.itemId] ?? 0) >= line.quantity);
+    totals(lines).every((line) => (state.free[line.itemId] ?? 0) >= line.quantity);
 
   const decide = (state: State, command: Command): Result => {
     const hold = state.holds[command.attemptId];
