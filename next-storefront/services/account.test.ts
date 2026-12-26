@@ -33,13 +33,8 @@ function wire() {
   }[] = [];
   vi.stubGlobal("fetch", async (_url: unknown, init: RequestInit) => {
     const { query, variables } = JSON.parse(String(init.body));
-    if (query.includes("siteConfig")) {
-      return Response.json({
-        data: {
-          public: { siteConfig: { workspaceId: "w1", defaultLanguage: "en" } },
-        },
-      });
-    }
+    expect(query).not.toContain("PublicSiteConfig");
+    expect(variables).not.toHaveProperty("workspaceId");
     sent.push({ query, variables, headers: new Headers(init.headers) });
     return Response.json({ data: answered });
   });
@@ -47,7 +42,7 @@ function wire() {
 }
 
 function operation(query: string): string {
-  return query.trim().split("(")[0];
+  return query.trim().split(/[({]/)[0].trim();
 }
 
 const asMember = "Bearer member-token";
@@ -62,7 +57,7 @@ describe("account requests", () => {
       "getMyProfile",
       () => account.getMyProfile(),
       "query MyProfile",
-      { workspaceId: "w1" },
+      {},
       asMember,
       { id: "profile" },
     ],

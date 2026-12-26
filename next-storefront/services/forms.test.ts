@@ -19,13 +19,8 @@ function wire() {
   }[] = [];
   vi.stubGlobal("fetch", async (_url: unknown, init: RequestInit) => {
     const { query, variables } = JSON.parse(String(init.body));
-    if (query.includes("siteConfig")) {
-      return Response.json({
-        data: {
-          public: { siteConfig: { workspaceId: "w1", defaultLanguage: "en" } },
-        },
-      });
-    }
+    expect(query).not.toContain("PublicSiteConfig");
+    expect(variables).not.toHaveProperty("workspaceId");
     sent.push({ query, variables, headers: new Headers(init.headers) });
     return Response.json({ data: { public: { form: { submit: submitted } } } });
   });

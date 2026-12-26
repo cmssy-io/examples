@@ -64,15 +64,8 @@ describe("catalogue and product pricing", () => {
     const sent: { variables: Record<string, unknown>; headers: Headers }[] = [];
     vi.stubGlobal("fetch", async (_url: unknown, init: RequestInit) => {
       const { query, variables } = JSON.parse(String(init.body));
-      if (query.includes("siteConfig")) {
-        return Response.json({
-          data: {
-            public: {
-              siteConfig: { workspaceId: "w1", defaultLanguage: "en" },
-            },
-          },
-        });
-      }
+      expect(query).not.toContain("PublicSiteConfig");
+      expect(variables).not.toHaveProperty("workspaceId");
       sent.push({ variables, headers: new Headers(init.headers) });
       return Response.json({ data: { account: { prices: [] } } });
     });
@@ -94,7 +87,6 @@ describe("catalogue and product pricing", () => {
     const request = await memberPrices();
 
     expect(request.variables).toEqual({
-      workspaceId: "w1",
       items: [{ recordId: "p1" }],
     });
   });
@@ -140,15 +132,8 @@ describe("prices on a channel, more items than one request takes", () => {
     const sent: PriceVariables[] = [];
     vi.stubGlobal("fetch", async (_url: unknown, init: RequestInit) => {
       const { query, variables } = JSON.parse(String(init.body));
-      if (query.includes("siteConfig")) {
-        return Response.json({
-          data: {
-            public: {
-              siteConfig: { workspaceId: "w1", defaultLanguage: "en" },
-            },
-          },
-        });
-      }
+      expect(query).not.toContain("PublicSiteConfig");
+      expect(variables).not.toHaveProperty("workspaceId");
       sent.push(variables);
       return Response.json({
         data: {
