@@ -20,3 +20,17 @@ export function payOnline(): boolean {
       process.env.CMSSY_API_TOKEN,
   );
 }
+
+const HUNDREDTHS_ONLY_ON_STRIPE = new Set(["ISK", "UGX"]);
+
+function stripeFactor(currency: string): number {
+  return HUNDREDTHS_ONLY_ON_STRIPE.has(currency.toUpperCase()) ? 100 : 1;
+}
+
+export function toStripeAmount(minorUnits: number, currency: string): number {
+  return minorUnits * stripeFactor(currency);
+}
+
+export function fromStripeAmount(amount: number, currency: string): number {
+  return Math.round(amount / stripeFactor(currency));
+}

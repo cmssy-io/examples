@@ -1,4 +1,5 @@
 import { listingProduct } from "../lib/listing";
+import { catalogueMinorUnits } from "../lib/money";
 import { readRecordPages } from "../lib/record-pages";
 import {
   mediaAlt,
@@ -281,7 +282,7 @@ export function toProduct(
   brands: ReadonlyMap<string, Brand> | null,
 ): Product {
   const { data } = item;
-  const price = Math.round((data.price ?? 0) * 100);
+  const price = catalogueMinorUnits(data.price ?? 0, shop.currency);
 
   return {
     id: item.id,
@@ -292,7 +293,7 @@ export function toProduct(
     // A relation stores the related record's id.
     categoryId: blank(data.category),
     description: blank(text(data.description)),
-    // The model stores a net price in major units; the app works in cents.
+    // The model stores a net price in major units; the app works in minor units.
     price,
     taxRate: resolveTaxRate(
       (data as unknown as Record<string, unknown>)[roles?.taxRate ?? "taxRate"],

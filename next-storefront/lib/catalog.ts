@@ -1,5 +1,6 @@
 import { cache } from "react";
 import {
+  currencyFractionDigits,
   mediaAlt,
   mediaUrl,
   mediaUrls,
@@ -21,6 +22,7 @@ import type {
 } from "@/graphql/models";
 import { productPath } from "@/lib/category-tree";
 import { localizedText } from "@/lib/localized";
+import { catalogueMinorUnits } from "@/lib/money";
 import { ttlCache } from "@/lib/ttl-cache";
 import { listingFilters, stockStates, MAX_CATALOG_VALUES } from "./listing";
 import {
@@ -298,7 +300,7 @@ function toProduct(
 ): Product {
   const data = item.data as ProductData;
   const brandId = blank(data.brand);
-  const price = Math.round((data.price ?? 0) * 100);
+  const price = catalogueMinorUnits(data.price ?? 0, shop.currency);
   const slug = data.slug || item.id;
   const categoryId = blank(data.category);
 
@@ -312,7 +314,7 @@ function toProduct(
     brand: brandId ? (brands.get(brandId) ?? null) : null,
     categoryId,
     description: blank(text(data.description)),
-    // The model stores a net price in major units; the app works in cents.
+    // The model stores a net price in major units; the app works in minor units.
     price,
     taxRate: resolveTaxRate(
       (data as unknown as Record<string, unknown>)[roles?.taxRate ?? "taxRate"],
@@ -393,13 +395,7 @@ export async function loadProducts(
   ]);
   const currencyHint = viewer?.currency ?? shop.currency ?? null;
   const factorFor = (currency: string | null) =>
-    currency
-      ? 10 **
-        (new Intl.NumberFormat(locale, {
-          style: "currency",
-          currency,
-        }).resolvedOptions().maximumFractionDigits ?? 2)
-      : 100;
+    currency ? 10 ** currencyFractionDigits(currency) : 100;
   const filters = listingFilters(params, factorFor(currencyHint));
   const brandsAvailable = brands.size <= MAX_CATALOG_VALUES;
   const known = [...brands.values()].filter(

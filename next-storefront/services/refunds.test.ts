@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AdminResult } from "./admin";
 import {
   recordStripeRefund,
+  refundFromStripe,
   refundOnStripe,
   type RefundDeps,
   type StripeRefundEvent,
@@ -422,5 +423,39 @@ describe("refundOnStripe", () => {
     const d = deps(stripe, [orderRead(1000, [PAID])]);
 
     await expect(refundOnStripe("o1", d)).rejects.toThrow(error.message);
+  });
+});
+
+describe("a currency Stripe counts in hundredths and cmssy does not", () => {
+  it("records the refund in whole krona", () => {
+    expect(
+      refundFromStripe({
+        id: "re_1",
+        amount: 50000,
+        currency: "isk",
+        status: "succeeded",
+        payment_intent: "pi_1",
+        metadata: {},
+      } as Stripe.Refund).amount,
+    ).toBe(500);
+  });
+
+  it("refunds on Stripe in hundredths and reports whole krona", async () => {
+    const stripe = fakeStripe(
+      { pi_1: [{ amount: 20000, status: "succeeded" }] },
+      { pi_1: { currency: "isk", amount_received: 100000 } },
+    );
+    const read = orderRead(500, [PAID]);
+    const { get } = (read.data as { order: { get: { currency: string } } })
+      .order;
+    get.currency = "ISK";
+
+    expect(await refundOnStripe("o1", deps(stripe, [read]))).toEqual({
+      refunded: 300,
+    });
+    expect(stripe.refunds.create).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 30000 }),
+      expect.anything(),
+    );
   });
 });
