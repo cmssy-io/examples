@@ -288,3 +288,10 @@ export interface Models {
     relations: Record<never, never>;
   };
 }
+
+/** Types the records of `fields.relation` in your blocks. */
+declare module "@cmssy/core" {
+  interface CmssyRegister {
+    models: Models;
+  }
+}

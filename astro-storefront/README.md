@@ -222,6 +222,8 @@ take as they are:
 npx @cmssy/cli@latest template
 ```
 
-It changes nothing in your project. The
+It changes nothing in your project. A fix in code that handles prices, payments, refunds or delivery
+is marked **Money** in the report, with what went wrong. The full list is in
+[CHANGELOG.md](https://github.com/cmssy-io/examples/blob/main/CHANGELOG.md). The
 [CLI guide](https://www.cmssy.com/docs/api/cli#cmssy-template) explains the report, how to take a
 change and how to run the check in CI.

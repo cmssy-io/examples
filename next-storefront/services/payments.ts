@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { payOnline, stripeClient } from "@/lib/stripe";
+import { payOnline, stripeClient, toStripeAmount } from "@/lib/stripe";
 import { copyFor } from "@/lib/shop-copy";
 import { adminRequest, errorText, isRefusal } from "@/services/admin";
 
@@ -46,6 +46,7 @@ export async function createPaymentSession(
   const stripe = stripeClient();
   if (!stripe || !payOnline() || input.amount <= 0) return null;
 
+  const amount = toStripeAmount(input.amount, input.currency);
   const existing = await openSessionFor(
     stripe,
     input.orderId,
@@ -53,7 +54,7 @@ export async function createPaymentSession(
   );
   let supersedes = "";
   if (existing) {
-    if (existing.amount_total === input.amount && existing.url) {
+    if (existing.amount_total === amount && existing.url) {
       return existing.url;
     }
     await expireQuietly(stripe, existing.id);
@@ -66,7 +67,7 @@ export async function createPaymentSession(
     : copy.order;
   const separator = input.confirmationUrl.includes("?") ? "&" : "?";
 
-  const idempotencyKey = `cmssy-order-${input.orderId}-${input.amount}${supersedes}`;
+  const idempotencyKey = `cmssy-order-${input.orderId}-${amount}${supersedes}`;
 
   try {
     const session = await stripe.checkout.sessions.create(
@@ -81,7 +82,7 @@ export async function createPaymentSession(
             quantity: 1,
             price_data: {
               currency: input.currency.toLowerCase(),
-              unit_amount: input.amount,
+              unit_amount: amount,
               product_data: { name },
             },
           },

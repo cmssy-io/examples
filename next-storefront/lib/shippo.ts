@@ -1,3 +1,4 @@
+import { currencyFractionDigits, fromMinorUnits } from "@cmssy/core";
 import {
   ShippingProviderError,
   type BookedShipment,
@@ -191,8 +192,10 @@ export function needsCustoms(from: string, to: string): boolean {
   return !(EU_COUNTRIES.has(from) && EU_COUNTRIES.has(to));
 }
 
-function decimal(minorUnits: number): string {
-  return (minorUnits / 100).toFixed(2);
+function decimal(minorUnits: number, currency: string): string {
+  return fromMinorUnits(minorUnits, currency).toFixed(
+    currencyFractionDigits(currency),
+  );
 }
 
 function messageText(messages: ShippoMessage[] | undefined): string {
@@ -248,7 +251,7 @@ function customsDeclaration(
         0.001,
       ).toFixed(3),
       mass_unit: "kg",
-      value_amount: decimal(line.unitPrice * line.quantity),
+      value_amount: decimal(line.unitPrice * line.quantity, request.currency),
       value_currency: request.currency,
       origin_country: origin.country,
       ...(line.sku ? { sku_code: line.sku } : {}),

@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { listingFilters } from "../../lib/listing";
+import { minorUnitFactor } from "../../lib/money";
 import { Catalog } from "./catalog";
+import { PriceFilter } from "./catalog-filters";
 import { copyFor } from "../../lib/shop-copy";
 import { LocaleProvider } from "./locale-ui";
 // Isolate the filter UI from the cart provider and platform actions.
@@ -14,9 +17,10 @@ function renderCatalog(
   brandsAvailable: boolean,
   search = "?brand=skf",
   total = 1,
+  currency = "PLN",
 ) {
   const params = new URLSearchParams(search);
-  const filters = listingFilters(params, null);
+  const filters = listingFilters(params, null, minorUnitFactor(currency));
   const page = Number(params.get("page") ?? 1);
 
   const grid = (
@@ -66,6 +70,10 @@ function renderCatalog(
       }
     />
   );
+  return renderShop(grid, search, currency);
+}
+
+function renderShop(grid: ReactNode, search: string, currency: string) {
   return renderToStaticMarkup(
     <LocaleProvider
       value={{
@@ -74,7 +82,7 @@ function renderCatalog(
         locales: ["en"],
         pathname: "/c/all",
         search,
-        currency: "PLN",
+        currency,
       }}
     >
       {grid}
@@ -137,4 +145,28 @@ it("renders server rows and navigation without slicing a second time", () => {
   expect(html).toContain("41 products");
   expect(html).toContain('href="/c/all?brand=skf&amp;page=3"');
   expect(html).toContain('href="/c/all?brand=skf"');
+});
+
+it("shows a yen price filter as the shopper typed it", () => {
+  const search = "?min=500&max=1000";
+  expect(renderCatalog(true, search, 1, "JPY")).toContain("¥500 - ¥1,000");
+  const html = renderShop(
+    <PriceFilter
+      listing={{
+        ...listingFilters(new URLSearchParams(search), null, 1),
+        values: null,
+        stock: {},
+        ceiling: 5000,
+        bins: [1],
+        count: 1,
+      }}
+      ceiling={5000}
+      currency="JPY"
+    />,
+    search,
+    "JPY",
+  );
+  expect(html).toContain('value="500"');
+  expect(html).toContain('value="1000"');
+  expect(html).toContain('aria-valuetext="500 JPY"');
 });

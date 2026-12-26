@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { stripeClient } from "@/lib/stripe";
+import { fromStripeAmount, stripeClient, toStripeAmount } from "@/lib/stripe";
 import {
   adminRequest,
   errorText,
@@ -153,7 +153,7 @@ function handOver(orderId: string, why: string): { skipped: string } {
 export function refundFromStripe(refund: Stripe.Refund): StripeRefundEvent {
   return {
     id: refund.id,
-    amount: refund.amount,
+    amount: fromStripeAmount(refund.amount, refund.currency),
     currency: refund.currency,
     status: refund.status,
     paymentIntent:
@@ -286,7 +286,8 @@ export async function refundOnStripe(
     return handOver(orderId, "paid in another currency");
   }
   let owed =
-    order.refundedAmount - held.reduce((sum, h) => sum + h.refunded, 0);
+    toStripeAmount(order.refundedAmount, order.currency) -
+    held.reduce((sum, h) => sum + h.refunded, 0);
   if (owed <= 0) return { skipped: "Stripe already holds this refund" };
 
   let refunded = 0;
@@ -316,8 +317,10 @@ export async function refundOnStripe(
   }
   if (owed > 0) {
     console.warn(
-      `cmssy order ${orderId} refunds ${owed} more than Stripe collected`,
+      `cmssy order ${orderId} refunds ${fromStripeAmount(owed, order.currency)} more than Stripe collected`,
     );
   }
-  return refunded > 0 ? { refunded } : { skipped: "nothing left to refund" };
+  return refunded > 0
+    ? { refunded: fromStripeAmount(refunded, order.currency) }
+    : { skipped: "nothing left to refund" };
 }
