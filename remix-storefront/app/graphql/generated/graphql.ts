@@ -164,6 +164,14 @@ export type UpdateCartItemMutationVariables = Exact<{
 
 export type UpdateCartItemMutation = { cart: { updateItem: { id: string, status: string, itemCount: number, userId: string | null, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, shippingTotal: number, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
+export type CartProductNamesQueryVariables = Exact<{
+  ids: Array<string> | string;
+  locale: string;
+}>;
+
+
+export type CartProductNamesQuery = { public: { model: { recordsByIds: Array<{ id: string, data: unknown }> } } };
+
 export type CartQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -882,6 +890,18 @@ export const UpdateCartItemDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<UpdateCartItemMutation, UpdateCartItemMutationVariables>;
+export const CartProductNamesDocument = new TypedDocumentString(`
+    query CartProductNames($ids: [String!]!, $locale: String!) {
+  public {
+    model {
+      recordsByIds(ids: $ids, locale: $locale) {
+        id
+        data
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<CartProductNamesQuery, CartProductNamesQueryVariables>;
 export const CartDocument = new TypedDocumentString(`
     query Cart {
   cart {
