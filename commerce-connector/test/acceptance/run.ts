@@ -122,16 +122,20 @@ step("sells the last unit once when cmssy saved both results and its answers wer
   const reportAgain = async (action: Command["action"]) => {
     await until(`cmssy to save the ${action}`, async () => s.recorded(order.id, action).length > 0);
     assert.equal(app.service.pending(), 1);
+    const before = s.recorded(order.id, action).length;
     await app.service.stop();
     s.faults.loseAnswers = false;
     app = s.boot();
     await app.service.start();
+    assert.ok(s.recorded(order.id, action).length > before, `the restart did not report the ${action} again`);
   };
   const sold = async () => {
     for (const action of ["reserve", "commit"] as const) {
-      const [first, ...again] = s.recorded(order.id, action);
-      assert.equal(first?.status, "SUCCEEDED", `cmssy never saved the ${action}`);
-      assert.deepEqual(again, [first], `the ${action} was not reported twice under one key`);
+      const saved = s.recorded(order.id, action);
+      assert.ok(saved.length >= 2, `cmssy never saved the ${action} twice`);
+      // A webhook may come twice and add a report, but never a key or a result.
+      assert.deepEqual([...new Set(saved.map(({ status }) => status))], ["SUCCEEDED"]);
+      assert.equal(new Set(saved.map(({ key }) => key)).size, 1);
     }
     // A hold would end now and give the unit back. A sale does not.
     await advance(HOUR);
@@ -145,7 +149,7 @@ step("sells the last unit once when cmssy saved both results and its answers wer
   await reportAgain("reserve");
   await order.is("HELD");
   // The control: an order without a commit must not pass for a sold one.
-  await assert.rejects(sold, /cmssy never saved the commit/);
+  await assert.rejects(sold, /cmssy never saved the commit twice/);
   s.faults.loseAnswers = true;
   await collect(s, order.id, money(`pay-${order.id}`, order.total));
   await reportAgain("commit");
