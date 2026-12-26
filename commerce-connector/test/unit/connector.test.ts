@@ -192,6 +192,17 @@ describe("connector", () => {
     expect(s.system.stock().free.A).toBe(3);
     await s.service.stop();
   });
+  it("rejects a negative line before adding quantities mapped to one SKU", async () => {
+    const s = await run();
+    try {
+      const lines = [6, -1].map((quantity, i) => ({ ...line("r", "v", "line-" + i)[0]!, quantity }));
+      expect(await s.send({ ...command("1"), lines })).toBe(200);
+      expect(s.system.result("1")).toBe("REJECTED");
+      expect(s.system.stock().free.A).toBe(5);
+    } finally {
+      await s.service.stop();
+    }
+  });
   it("does nothing without a valid signature", async () => {
     const s = await run();
     expect(await s.send(command("1"), "wrong")).toBe(401);

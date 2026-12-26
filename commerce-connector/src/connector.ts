@@ -3,7 +3,6 @@ import type { AddressInfo } from "node:net";
 import { errorCode, NO_ANSWER } from "./api.js";
 import type { Cmssy, OpenCommands } from "./cmssy.js";
 import type { Command, Erp, Line } from "./erp.js";
-import { totals } from "./lines.js";
 import { store } from "./store.js";
 
 export const VERSION = "1.0.0";
@@ -96,7 +95,7 @@ export function connector(options: ConnectorOptions) {
             orderId,
             poolId,
             qualification,
-            lines: totals(lines.map(erpLine)),
+            lines: lines.map(erpLine),
           });
         }
       after = nextCursor;
@@ -137,7 +136,7 @@ export function connector(options: ConnectorOptions) {
   const receive = ({ event, data }: { event: string; data: unknown }) => {
     if (event !== "inventory.command") return;
     const { command } = data as { command: SentCommand };
-    carryOut({ ...command, lines: totals(command.lines.map(erpLine)) });
+    carryOut({ ...command, lines: command.lines.map(erpLine) });
   };
 
   const server = createServer((request, response) => {

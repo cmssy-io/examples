@@ -41,8 +41,10 @@ export function erp(path: string, now: () => number = Date.now) {
         move(state, hold.lines, 1);
       }
   };
+  const valid = (lines: Line[]) => lines.every(({ quantity }) => Number.isSafeInteger(quantity) && quantity > 0);
+  // Keep the original quantities through mapping. Adding them first can hide a negative line.
   const available = (state: State, lines: Line[]) => {
-    if (lines.some(({ quantity }) => !Number.isSafeInteger(quantity) || quantity <= 0)) return null;
+    if (!valid(lines)) return null;
     const basket = totals(lines);
     return basket.every(({ itemId, quantity }) => (state.free[itemId] ?? 0) >= quantity) ? basket : null;
   };
@@ -75,8 +77,8 @@ export function erp(path: string, now: () => number = Date.now) {
         state.holds[command.attemptId] ??= { lines: [], until: 0, state: "free" };
         return "SUCCEEDED";
       case "restock":
-        if (command.lines.some(({ itemId }) => !(itemId in state.free))) return "REJECTED";
-        move(state, command.lines, 1);
+        if (!valid(command.lines) || command.lines.some(({ itemId }) => !(itemId in state.free))) return "REJECTED";
+        move(state, totals(command.lines), 1);
         return "SUCCEEDED";
     }
   };
