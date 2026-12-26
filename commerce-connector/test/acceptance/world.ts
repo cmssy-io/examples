@@ -140,15 +140,43 @@ export async function shop(
     ...(await createEndpoint(admin, connection.integrationId, `http://127.0.0.1:${port}/commands`)),
   };
   await handOverStock(admin, link.integrationId);
+
+  const faults = { loseReports: false, loseAnswers: false };
+  const answers: { key: string; status: string }[] = [];
+  // Reads what cmssy saved for each report of this shop, and can lose that
+  // answer on its way back. Both clients go through the global fetch.
+  const send = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const response = await send(url, init);
+    const body = typeof init?.body === "string" ? init.body : "";
+    if (!body.includes("reportExternalOperation(") || !body.includes(workspaceId)) return response;
+    const { data } = (await response.clone().json()) as {
+      data?: { order?: { reportExternalOperation: { key: string; status: string } } | null };
+    };
+    if (!data?.order) return response;
+    answers.push(data.order.reportExternalOperation);
+    if (faults.loseAnswers) throw new TypeError("fetch failed");
+    return response;
+  };
   const cmssy = SDK
     ? overSdk(ADMIN, link.token, link.webhookSecret)
     : overHttp(api(ADMIN, { authorization: `Bearer ${link.token}` }), link.webhookSecret);
 
-  const faults = { loseReports: false };
   const reports: string[] = [];
+  const commands: Command[] = [];
+  // What cmssy answered to the reports of one operation, repeated ones included.
+  const recorded = (orderId: string, action: Command["action"]) => {
+    const keys = commands.filter((c) => c.orderId === orderId && c.action === action).map(({ key }) => key);
+    return answers.filter(({ key }) => keys.includes(key));
+  };
   const boot = () => {
     // Read everything from the files again, as a restarted process would.
     const system = erp(path("erp.json"), now);
+    const { handle } = system;
+    system.handle = (command) => {
+      commands.push(command);
+      return handle(command);
+    };
     const service = connector({
       cmssy,
       erp: system,
@@ -193,7 +221,7 @@ export async function shop(
         "query{order{openExternalOperations(first:100){items{orderId commands{key action status}}}}}",
       )
     ).order.openExternalOperations.items.find((o) => o.orderId === orderId)?.commands ?? [];
-  return { admin, cmssy, workspaceId, recordId, shirtId, mappings, link, faults, reports, boot, order, operations, enable, path };
+  return { admin, cmssy, workspaceId, recordId, shirtId, mappings, link, faults, reports, recorded, boot, order, operations, enable, path };
 }
 export type Shop = Awaited<ReturnType<typeof shop>>;
 export type { Command };

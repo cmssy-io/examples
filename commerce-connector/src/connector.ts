@@ -27,7 +27,7 @@ export type ConnectorOptions = {
   mappings: Mapping[];
   port?: number;
   now?: () => number;
-  // The acceptance test uses this to lose an answer on purpose.
+  // The acceptance test uses this to break the connection before a report leaves.
   beforeReport?: (command: Report) => void;
   log?: (message: string) => void;
 };

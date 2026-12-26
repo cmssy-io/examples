@@ -284,7 +284,8 @@ Start the test with the same `CLOCK_FILE` and `CRON_SECRET`, and `CMSSY_BASE_URL
 `check:schema` reads the schema files named by `CMSSY_SCHEMA` (Admin API) and `CMSSY_DELIVERY_SCHEMA`
 (store API).
 
-It covers: two channels and one last unit, lost answers to `reserve` and `commit`, restarts, a single
-deduction, no shipment or refund before the stock is confirmed, a cancellation before the hold is
-confirmed, a payment after the deadline, a partial return, two shops side by side, a marketplace
-import, 48 hours without the connector, also with a paid order in between, and a lost cursor.
+It covers: two channels and one last unit, reports of `reserve` and `commit` that never left, answers
+to them that were lost after cmssy had saved the result, restarts, a single deduction, no shipment or
+refund before the stock is confirmed, a cancellation before the hold is confirmed, a payment after the
+deadline, a partial return, two shops side by side, a marketplace import, 48 hours without the
+connector, also with a paid order in between, and a lost cursor.
