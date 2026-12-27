@@ -5,7 +5,12 @@ import {
   mediaUrl,
   type BlockProps,
 } from "@cmssy/react";
-import { projectRows, projectLimit, cleanText } from "@/lib/content";
+import {
+  projectRows,
+  projectLimit,
+  cleanText,
+  coverDescription,
+} from "@/lib/content";
 import Portfolio, {
   DemoPortfolio,
   Intro,
@@ -45,7 +50,7 @@ function readWork(content: BlockProps<typeof props>["content"]) {
   return projectRows(content.work).map((p) => ({
     ...p,
     image: p.cover?.type === "image" ? mediaUrl(p.cover) || "" : "",
-    alt: cleanText(p.coverAlt) || mediaAlt(p.cover),
+    alt: coverDescription(p.cover?.altText, p.coverAlt, mediaAlt(p.cover)),
     story: cleanText(p.story) || "",
     brief: cleanText(p.brief),
     scope: cleanText(p.scope),

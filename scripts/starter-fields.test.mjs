@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contactEmail, projectRows } from "../folio-agency/lib/content.ts";
+import {
+  contactEmail,
+  projectRows,
+  coverDescription,
+} from "../folio-agency/lib/content.ts";
 import { catalogProducts } from "../forma-store/lib/catalog.ts";
 import {
   signupUrl,
@@ -113,4 +117,12 @@ test("Folio handles malformed rows and caps imported galleries at the editor lim
     category: "Art",
   }));
   assert.deepEqual(projectRows(rows), rows.slice(0, 16));
+});
+
+test("Folio preserves decorative covers and honors per-use image descriptions", () => {
+  assert.equal(coverDescription("", "Override", "File"), "");
+  assert.equal(coverDescription("Local", "Override", "File"), "Local");
+  assert.equal(coverDescription(undefined, "Override", "File"), "Override");
+  assert.equal(coverDescription(undefined, "  ", "File"), "File");
+  assert.equal(coverDescription(undefined, undefined, undefined), undefined);
 });

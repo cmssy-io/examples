@@ -35,3 +35,12 @@ export function projectRows<T extends { title?: string; category?: string }>(
       category: cleanText(p.category) || "Design",
     }));
 }
+
+// An explicit empty per-use alt means the editor marked the image as decorative.
+export function coverDescription(
+  usage?: string,
+  description?: string,
+  asset?: string,
+) {
+  return usage ?? (cleanText(description) || asset);
+}
