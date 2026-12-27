@@ -25,12 +25,17 @@ async function run() {
     ).checkoutForms.map((f) => ({ id: f.id, status: f.status }));
     return { sellerId, orders };
   }
-  const app = await connect(
-    api,
-    cmssy(process.env.CMSSY_TOKEN),
-    store,
-    process.env,
-  );
+  if (
+    ["import", "sync", "watch", "events", "publish"].includes(cmd) &&
+    process.env.CMSSY_ALLOW_WRITES !== "on"
+  )
+    throw Error("Set CMSSY_ALLOW_WRITES=on only in a dedicated test workspace");
+  const cms = cmssy(process.env.CMSSY_TOKEN, process.env);
+  const app = await connect(api, cms, store, {
+    ...process.env,
+    CMSSY_REPORT_TARGET: cms.integrationId,
+    CMSSY_WORKSPACE: "hosted/" + process.env.CMSSY_WORKSPACE_ID,
+  });
   switch (cmd) {
     case "check":
     case "import":

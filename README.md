@@ -20,7 +20,7 @@ in `pnpm-workspace.yaml` (every example ships it), or `pnpm exec cmssy` fails wi
 `ERR_PNPM_IGNORED_BUILDS`. `catalog-import` and `commerce-connector` are the exceptions: they write, so they
 need a workspace of your own.
 
-The Allegro connector includes an offline demo. Its live test mode requires separate Sandbox and staging accounts.
+The Allegro connector includes an offline demo. Connect it to Allegro Sandbox and an empty workspace in your Cmssy account.
 
 ## Examples
 

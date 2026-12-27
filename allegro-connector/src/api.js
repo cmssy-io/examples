@@ -4,7 +4,7 @@ import { required } from "./sale.js";
 const oauth = "https://allegro.pl.allegrosandbox.pl/auth/oauth/";
 const sandbox = "https://api.allegro.pl.allegrosandbox.pl";
 const media = "application/vnd.allegro.public.v1+json";
-export const staging = "https://api.cmssy.dev/graphql";
+const hosted = "https://api.cmssy.io/graphql";
 
 async function request(url, options) {
   const res = await fetch(url, {
@@ -115,17 +115,61 @@ export function seller(env, store) {
   return { login, api };
 }
 
-export function cmssy(token) {
-  required(token, "Set CMSSY_TOKEN for staging");
+export function cmssy(token, settings) {
+  const id = settings?.CMSSY_WORKSPACE_ID;
+  required(
+    typeof id === "string" && /^[a-f0-9]{24}$/.test(id),
+    "Set CMSSY_WORKSPACE_ID from Settings > Workspace",
+  );
+  const parts = /^ci_([a-f0-9]{24})_([a-f0-9]{24})_[a-zA-Z0-9_-]{43}$/.exec(
+    token,
+  );
+  required(parts, "Set CMSSY_TOKEN to an integration key (ci_)");
+  required(parts[1] === id, "Cmssy workspace mismatch");
+  return {
+    integrationId: parts[2],
+    ...client(
+      token,
+      hosted,
+      { "x-workspace-id": id },
+      settings.CMSSY_ALLOW_WRITES === "on",
+    ),
+  };
+}
+
+// Only for the separate synthetic staging acceptance test. Never selected by the CLI.
+export function stagingFixture(token) {
+  required(token, "Missing staging token");
+  return client(token, "https://api.cmssy.dev/graphql", {}, true);
+}
+
+function client(token, endpoint, headers, write) {
   async function call(query, variables) {
-    const { res, data } = await request(staging, {
+    required(
+      write || query.startsWith("query("),
+      "Set CMSSY_ALLOW_WRITES=on only in a dedicated test workspace",
+    );
+    const { res, data } = await request(endpoint, {
       method: "POST",
       headers: {
+        ...headers,
         authorization: "Bearer " + token,
         "content-type": "application/json",
       },
       body: JSON.stringify({ query, variables }),
     });
+    const problem = data?.errors?.[0];
+    if (
+      res.ok &&
+      data?.errors?.length === 1 &&
+      problem?.path?.join(".") === "order.recordPayment" &&
+      problem.extensions?.code === "BAD_USER_INPUT" &&
+      problem.message ===
+        "paidAt cannot be earlier than the workspace's creation"
+    )
+      throw Object.assign(new Error("Payment predates workspace"), {
+        code: "PAYMENT_BEFORE_WORKSPACE",
+      });
     if (!res.ok || !data?.data || data.errors?.length)
       throw Error(
         "Cmssy " +
