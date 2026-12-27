@@ -1,6 +1,11 @@
+export const projectLimit = 16;
+export function cleanText(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
 // One mailbox only. No recipient lists, URL parameters or encoded delimiters.
 export function contactEmail(value?: string) {
-  const email = value?.trim() ?? "";
+  const email = cleanText(value);
   const parts = email.split("@");
   if (parts.length !== 2 || email.length > 254) return;
   const [local, domain] = parts;
@@ -22,10 +27,11 @@ export function projectRows<T extends { title?: string; category?: string }>(
 ) {
   if (!Array.isArray(items)) return [];
   return items
-    .filter((p) => p?.title?.trim())
+    .filter((p) => cleanText(p?.title))
+    .slice(0, projectLimit)
     .map((p) => ({
       ...p,
-      title: p.title!.trim(),
-      category: p.category?.trim() || "Design",
+      title: cleanText(p.title),
+      category: cleanText(p.category) || "Design",
     }));
 }

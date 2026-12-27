@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useState, useRef, useEffect } from "react";
-import { contactEmail } from "@/lib/content";
+import { contactEmail, cleanText } from "@/lib/content";
 const examples = [
   {
     title: "Off Pace",
@@ -70,7 +70,7 @@ export function Intro({ city, name, intro }: Props) {
         <span>
           Independent design studio
           <br />
-          {city?.trim() || "Warsaw, Poland"}
+          {cleanText(city) || "Warsaw, Poland"}
         </span>
         <nav>
           <a href="#work">Work</a>
@@ -79,9 +79,9 @@ export function Intro({ city, name, intro }: Props) {
         </nav>
       </header>
       <div className="intro" data-section="intro" tabIndex={-1}>
-        <h1>{name?.trim() || "Folio."}</h1>
+        <h1>{cleanText(name) || "Folio."}</h1>
         <p>
-          {intro?.trim() ||
+          {cleanText(intro) ||
             "We design identities, packaging and campaigns for brands with a point of view."}
         </p>
       </div>
@@ -91,9 +91,9 @@ export function Intro({ city, name, intro }: Props) {
 export function About({ city, about }: Props) {
   return (
     <section data-section="about" className="about">
-      <small>Studio / {city?.trim() || "Warsaw"}</small>
+      <small>Studio / {cleanText(city) || "Warsaw"}</small>
       <p>
-        {about?.trim() ||
+        {cleanText(about) ||
           "We work in small teams, from the first pencil sketch to the last print proof. Every project starts with a conversation between the founder and the designer."}
       </p>
     </section>

@@ -102,3 +102,15 @@ test("Folio honors a cleared list and keeps only named projects in the editor or
     ],
   );
 });
+test("Folio handles malformed rows and caps imported galleries at the editor limit", () => {
+  assert.equal(contactEmail(123), undefined);
+  assert.deepEqual(
+    projectRows([null, { title: 1 }, { title: "OK", category: 42 }]),
+    [{ title: "OK", category: "Design" }],
+  );
+  const rows = Array.from({ length: 17 }, (_, i) => ({
+    title: String(i),
+    category: "Art",
+  }));
+  assert.deepEqual(projectRows(rows), rows.slice(0, 16));
+});

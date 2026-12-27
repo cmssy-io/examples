@@ -5,7 +5,7 @@ import {
   mediaUrl,
   type BlockProps,
 } from "@cmssy/react";
-import { projectRows } from "@/lib/content";
+import { projectRows, projectLimit, cleanText } from "@/lib/content";
 import Portfolio, {
   DemoPortfolio,
   Intro,
@@ -28,7 +28,7 @@ const props = {
     label: "Selected work",
     itemLabel: "Project",
     addButtonLabel: "Add project",
-    maxItems: 16,
+    maxItems: projectLimit,
     itemSchema: {
       title: fields.text({ label: "Project title", required: true }),
       category: fields.text({ label: "Discipline" }),
@@ -45,11 +45,11 @@ function readWork(content: BlockProps<typeof props>["content"]) {
   return projectRows(content.work).map((p) => ({
     ...p,
     image: p.cover?.type === "image" ? mediaUrl(p.cover) || "" : "",
-    alt: p.coverAlt?.trim() || mediaAlt(p.cover),
-    story: p.story?.trim() || "",
-    brief: p.brief?.trim(),
-    scope: p.scope?.trim(),
-    wordmark: p.wordmark?.trim(),
+    alt: cleanText(p.coverAlt) || mediaAlt(p.cover),
+    story: cleanText(p.story) || "",
+    brief: cleanText(p.brief),
+    scope: cleanText(p.scope),
+    wordmark: cleanText(p.wordmark),
   }));
 }
 const intro = { name: props.name, city: props.city, intro: props.intro };
