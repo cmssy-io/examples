@@ -61,6 +61,22 @@ Expect READY on a new mapped form, then IMPORTED with the same orderId twice, bl
 - Cancel a separate unpaid order in Sandbox and sync. Inspect stock on both sides. A paid order can require REFUND_REQUIRED. The connector only attempts automatic restoration when it can reconcile the pre-cancellation snapshot. Stop on REVIEW.
 - The stock command only compares levels. The publish command with the same arguments can lower a dedicated test offer's quantity. It refuses to raise it. Never use absolute updates on a live offer with concurrent buyers.
 
+### Periodic inventory reconciliation
+
+Cmssy owns available stock. Enable this only for an isolated Sandbox seller with a single writer. Stop any previous worker first. Import a mapped order and use the offerId returned by `stock`, the matching line’s recordId from `import` and its exact SKU. Replace the example values in `.env`.
+
+```dotenv
+CMSSY_ALLOW_WRITES=on
+CMSSY_SYNC_REPORTS=on
+CMSSY_STOCK_LINKS='[{"offerId":"4001","recordId":"aaaaaaaaaaaaaaaaaaaaaaaa","sku":"QA-MUG"}]'
+```
+
+Run `npm start -- watch` or schedule `npm start -- sync` every 15 seconds. The worker checks up to ten unique, active, non-variant offers at most once per minute even when no new order arrives. Leave the links unset to disable this feature. Stop the worker and check pending commands before changing links.
+
+- Two matching observations at least one minute apart trigger a signed quantity adjustment. A changed order cursor restarts the observation. The connector checks the event tail, stock and order mappings before writing. There is no transaction spanning both platforms.
+- PENDING means observation or a command in progress. UPDATED means a confirmed command and matching quantities. ALIGNED requires no change. Inspect Inventory in the connection reports and the per-offer results in the worker output. Identical reports repeat hourly.
+- REVIEW means check the mapping, stock source, pending orders and command history. A zero target, an inactive listing or incomplete history requires operator action. The example requires a matching imported sale and the entire seller history to fit in 100 checkout forms. Never discard .state or manually publish while a command is outstanding. An unknown command remains blocked until its outcome is resolved.
+
 ## Limits
 
 Local files, a single worker, a small refund history and simple PLN orders only. No distributed locks, production hosting, variant matching or automatic refund settlement. For a live system use separate app credentials, protected token storage, durable state, retry and reconciliation jobs, monitoring and an operator queue. After the exercise stop the worker, switch CMSSY_ALLOW_WRITES off, revoke the temporary integration key and remove the app authorization in Sandbox.
