@@ -18,6 +18,7 @@ const answered = {
     applyDiscount: { id: "applyDiscount" },
     removeDiscount: { id: "removeDiscount" },
     setShippingMethod: { id: "setShippingMethod" },
+    setShippingAddress: { id: "setShippingAddress" },
     checkout: { id: "checkout" },
   },
 };
@@ -51,6 +52,18 @@ const line = {
   variantSelections: { size: "m" },
 };
 const change = { itemId: "i1", quantity: 3 };
+const address = {
+  name: "Jan Test",
+  company: null,
+  line1: "Prosta 1",
+  line2: null,
+  postalCode: "00-001",
+  city: "Warszawa",
+  region: null,
+  country: "PL",
+  phone: null,
+  vatId: null,
+};
 const order = {
   customerEmail: "buyer@example.com",
   poNumber: "PO-1",
@@ -145,6 +158,13 @@ describe("cart requests", () => {
       "mutation SetShippingMethod",
       { shippingMethodId: "courier" },
       { id: "setShippingMethod" },
+    ],
+    [
+      "setShippingAddress",
+      () => cart.setShippingAddress(auth, address),
+      "mutation SetShippingAddress",
+      { shippingAddress: address },
+      { id: "setShippingAddress" },
     ],
     [
       "checkout",

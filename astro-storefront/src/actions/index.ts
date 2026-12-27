@@ -7,21 +7,18 @@ import { clearCartToken, shopAuth, type ShopRequest } from "../shop/context";
 
 const optionalText = z.string().nullable().default(null);
 
-const shippingAddress = z
-  .object({
-    name: z.string(),
-    company: optionalText,
-    line1: z.string(),
-    line2: optionalText,
-    postalCode: z.string(),
-    city: z.string(),
-    region: optionalText,
-    country: z.string(),
-    phone: optionalText,
-    vatId: optionalText,
-  })
-  .nullable()
-  .default(null);
+const shippingAddress = z.object({
+  name: z.string(),
+  company: optionalText,
+  line1: z.string(),
+  line2: optionalText,
+  postalCode: z.string(),
+  city: z.string(),
+  region: optionalText,
+  country: z.string(),
+  phone: optionalText,
+  vatId: optionalText,
+});
 
 const customFields = z
   .record(z.string(), z.unknown())
@@ -98,6 +95,14 @@ const cart = {
         cartService.setShippingMethod(shopAuth(locals.shop), shippingMethodId),
       ),
   }),
+  setShippingAddress: defineAction({
+    input: z.object({ locale: z.string(), shippingAddress }),
+    handler: ({ locale, shippingAddress }, { locals }) =>
+      settle(
+        locale,
+        cartService.setShippingAddress(shopAuth(locals.shop), shippingAddress),
+      ),
+  }),
   checkout: defineAction({
     input: z.object({
       locale: z.string(),
@@ -105,7 +110,7 @@ const cart = {
       poNumber: optionalText,
       customerNote: optionalText,
       customFields,
-      shippingAddress,
+      shippingAddress: shippingAddress.nullable().default(null),
     }),
     handler: async ({ locale, ...input }, { locals }) => {
       const shop: ShopRequest = locals.shop;

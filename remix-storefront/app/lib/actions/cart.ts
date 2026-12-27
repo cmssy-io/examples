@@ -61,6 +61,12 @@ export function setShippingAction(
   return post("setShipping", { shippingMethodId });
 }
 
+export function setShippingAddressAction(
+  shippingAddress: ShippingAddressInput,
+): Promise<CartResult> {
+  return post("setShippingAddress", { shippingAddress });
+}
+
 export function checkoutAction(input: {
   customerEmail: string;
   poNumber: string | null;

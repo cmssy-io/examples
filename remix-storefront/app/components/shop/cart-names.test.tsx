@@ -34,7 +34,7 @@ function renderCart(productNames: Record<string, string>, add = false) {
     }
     return (
       <CartUiContext.Provider value={ui}>
-        <CartView orderFields={[]} />
+        <CartView orderFields={[]} countries={null} />
         <CartDrawer />
       </CartUiContext.Provider>
     );

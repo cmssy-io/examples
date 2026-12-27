@@ -149,6 +149,13 @@ export type RemoveDiscountMutationVariables = Exact<{ [key: string]: never; }>;
 
 export type RemoveDiscountMutation = { cart: { removeDiscount: { id: string, status: string, itemCount: number, userId: string | null, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, shippingTotal: number, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
 
+export type SetShippingAddressMutationVariables = Exact<{
+  shippingAddress?: ShippingAddressInput | null | undefined;
+}>;
+
+
+export type SetShippingAddressMutation = { cart: { setShippingAddress: { id: string, status: string, itemCount: number, userId: string | null, subtotal: number, currency: string | null, discountedTotal: number, tax: number, totalGross: number, pricesIncludeTax: boolean, shippingTotal: number, taxSummary: Array<{ rateId: string | null, name: string | null, rate: number, base: number, amount: number }>, shippingMethod: { id: string, label: string, price: number, etaLabel: string | null } | null, availableShippingMethods: Array<{ id: string, label: string, price: number, etaLabel: string | null }>, appliedDiscount: { code: string, type: string, value: number, computedAmount: number } | null, items: Array<{ id: string, recordId: string, quantity: number, variantSelections: unknown, unitPrice: number, currentPrice: number | null, priceMismatch: boolean, snapshot: { name: string, price: number, currency: string, imageUrl: string | null, sku: string | null, tiers: Array<{ minQty: number, price: number }> } }> } } };
+
 export type SetShippingMethodMutationVariables = Exact<{
   shippingMethodId?: string | null | undefined;
 }>;
@@ -224,7 +231,7 @@ export type ShopSettingsQueryVariables = Exact<{
 }>;
 
 
-export type ShopSettingsQuery = { public: { siteConfig: { id: string, lowStockThreshold: number, publicCart: { defaultCurrency: string, defaultTaxRateId: string | null, taxRates: Array<{ id: string, rate: number }>, orderFields: Array<{ key: string, label: unknown, type: OrderFieldType, required: boolean, customerCanSet: boolean, description: unknown, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, pattern: string | null, options: Array<{ value: string, label: unknown }> }> } | null } | null } };
+export type ShopSettingsQuery = { public: { siteConfig: { id: string, lowStockThreshold: number, publicCart: { defaultCurrency: string, defaultTaxRateId: string | null, taxRates: Array<{ id: string, rate: number }>, shippingMethods: Array<{ enabled: boolean, countries: Array<string> }>, orderFields: Array<{ key: string, label: unknown, type: OrderFieldType, required: boolean, customerCanSet: boolean, description: unknown, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, pattern: string | null, options: Array<{ value: string, label: unknown }> }> } | null } | null } };
 
 export type PublicSiteConfigQueryVariables = Exact<{
   workspaceSlug: string;
@@ -762,6 +769,70 @@ export const RemoveDiscountDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<RemoveDiscountMutation, RemoveDiscountMutationVariables>;
+export const SetShippingAddressDocument = new TypedDocumentString(`
+    mutation SetShippingAddress($shippingAddress: ShippingAddressInput) {
+  cart {
+    setShippingAddress(shippingAddress: $shippingAddress) {
+      id
+      status
+      itemCount
+      userId
+      subtotal
+      currency
+      discountedTotal
+      tax
+      totalGross
+      pricesIncludeTax
+      shippingTotal
+      taxSummary {
+        rateId
+        name
+        rate
+        base
+        amount
+      }
+      shippingMethod {
+        id
+        label
+        price
+        etaLabel
+      }
+      availableShippingMethods {
+        id
+        label
+        price
+        etaLabel
+      }
+      appliedDiscount {
+        code
+        type
+        value
+        computedAmount
+      }
+      items {
+        id
+        recordId
+        quantity
+        variantSelections
+        unitPrice
+        currentPrice
+        priceMismatch
+        snapshot {
+          name
+          price
+          currency
+          imageUrl
+          sku
+          tiers {
+            minQty
+            price
+          }
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<SetShippingAddressMutation, SetShippingAddressMutationVariables>;
 export const SetShippingMethodDocument = new TypedDocumentString(`
     mutation SetShippingMethod($shippingMethodId: String) {
   cart {
@@ -1214,6 +1285,10 @@ export const ShopSettingsDocument = new TypedDocumentString(`
         taxRates {
           id
           rate
+        }
+        shippingMethods {
+          enabled
+          countries
         }
         orderFields {
           key

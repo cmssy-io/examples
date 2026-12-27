@@ -11,6 +11,7 @@ import type { ShippingAddressInput } from "../../graphql/generated/graphql";
 import type { Cart, CartItem, CheckoutOrder } from "../../graphql/types";
 import { actionErrorMessage, ActionResultError } from "../../lib/action-errors";
 import { selectionKey } from "../../lib/variants";
+import { createWriteQueue } from "../../lib/write-queue";
 import {
   addItemAction,
   applyDiscountAction,
@@ -19,6 +20,7 @@ import {
   removeDiscountAction,
   removeItemAction,
   setShippingAction,
+  setShippingAddressAction,
   updateItemAction,
   type CartResult,
 } from "../../lib/actions/cart";
@@ -96,6 +98,7 @@ export interface CartContextValue {
   applyDiscount(code: string): Promise<boolean>;
   removeDiscount(): Promise<boolean>;
   setShippingMethod(shippingMethodId: string | null): Promise<boolean>;
+  setShippingAddress(shippingAddress: ShippingAddressInput): Promise<boolean>;
   checkout(input: CheckoutInput): Promise<CheckoutOutcome>;
 }
 
@@ -125,6 +128,7 @@ export function CartProvider({
   const [optimisticCart, applyOptimistic] = useOptimistic(cart, cartReducer);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [inOrder] = useState(createWriteQueue);
 
   const value = useMemo<CartContextValue>(() => {
     const run = (
@@ -138,7 +142,7 @@ export function CartProvider({
       startTransition(async () => {
         if (optimistic) applyOptimistic(optimistic);
         try {
-          const result = await action();
+          const result = await inOrder(action);
           if ("error" in result) {
             setError(result.error);
             settle(false);
@@ -185,8 +189,10 @@ export function CartProvider({
       removeDiscount: () => run(null, () => removeDiscountAction()),
       setShippingMethod: (shippingMethodId) =>
         run(null, () => setShippingAction(shippingMethodId)),
+      setShippingAddress: (shippingAddress) =>
+        run(null, () => setShippingAddressAction(shippingAddress)),
       checkout: async (input) => {
-        const result = await checkoutAction(input);
+        const result = await inOrder(() => checkoutAction(input));
         if ("error" in result) throw new ActionResultError(result.error);
         setCart(null);
         return result;
@@ -199,6 +205,7 @@ export function CartProvider({
     error,
     applyOptimistic,
     startTransition,
+    inOrder,
   ]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

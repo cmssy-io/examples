@@ -23,6 +23,10 @@ describe("fetchShopSettings", () => {
             defaultCurrency: "NOK",
             defaultTaxRateId: "mva25",
             taxRates: [{ id: "mva25", rate: 25 }],
+            shippingMethods: [
+              { enabled: true, countries: ["PL", "NO"] },
+              { enabled: false, countries: ["JP"] },
+            ],
             orderFields: [],
           },
         },
@@ -30,6 +34,7 @@ describe("fetchShopSettings", () => {
     });
     const { fetchShopSettings } = await freshSite();
     expect((await fetchShopSettings()).currency).toBe("NOK");
+    expect((await fetchShopSettings()).shippingCountries).toEqual(["PL", "NO"]);
   });
 
   it("knows no currency when the workspace has no cart", async () => {
