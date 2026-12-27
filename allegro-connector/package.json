@@ -1,0 +1,17 @@
+{
+  "name": "cmssy-allegro-sandbox",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/cli.js",
+    "test": "node --test test/*.test.js",
+    "staging": "node --env-file-if-exists=.env test/staging.js",
+    "demo": "node demo.js"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2"
+  }
+}
