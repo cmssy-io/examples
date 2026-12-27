@@ -25,6 +25,16 @@ button {
   background: none;
   padding: 0;
 }
+:where(a[href], button, input, select, summary) {
+  min-height: 44px;
+  min-width: 44px;
+}
+.source a,
+nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -53,12 +63,12 @@ dialog::backdrop {
 .close {
   position: sticky;
   display: block;
-  margin: -12px -12px -28px auto;
+  margin: -12px -12px -32px auto;
   top: 0;
   background: white;
   border-radius: 50%;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   font-size: 26px;
   z-index: 2;
 }
@@ -228,7 +238,8 @@ footer {
   color: #f6f5ee;
 }
 footer a {
-  display: block;
+  display: flex;
+  align-items: center;
   font-size: 8vw;
   letter-spacing: -0.07em;
   margin-top: 3vw;
@@ -274,7 +285,7 @@ dialog button:not(.close) {
     max-width: 100%;
   }
   .tabs button {
-    padding: 7px 10px;
+    padding: 7px 8px;
     font-size: 13px;
   }
   .grid,
@@ -415,7 +426,9 @@ header span {
   max-width: 100%;
   justify-content: flex-start;
 }
-.tabs button,
+.tabs button {
+  max-width: 100%;
+}
 .project > * {
   min-width: 0;
   max-width: 100%;

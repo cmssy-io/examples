@@ -25,6 +25,16 @@ button {
   background: none;
   padding: 0;
 }
+:where(a[href], button, input, select, summary) {
+  min-height: 44px;
+  min-width: 44px;
+}
+.source a,
+nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -56,8 +66,8 @@ dialog::backdrop {
   top: 12px;
   background: white;
   border-radius: 50%;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   font-size: 26px;
   z-index: 2;
 }
@@ -71,7 +81,10 @@ body:has(dialog[open]) {
   a,
   button,
   img {
-    transition: all 0.3s ease;
+    transition:
+      color 0.3s ease,
+      background-color 0.3s ease,
+      transform 0.3s ease;
   }
 }
 body {
@@ -118,8 +131,15 @@ a:hover,
 summary:hover {
   color: #c6b6ff;
 }
+.pill,
+.hero a,
+.report a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
 .pill {
-  display: inline-block;
   background: #d3c9ff;
   color: #17132e;
   border-radius: 32px;
@@ -251,9 +271,10 @@ h2 {
 }
 details {
   border-bottom: 1px solid #ffffff33;
-  padding: 24px 0;
+  padding: 14px 0;
 }
 summary {
+  padding-block: 10px;
   cursor: pointer;
   font-size: 20px;
 }

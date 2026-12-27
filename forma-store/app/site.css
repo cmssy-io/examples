@@ -25,6 +25,16 @@ button {
   background: none;
   padding: 0;
 }
+:where(a[href], button, input, select, summary) {
+  min-height: 44px;
+  min-width: 44px;
+}
+.source a,
+nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -56,8 +66,8 @@ dialog::backdrop {
   top: 12px;
   background: white;
   border-radius: 50%;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   font-size: 26px;
   z-index: 2;
 }
@@ -71,7 +81,10 @@ body:has(dialog[open]) {
   a,
   button,
   img {
-    transition: all 0.3s ease;
+    transition:
+      color 0.3s ease,
+      background-color 0.3s ease,
+      transform 0.3s ease;
   }
 }
 body,
@@ -242,7 +255,7 @@ dialog img {
 }
 dialog h2 {
   font-size: 38px;
-  padding-right: 24px;
+  padding-right: 36px;
 }
 dialog p,
 [data-section="studio"] p {
@@ -260,6 +273,7 @@ dialog .cta {
   gap: 4px;
 }
 .row div {
+  flex-shrink: 0;
   gap: 6px;
 }
 .row button {
@@ -298,8 +312,8 @@ input {
     bottom: 22px;
   }
   .slides button {
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
   }
   .grid {
     grid-template-columns: repeat(2, 1fr);
@@ -342,6 +356,13 @@ select {
   color: inherit;
   background: transparent;
 }
+/* WebKit can override min-height on a native picker. */
+select {
+  height: max(44px, 2.75em);
+}
+html:has(.bag.filled) {
+  scroll-padding-bottom: 96px;
+}
 .filters [aria-pressed="true"],
 .tools .bag {
   background: #292a21;
@@ -356,10 +377,11 @@ select {
   padding: 15px 25px;
 }
 dialog details {
-  padding: 18px 0;
+  padding: 6px 0;
   border-top: 1px solid #ddd;
 }
 summary {
+  padding-block: 12px;
   cursor: pointer;
 }
 dialog form .cta {
@@ -372,9 +394,11 @@ dialog form .cta {
   .filters {
     width: 100%;
   }
+  .tools button {
+    font-size: 14px;
+  }
   .tools button,
   select {
-    font-size: 14px;
     padding: 10px 12px;
   }
   .tools .bag {
@@ -456,6 +480,12 @@ main:not(:has([data-section="collection"])) a[href="#collection"] {
   display: none;
 }
 
+header > a,
+dialog a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 header > a:last-child {
   justify-self: end;
 }
