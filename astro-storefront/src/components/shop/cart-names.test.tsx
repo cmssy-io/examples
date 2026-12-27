@@ -81,3 +81,9 @@ it("falls back to the snapshot in both carts", () => {
 it("remembers a name announced on add in both carts", () => {
   expectNames(renderCart({ p: "Łożysko" }, true), "Nowe łożysko");
 });
+
+it("announces the added product in the panel, above its lines", () => {
+  const drawer = renderCart({ p: "Łożysko" }, true).split('role="dialog"')[1];
+  const panel = drawer.slice(0, drawer.indexOf("</aside>"));
+  expect(panel.split('role="status"')[1]).toContain(">Nowe łożysko</div>");
+});

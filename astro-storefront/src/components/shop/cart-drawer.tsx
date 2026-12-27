@@ -101,6 +101,36 @@ export function CartDrawer() {
           </button>
         </div>
 
+        {toastName ? (
+          <div className={styles.toast} role="status">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            <span>
+              {copy.addedToCart} -{" "}
+              <span className={styles.toastName}>{toastName}</span>
+            </span>
+            <button
+              type="button"
+              className={styles.close}
+              onClick={dismissToast}
+              aria-label={copy.dismiss}
+            >
+              <CloseIcon size={15} />
+            </button>
+          </div>
+        ) : null}
+
         <div className={styles.lines}>
           {items.length === 0 ? (
             <p className={styles.empty}>{copy.cartEmpty}</p>
@@ -166,36 +196,6 @@ export function CartDrawer() {
           </div>
         ) : null}
       </aside>
-
-      {toastName ? (
-        <div className={styles.toast} role="status">
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-          >
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-          <span>
-            {copy.addedToCart} —{" "}
-            <span className={styles.toastName}>{toastName}</span>
-          </span>
-          <button
-            type="button"
-            className={styles.close}
-            onClick={dismissToast}
-            aria-label={copy.dismiss}
-          >
-            <CloseIcon size={15} />
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }
