@@ -7,6 +7,7 @@ import {
 import type { SiteLocales } from "../lib/locale-path";
 import type { LocalizedValue } from "../lib/localized";
 import type { OrderField } from "../graphql/types";
+import { shippingCountries } from "../lib/shipping-countries";
 import { ttlCache } from "../lib/ttl-cache";
 import { publicRequest } from "./gateway";
 
@@ -61,6 +62,7 @@ export interface ShopSettings {
   tax: SiteTaxRates | null;
   lowStockThreshold: number | null;
   orderFields: OrderField[];
+  shippingCountries: string[] | null;
   currency: string | null;
 }
 
@@ -80,6 +82,7 @@ async function loadShopSettings(): Promise<ShopSettings> {
       tax: null,
       lowStockThreshold: null,
       orderFields: [],
+      shippingCountries: null,
       currency: null,
     };
   }
@@ -93,6 +96,7 @@ async function loadShopSettings(): Promise<ShopSettings> {
       : null,
     lowStockThreshold: config.lowStockThreshold,
     orderFields: cart?.orderFields ?? [],
+    shippingCountries: cart ? shippingCountries(cart.shippingMethods) : null,
     currency: cart?.defaultCurrency ?? null,
   };
 }

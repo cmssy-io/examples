@@ -66,6 +66,17 @@ export function setShippingAction(
     .then(unwrap);
 }
 
+export function setShippingAddressAction(
+  shippingAddress: ShippingAddressInput,
+): Promise<Cart> {
+  return actions.cart
+    .setShippingAddress({
+      locale: document.documentElement.lang,
+      shippingAddress,
+    })
+    .then(unwrap);
+}
+
 export function checkoutAction(input: CheckoutInput): Promise<CheckoutOutcome> {
   return actions.cart
     .checkout({ locale: document.documentElement.lang, ...input })

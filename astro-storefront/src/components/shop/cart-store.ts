@@ -8,6 +8,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import type { ShippingAddressInput } from "../../graphql/generated/graphql";
 import type { Cart, CartItem } from "../../graphql/types";
 import { actionErrorMessage } from "../../lib/action-errors";
 import { selectionKey } from "../../lib/variants";
@@ -19,6 +20,7 @@ import {
   removeDiscountAction,
   removeItemAction,
   setShippingAction,
+  setShippingAddressAction,
   updateItemAction,
   type CheckoutInput,
   type CheckoutOutcome,
@@ -102,6 +104,7 @@ export interface CartContextValue {
   applyDiscount(code: string): Promise<boolean>;
   removeDiscount(): Promise<boolean>;
   setShippingMethod(shippingMethodId: string | null): Promise<boolean>;
+  setShippingAddress(shippingAddress: ShippingAddressInput): Promise<boolean>;
   checkout(input: CheckoutInput): Promise<CheckoutOutcome>;
 }
 
@@ -167,6 +170,8 @@ export function useCart(): CartContextValue {
       removeDiscount: () => run(null, removeDiscountAction),
       setShippingMethod: (shippingMethodId) =>
         run(null, () => setShippingAction(shippingMethodId)),
+      setShippingAddress: (shippingAddress) =>
+        run(null, () => setShippingAddressAction(shippingAddress)),
       checkout: async (input) => {
         const outcome = await checkoutAction(input);
         $cart.set(null);

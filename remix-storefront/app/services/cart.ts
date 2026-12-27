@@ -9,6 +9,7 @@ import {
   ClearCartDocument,
   RemoveCartItemDocument,
   RemoveDiscountDocument,
+  SetShippingAddressDocument,
   SetShippingMethodDocument,
   UpdateCartItemDocument,
 } from "../graphql/generated/graphql";
@@ -82,6 +83,15 @@ export function setShippingMethod(
   return cartRequest(auth, SetShippingMethodDocument, {
     shippingMethodId,
   }).then((data) => data.cart.setShippingMethod);
+}
+
+export function setShippingAddress(
+  auth: ShopAuth,
+  shippingAddress: ShippingAddressInput | null,
+): Promise<Cart> {
+  return cartRequest(auth, SetShippingAddressDocument, {
+    shippingAddress,
+  }).then((data) => data.cart.setShippingAddress);
 }
 
 export function checkout(

@@ -52,7 +52,7 @@ function renderCart(productNames: Record<string, string>, add = false) {
   return (
     renderToStaticMarkup(
       <ShopIsland state={state}>
-        <CartView orderFields={[]} />
+        <CartView orderFields={[]} countries={null} />
       </ShopIsland>,
     ) +
     renderToStaticMarkup(

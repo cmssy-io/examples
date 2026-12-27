@@ -76,6 +76,9 @@ The app keeps its own queries for variant detail, checkout and receipts.
   `{ data, error }` result back into a thrown error so the UI code reads the same as in the
   Next and Remix shops. Optimistic UI with `useOptimistic`; the cart is bound to an httpOnly
   cart cookie the shop middleware reads and `src/shop/context.ts` mints on the first write.
+  A shipping method can be limited to countries, and the cart quotes methods only for the address
+  it holds. So the checkout form sends the address to the cart (`cart.setShippingAddress`) as soon
+  as it is complete, and again when it changes. The country list comes from the enabled methods.
 - **Order receipt** - checkout answers with the order and its one-time access token, and
   `/order/[id]?token=…` renders the receipt from `public.order.byToken`. That link is the
   guest's only way back to the order, and the page says so.

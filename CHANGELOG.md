@@ -17,6 +17,14 @@ next to the change.
 `- **Money** [#N](link to the pull request) what went wrong`. Indent the next lines by two spaces.
 The command reads this format.
 
+## 2026-12-27
+
+- **Money** [#166](https://github.com/cmssy-io/examples/pull/166)
+  `astro-storefront` and `remix-storefront`: a workspace whose shipping methods are all limited to
+  countries showed no delivery method in the cart, so no order could be placed. The checkout form
+  never gave the cart the delivery address. `next-storefront` has had this since
+  [#83](https://github.com/cmssy-io/examples/pull/83).
+
 ## 2026-12-26
 
 - **Money** [#163](https://github.com/cmssy-io/examples/pull/163)

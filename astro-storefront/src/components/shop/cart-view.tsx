@@ -2,6 +2,12 @@ import { useState } from "react";
 import { actionErrorMessage } from "../../lib/action-errors";
 import { fill } from "../../lib/shop-copy";
 import { readOrderFieldValues } from "../../lib/order-fields";
+import {
+  createAddressSync,
+  needsRegion,
+  readAddress,
+} from "../../lib/delivery-address";
+import type { CountryOption } from "../../lib/shipping-countries";
 import type { OrderField } from "../../graphql/types";
 import { selectionLabel } from "../../lib/variants";
 import { useCart } from "./cart-store";
@@ -15,7 +21,13 @@ import {
 } from "./locale-ui";
 import { OrderFieldInputs } from "./order-fields";
 
-export function CartView({ orderFields }: { orderFields: OrderField[] }) {
+export function CartView({
+  orderFields,
+  countries,
+}: {
+  orderFields: OrderField[];
+  countries: CountryOption[] | null;
+}) {
   const localePath = useLocalePath();
   const { locale, defaultLocale } = useShopLocale();
   const copy = useShopCopy();
@@ -29,6 +41,7 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
     applyDiscount,
     removeDiscount,
     setShippingMethod,
+    setShippingAddress,
     checkout,
   } = useCart();
   const money = useMoney(cart?.currency);
@@ -36,6 +49,8 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [country, setCountry] = useState("");
+  const [syncAddress] = useState(createAddressSync);
 
   if (!cart || cart.items.length === 0) {
     return (
@@ -62,17 +77,7 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
         poNumber: value("poNumber") || null,
         customerNote: value("customerNote") || null,
         customFields: readOrderFieldValues(form, orderFields),
-        shippingAddress: {
-          name: value("name"),
-          company: value("company") || null,
-          line1: value("line1"),
-          line2: value("line2") || null,
-          postalCode: value("postalCode"),
-          city: value("city"),
-          country: value("country").toUpperCase(),
-          phone: value("phone") || null,
-          vatId: value("vatId") || null,
-        },
+        shippingAddress: readAddress(form),
       });
 
       const token = order.accessToken;
@@ -89,8 +94,31 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
     }
   }
 
+  function handleAddress(
+    event:
+      React.FocusEvent<HTMLFormElement> | React.ChangeEvent<HTMLFormElement>,
+  ) {
+    const field = event.target;
+    if (
+      !(field instanceof HTMLInputElement) &&
+      !(field instanceof HTMLSelectElement)
+    )
+      return;
+    if (field.name === "country") setCountry(field.value.trim().toUpperCase());
+    if (event.type === "change" && field.name !== "country") return;
+    void syncAddress(
+      readAddress(new FormData(event.currentTarget)),
+      setShippingAddress,
+    );
+  }
+
   return (
-    <form className={styles.layout} onSubmit={handleCheckout}>
+    <form
+      className={styles.layout}
+      onSubmit={handleCheckout}
+      onBlur={handleAddress}
+      onChange={handleAddress}
+    >
       <div>
         <div className={`shop-card ${styles.lines}`}>
           {cart.items.map((item) => {
@@ -174,6 +202,38 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
                 className="shop-input"
               />
             </div>
+            <div className={styles.formFull}>
+              <label className="shop-label" htmlFor="country">
+                {countries ? copy.country : copy.countryIso}
+              </label>
+              {countries ? (
+                <select
+                  id="country"
+                  name="country"
+                  required
+                  defaultValue=""
+                  className="shop-input"
+                >
+                  <option value="" disabled>
+                    {copy.selectCountry}
+                  </option>
+                  {countries.map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {option.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id="country"
+                  name="country"
+                  required
+                  maxLength={2}
+                  placeholder="DE"
+                  className="shop-input"
+                />
+              )}
+            </div>
             <div>
               <label className="shop-label" htmlFor="name">
                 {copy.contactName}
@@ -216,15 +276,13 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
               <input id="city" name="city" required className="shop-input" />
             </div>
             <div>
-              <label className="shop-label" htmlFor="country">
-                {copy.countryIso}
+              <label className="shop-label" htmlFor="region">
+                {copy.region}
               </label>
               <input
-                id="country"
-                name="country"
-                required
-                maxLength={2}
-                placeholder="DE"
+                id="region"
+                name="region"
+                required={needsRegion(country)}
                 className="shop-input"
               />
             </div>
@@ -269,6 +327,11 @@ export function CartView({ orderFields }: { orderFields: OrderField[] }) {
           <span className="shop-label" style={{ margin: 0 }}>
             {copy.delivery}
           </span>
+          {cart.availableShippingMethods.length === 0 ? (
+            <span className="shop-muted" style={{ fontSize: 13 }}>
+              {copy.deliveryNeedsAddress}
+            </span>
+          ) : null}
           {cart.availableShippingMethods.map((method) => (
             <label
               key={method.id}

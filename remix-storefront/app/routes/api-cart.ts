@@ -1,6 +1,7 @@
 import { data } from "react-router";
 import type { Cart, CheckoutOrder } from "../graphql/types";
 import { customerMessage } from "../lib/cmssy/api-refusal";
+import type { ShopAuth } from "../lib/cmssy/cart-request";
 import { parseShippingAddress } from "../lib/cmssy/shipping-address";
 import { copyFor, type ShopCopy } from "../lib/shop-copy";
 import * as cart from "../services/cart";
@@ -50,6 +51,10 @@ async function settle(
   } catch (err) {
     return { error: customerMessage(err, copy, copy.cartActionFailed) };
   }
+}
+
+async function setAddress(auth: ShopAuth, value: unknown): Promise<Cart> {
+  return cart.setShippingAddress(auth, parseShippingAddress(value));
 }
 
 async function checkout(
@@ -118,6 +123,8 @@ export async function action({ request, context }: Route.ActionArgs) {
         copy,
         cart.setShippingMethod(auth(), textOrNull(body.shippingMethodId)),
       );
+    case "setShippingAddress":
+      return settle(copy, setAddress(auth(), body.shippingAddress));
     case "checkout":
       return checkout(shop, body, copy);
     default:

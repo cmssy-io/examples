@@ -19,6 +19,7 @@ import {
   removeDiscountAction,
   removeItemAction,
   setShippingAction,
+  setShippingAddressAction,
   updateItemAction,
   type CartResult,
 } from "../../lib/actions/cart";
@@ -96,6 +97,7 @@ export interface CartContextValue {
   applyDiscount(code: string): Promise<boolean>;
   removeDiscount(): Promise<boolean>;
   setShippingMethod(shippingMethodId: string | null): Promise<boolean>;
+  setShippingAddress(shippingAddress: ShippingAddressInput): Promise<boolean>;
   checkout(input: CheckoutInput): Promise<CheckoutOutcome>;
 }
 
@@ -185,6 +187,8 @@ export function CartProvider({
       removeDiscount: () => run(null, () => removeDiscountAction()),
       setShippingMethod: (shippingMethodId) =>
         run(null, () => setShippingAction(shippingMethodId)),
+      setShippingAddress: (shippingAddress) =>
+        run(null, () => setShippingAddressAction(shippingAddress)),
       checkout: async (input) => {
         const result = await checkoutAction(input);
         if ("error" in result) throw new ActionResultError(result.error);
