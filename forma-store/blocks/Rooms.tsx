@@ -8,6 +8,9 @@ export function Rooms({
   hero,
   second,
   third,
+  heroAlt,
+  secondAlt,
+  thirdAlt,
 }: {
   brand?: string;
   title?: string;
@@ -15,9 +18,23 @@ export function Rooms({
   hero?: string | null;
   second?: string | null;
   third?: string | null;
+  heroAlt?: string;
+  secondAlt?: string;
+  thirdAlt?: string;
 }) {
   const [slide, show] = useState(0);
   const covers = [hero || "/3.webp", second || "/1.webp", third || "/12.webp"];
+  const descriptions = [
+    hero
+      ? heroAlt
+      : "Tan sofa beside floor-to-ceiling windows overlooking trees",
+    second
+      ? secondAlt
+      : "Sunlit living room with armchairs and a brown leather sofa",
+    third
+      ? thirdAlt
+      : "Cream sectional sofa and a round coffee table in a neutral room",
+  ];
   const name = brand || "Forma";
   return (
     <>
@@ -36,7 +53,7 @@ export function Rooms({
         <Image
           key={slide}
           src={covers[slide]}
-          alt=""
+          alt={descriptions[slide] ?? ""}
           fill
           fetchPriority="high"
           loading="eager"
@@ -89,8 +106,10 @@ export function Studio({
         height={500}
         unoptimized
         alt={
-          imageAlt ||
-          (image ? "" : "Sunlit living space with a leather armchair")
+          imageAlt ??
+          (image
+            ? ""
+            : "Sunlit living room with armchairs and a brown leather sofa")
         }
       />
       <div>

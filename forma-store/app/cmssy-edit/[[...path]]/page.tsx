@@ -14,3 +14,4 @@ const Editor = cmssy
     })
   : notFound;
 export default Editor;
+export const metadata = { robots: { index: false, follow: false } };

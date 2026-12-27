@@ -24,3 +24,11 @@ export function catalogProducts<T extends Entry>(items: T[]) {
     return [{ ...item, id, name, cents }];
   });
 }
+
+// An empty per-use alt is an explicit decorative choice.
+export function photoDescription(
+  photo?: { altText?: string; alt?: string } | null,
+  description?: string,
+) {
+  return photo?.altText ?? (description?.trim() || photo?.alt);
+}
