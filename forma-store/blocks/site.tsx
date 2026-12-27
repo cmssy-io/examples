@@ -6,7 +6,7 @@ import {
   type BlockProps,
 } from "@cmssy/react";
 import { Rooms, Studio } from "./Rooms";
-import { catalogProducts } from "@/lib/catalog";
+import { catalogProducts, maxTotal } from "@/lib/catalog";
 import Store from "./Store";
 export const metadata = {
   title: "Forma | Furniture & lighting",
@@ -17,11 +17,17 @@ const props = {
   brand: fields.text({ label: "Store name" }),
   title: fields.text({ label: "Headline" }),
   intro: fields.textarea({ label: "Collection introduction" }),
-  hero: fields.media({ label: "Cover photograph" }),
-  second: fields.media({ label: "Second room photograph" }),
-  third: fields.media({ label: "Third room photograph" }),
+  hero: fields.media({ acceptedTypes: ["image"], label: "Cover photograph" }),
+  second: fields.media({
+    acceptedTypes: ["image"],
+    label: "Second room photograph",
+  }),
+  third: fields.media({
+    acceptedTypes: ["image"],
+    label: "Third room photograph",
+  }),
   story: fields.textarea({ label: "Studio story" }),
-  image: fields.media({ label: "Studio photograph" }),
+  image: fields.media({ acceptedTypes: ["image"], label: "Studio photograph" }),
   imageAlt: fields.text({ label: "Studio image description" }),
   pickup: fields.text({ label: "Pickup location" }),
   heading: fields.text({ label: "Collection title" }),
@@ -42,9 +48,9 @@ const props = {
       price: fields.number({
         label: "Gross price in EUR",
         required: true,
-        validation: { min: 0.01, maxDecimals: 2 },
+        validation: { min: 0.01, max: maxTotal / 100, maxDecimals: 2 },
       }),
-      photo: fields.media({ label: "Photo" }),
+      photo: fields.media({ acceptedTypes: ["image"], label: "Photo" }),
       detail: fields.textarea({ label: "Materials and dimensions" }),
     },
   }),

@@ -1,4 +1,5 @@
 "use server";
+import { maxTotal } from "./catalog";
 import { draftMode } from "next/headers";
 import { randomBytes, createHmac, timingSafeEqual } from "node:crypto";
 import { createCmssyClient } from "@cmssy/core";
@@ -48,6 +49,7 @@ export async function order(
     new Set(lines.map((l) => l.id.toLowerCase())).size !== lines.length ||
     !Number.isSafeInteger(expected) ||
     expected < 1 ||
+    expected > maxTotal ||
     typeof email !== "string" ||
     email.length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)

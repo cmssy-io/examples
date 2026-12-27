@@ -27,7 +27,11 @@ export async function pickupOrder(
       let attempt: Attempt;
       try {
         const current = JSON.parse(localStorage.getItem(scope) || "{}");
-        if (lines.some((l) => current[l.id] !== l.quantity))
+        if (
+          Object.values(current).filter((n) => typeof n === "number" && n > 0)
+            .length !== lines.length ||
+          lines.some((l) => current[l.id] !== l.quantity)
+        )
           return { error: "Your bag changed. Reopen it before ordering." };
         const saved = localStorage.getItem(storageKey);
         if (saved) {
@@ -55,8 +59,19 @@ export async function pickupOrder(
       }
       const result = await order(lines, email, total, attempt);
       if (result.number) {
-        localStorage.removeItem(scope);
+        // Preserve additions made in another tab while the order was in flight.
+        const latest: Record<string, number> = JSON.parse(
+          localStorage.getItem(scope) || "{}",
+        );
+        for (const { id, quantity } of lines) {
+          if (latest[id] > quantity) latest[id] -= quantity;
+          else delete latest[id];
+        }
+        if (Object.keys(latest).length)
+          localStorage.setItem(scope, JSON.stringify(latest));
+        else localStorage.removeItem(scope);
         localStorage.removeItem(storageKey);
+        window.dispatchEvent(new Event("forma-bag"));
       }
       return result;
     },

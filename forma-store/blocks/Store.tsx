@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useBag } from "./use-bag";
+import { maxTotal } from "@/lib/catalog";
 import { pickupOrder } from "@/lib/pickup";
 type Product = {
   category: string;
@@ -342,6 +343,11 @@ export default function Store({
                   </div>
                 ))}
                 <p>Total {money(total)}</p>
+                {total > maxTotal && (
+                  <p role="alert">
+                    This bag exceeds the checkout limit. Reduce the quantities.
+                  </p>
+                )}
                 {checkout ? (
                   <form
                     onSubmit={async (e) => {
@@ -366,7 +372,7 @@ export default function Store({
                             );
                         if ("number" in result && result.number) {
                           confirm(result.number);
-                          update({});
+                          if (demo) update({});
                         } else fail(result.error || "Please check your order.");
                       } catch {
                         fail("Check with the store before trying again.");
@@ -403,7 +409,10 @@ export default function Store({
                     >
                       ← Edit bag
                     </button>
-                    <button className="cta" disabled={pending}>
+                    <button
+                      className="cta"
+                      disabled={pending || total > maxTotal}
+                    >
                       {pending
                         ? "Placing order…"
                         : demo
@@ -412,7 +421,11 @@ export default function Store({
                     </button>
                   </form>
                 ) : (
-                  <button className="cta" onClick={() => pay(true)}>
+                  <button
+                    className="cta"
+                    disabled={total > maxTotal}
+                    onClick={() => pay(true)}
+                  >
                     Checkout →
                   </button>
                 )}

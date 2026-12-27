@@ -10,7 +10,18 @@ import {
 const item = { record: "0123456789abcdef01234567", name: "Lamp", price: 12.34 };
 test("prices and ids must be valid before rendering a product", () => {
   assert.equal(catalogProducts([item])[0].cents, 1234);
-  for (const price of [0, -5, 1.005, NaN, Infinity, undefined, null, "", 1e20])
+  for (const price of [
+    0,
+    -5,
+    1.005,
+    21474836.48,
+    NaN,
+    Infinity,
+    undefined,
+    null,
+    "",
+    1e20,
+  ])
     assert.deepEqual(catalogProducts([{ ...item, price }]), [], String(price));
   for (const record of ["", "not-an-id", undefined])
     assert.deepEqual(catalogProducts([{ ...item, record }]), []);

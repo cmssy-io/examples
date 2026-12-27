@@ -1,3 +1,5 @@
+// GraphQL Int, in minor currency units.
+export const maxTotal = 2_147_483_647;
 type Entry = { record?: string; price?: number; name?: string };
 
 export function catalogProducts<T extends Entry>(items: T[]) {
@@ -18,7 +20,7 @@ export function catalogProducts<T extends Entry>(items: T[]) {
     )
       return [];
     const cents = Math.round(value * 100);
-    if (!Number.isSafeInteger(cents * 20 * 12)) return [];
+    if (cents > maxTotal) return [];
     return [{ ...item, id, name, cents }];
   });
 }
