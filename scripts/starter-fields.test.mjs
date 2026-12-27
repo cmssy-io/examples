@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { contactEmail, projectRows } from "../folio-agency/lib/content.ts";
 import { catalogProducts } from "../forma-store/lib/catalog.ts";
 import {
   signupUrl,
@@ -65,4 +66,51 @@ test("empty lists stay empty, incomplete rows never render", () => {
     [valid],
   );
   assert.deepEqual(completeRows([], "title", "detail"), []);
+});
+
+test("Folio keeps a single valid mailbox without injecting recipients or replacing it with demo data", () => {
+  assert.equal(
+    contactEmail(" studio+jobs@example.org "),
+    "studio+jobs@example.org",
+  );
+  for (const bad of [
+    undefined,
+    "",
+    "x@",
+    "a@b",
+    "a,b@example.org",
+    "a@example.org?cc=x",
+    "a@b..com",
+    "a%0Ab@example.org",
+    "..a@example.org",
+    "a@-x.org",
+  ])
+    assert.equal(contactEmail(bad), undefined, String(bad));
+});
+test("Folio honors a cleared list and keeps only named projects in the editor order", () => {
+  assert.deepEqual(projectRows([]), []);
+  assert.deepEqual(
+    projectRows([
+      {},
+      { title: "  " },
+      { title: " B ", category: " " },
+      { title: "A", category: " All " },
+    ]),
+    [
+      { title: "B", category: "Design" },
+      { title: "A", category: "All" },
+    ],
+  );
+});
+test("Folio handles malformed rows and caps imported galleries at the editor limit", () => {
+  assert.equal(contactEmail(123), undefined);
+  assert.deepEqual(
+    projectRows([null, { title: 1 }, { title: "OK", category: 42 }]),
+    [{ title: "OK", category: "Design" }],
+  );
+  const rows = Array.from({ length: 17 }, (_, i) => ({
+    title: String(i),
+    category: "Art",
+  }));
+  assert.deepEqual(projectRows(rows), rows.slice(0, 16));
 });
