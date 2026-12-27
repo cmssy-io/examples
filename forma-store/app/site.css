@@ -1,0 +1,319 @@
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+body,
+button,
+input {
+  font:
+    16px "Space Grotesk Variable",
+    sans-serif;
+}
+button,
+a {
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+button {
+  border: none;
+  background: none;
+  padding: 0;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+img {
+  object-fit: cover;
+}
+p {
+  line-height: 1.55;
+}
+small {
+  font-size: 12px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+dialog {
+  border: none;
+  width: min(510px, 94vw);
+  padding: 36px;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #14151288;
+}
+.close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  background: white;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 26px;
+  z-index: 2;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  a,
+  button,
+  img {
+    transition: all 0.3s ease;
+  }
+}
+body,
+dialog {
+  background: #f8f6f0;
+  color: #28281f;
+}
+header,
+nav,
+header button,
+.slides,
+.row,
+.row div,
+.cta {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+header {
+  height: 80px;
+  justify-content: space-between;
+  padding: 0 5%;
+  font-size: 15px;
+}
+header button {
+  gap: 9px;
+}
+.logo,
+h1,
+h2 {
+  font:
+    400 44px/1 "Source Serif 4 Variable",
+    serif;
+  letter-spacing: -0.06em;
+}
+.logo {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 550;
+}
+.cover {
+  height: clamp(515px, 69svh, 840px);
+  position: relative;
+  color: white;
+  display: flex;
+  align-items: flex-end;
+  padding: 5%;
+}
+.cover:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(45deg, #161006d9, #16100666 47%, transparent 85%);
+}
+.copy,
+.slides {
+  position: relative;
+  z-index: 1;
+}
+h1 {
+  font-size: clamp(64px, 8.5vw, 160px);
+  margin: 18px 0;
+}
+.copy p {
+  max-width: 400px;
+  font-size: 18px;
+  margin-bottom: 32px;
+}
+.cta {
+  background: #faf8f2;
+  color: #27271f;
+  width: fit-content;
+  padding: 16px 24px;
+  gap: 45px;
+  font-weight: 550;
+  justify-content: space-between;
+}
+.cta:hover {
+  background: #ded3bc;
+}
+.slides {
+  position: absolute;
+  right: 5%;
+  gap: 9px;
+}
+.slides button,
+.photo b {
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  font-size: 22px;
+  display: grid;
+  place-items: center;
+}
+.slides button {
+  background: #16100661;
+}
+.slides button:hover {
+  background: #161006aa;
+}
+#collection {
+  padding: 64px 5% 90px;
+}
+h2 {
+  font-size: clamp(38px, 4vw, 82px);
+  margin-bottom: 32px;
+}
+sup {
+  font: 16px "Space Grotesk Variable";
+  letter-spacing: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+.product {
+  text-align: left;
+}
+.photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 4/5;
+  background: #eeeae2;
+  overflow: hidden;
+}
+.photo b {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  background: #fff;
+  width: 38px;
+  height: 38px;
+  font-weight: 400;
+}
+.product:hover img {
+  transform: scale(1.05);
+}
+strong {
+  display: block;
+  font-size: 19px;
+  margin: 16px 0 4px;
+}
+#studio {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  background: #e8e4da;
+}
+#studio div {
+  padding: 10%;
+  max-width: 630px;
+}
+#studio h2 {
+  margin-top: 22px;
+}
+#studio img,
+dialog img {
+  width: 100%;
+  height: auto;
+}
+dialog img {
+  height: 30vh;
+  margin-bottom: 16px;
+}
+dialog h2 {
+  font-size: 38px;
+  padding-right: 24px;
+}
+dialog p,
+#studio p {
+  margin: 20px 0;
+}
+dialog .cta {
+  width: 100%;
+  background: #27271f;
+  color: white;
+}
+.row {
+  border-bottom: 1px solid #bbb;
+  padding: 14px 0;
+  justify-content: space-between;
+  gap: 4px;
+}
+.row div {
+  gap: 6px;
+}
+.row button {
+  padding: 8px;
+  font-size: 20px;
+}
+input {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0 20px;
+}
+@media (max-width: 720px) {
+  header {
+    height: 66px;
+  }
+  .logo {
+    font-size: 35px;
+  }
+  nav a + a {
+    display: none;
+  }
+  .cover {
+    padding-bottom: 98px;
+    height: 68svh;
+    min-height: 500px;
+  }
+  .copy p {
+    font-size: 16px;
+    max-width: 300px;
+  }
+  h1 {
+    font-size: 15vw;
+  }
+  .slides {
+    bottom: 22px;
+  }
+  .slides button {
+    width: 42px;
+    height: 42px;
+  }
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 26px 12px;
+  }
+  #collection {
+    padding-block: 42px;
+  }
+  #studio {
+    grid-template-columns: 1fr;
+  }
+  strong {
+    font-size: 16px;
+  }
+  dialog {
+    padding: 24px;
+  }
+}
