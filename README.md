@@ -13,7 +13,7 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Each of the five apps ships an `.env.example` pointing at the **public cmssy demo workspace**, so a
+Each of the five shared-workspace apps ships an `.env.example` pointing at the **public cmssy demo workspace**, so a
 fresh clone renders real content without a cmssy account. Point one at your own workspace with
 `npx @cmssy/cli@latest link --token cs_...`. On pnpm 10+ the CLI needs `allowBuilds: { esbuild: true }`
 in `pnpm-workspace.yaml` (every example ships it), or `pnpm exec cmssy` fails with
@@ -24,8 +24,13 @@ The Allegro connector includes an offline demo. Connect it to Allegro Sandbox an
 
 ## Examples
 
+Forma, Pulse and Folio each have their own live Cmssy workspace. Run them locally with bundled samples, or connect your workspace to edit the page.
+
 | Example | Framework | What it shows |
 | --- | --- | --- |
+| [Forma](./forma-store) | Next.js | Furniture store with a curated catalog, cart and optional guest pickup orders. [Live demo](https://cmssy-forma-store.vercel.app) |
+| [Pulse](./pulse-saas) | Next.js | SaaS landing page with an interactive sample dashboard, pricing and FAQ. [Live demo](https://cmssy-pulse-saas.vercel.app) |
+| [Folio](./folio-agency) | Next.js | Studio portfolio with project filters and case studies. [Live demo](https://cmssy-folio-agency.vercel.app) |
 | [simple-blog](./simple-blog) | Next.js | Blog listing with a server `loader`, rich text, model records bound via `fields.relation` |
 | [next-storefront](./next-storefront) | Next.js | The full shop: products, categories, cart, checkout, member accounts, order history, quick order and card payment as Server Actions, carrier booking (USPS, DHL Express or Deutsche Post through Shippo) from a cmssy webhook |
 | [astro-storefront](./astro-storefront) | Astro | The framework integration: the same content site, catalogue and guest cart on Astro - server-rendered pages with islands only where the cart needs a browser, Astro Actions, nanostores across islands |
@@ -35,10 +40,10 @@ The Allegro connector includes an offline demo. Connect it to Allegro Sandbox an
 | [allegro-connector](./allegro-connector) | Node.js | Allegro Sandbox orders, payments, inventory and refund reports with an offline demo |
 | [commerce-connector](./commerce-connector) | Node service | Stock owned by an ERP: a connector over raw GraphQL or the SDK, webhooks, an ERP simulator and an acceptance test. Not available to customers yet |
 
-All five apps point at the same `cmssy-demo` workspace - one set of content, five unrelated
+The five shared-workspace apps point at the same `cmssy-demo` workspace - one set of content, five unrelated
 frontends, none of which the CMS knows about.
 
-The four server-rendered apps - `simple-blog`, `next-storefront`, `astro-storefront` and
+The four shared-workspace server-rendered apps - `simple-blog`, `next-storefront`, `astro-storefront` and
 `remix-storefront` - mount the block data route at `/api/cmssy/block-data`, one helper per adapter,
 same path. `vite-spa` has no server to mount it on. Without it the editor
 cannot run a block's `loader`, so a block that fetches - a product grid, a blog index - stays frozen
