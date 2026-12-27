@@ -1,3 +1,4 @@
+import { responsiveImage } from "../lib/responsive-image";
 import { useRef, useState, useEffect } from "react";
 import { Link } from "react-router";
 import {
@@ -153,7 +154,7 @@ export function MegaMenu({
 
         <div className={styles.megaFeatured}>
           <span className={styles.megaThumb} aria-hidden>
-            {image ? <img src={image} alt="" /> : active.code}
+            {image ? <img {...responsiveImage(image, "112px")} alt="" /> : active.code}
           </span>
           {featured ? (
             <>

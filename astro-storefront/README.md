@@ -140,6 +140,15 @@ through to the product page instead of quick-adding. Quick add is a hook-using b
 hydrating a page block to get it would make every page that uses the grid ship React. It
 lives on the catalogue and product pages, where the grid is already an island.
 
+## Responsive images
+
+[responsiveImage](src/lib/responsive-image.ts) builds `src`, `srcSet` and `sizes` for
+a native React image. The browser requests one width directly from the cmssy CDN.
+Set `sizes` to the rendered width in your layout, for example
+`<img {...responsiveImage(src, "64px")} alt={alt} />` for a gallery thumbnail.
+The helper preserves existing crops, signed URLs, GIFs, SVGs and external images.
+See [Astro and Remix images](https://www.cmssy.com/docs/content/media#astro-remix-images).
+
 ## Generators
 
 Two generators, both committed so a fresh clone builds without running either:

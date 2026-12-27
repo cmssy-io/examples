@@ -23,6 +23,7 @@
     "@cmssy/astro": "20.9.0",
     "@cmssy/core": "20.9.0",
     "@cmssy/react": "20.9.0",
+    "@cmssy/types": "0.80.0",
     "@fontsource-variable/geist": "^5.3.1",
     "@graphql-typed-document-node/core": "3.2.0",
     "@nanostores/react": "^2.0.1",

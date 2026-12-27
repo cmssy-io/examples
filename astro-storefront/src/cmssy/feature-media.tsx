@@ -1,3 +1,4 @@
+import { responsiveImage } from "../lib/responsive-image";
 import { CmssyLink } from "../components/cmssy-link";
 import { fields, mediaUrl, type BlockProps } from "@cmssy/react";
 import styles from "./feature-media.module.css";
@@ -60,7 +61,7 @@ export function FeatureMedia({
       {mediaSrc ? (
         <div className={styles.media}>
           <img
-            src={mediaSrc}
+            {...responsiveImage(mediaSrc, "(max-width: 860px) 100vw, 50vw")}
             alt={heading}
             loading="lazy"
             style={{ width: "100%", height: "100%", objectFit: "cover" }}

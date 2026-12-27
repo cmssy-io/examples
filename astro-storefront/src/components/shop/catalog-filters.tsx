@@ -298,7 +298,7 @@ export function CatalogFilters({
             >
               <span className={styles.categoryThumb}>
                 {item.image ? (
-                  <ProductImage src={item.image} code="" />
+                  <ProductImage src={item.image} sizes="42px" code="" />
                 ) : (
                   <GridIcon />
                 )}

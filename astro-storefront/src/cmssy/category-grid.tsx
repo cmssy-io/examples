@@ -40,6 +40,7 @@ export function CategoryGrid({
             <div className={styles.visual}>
               <ProductImage
                 src={category.image}
+                sizes="(max-width: 720px) 46vw, (max-width: 1020px) 31vw, 23vw"
                 code={category.code || ""}
                 className={styles.image}
               />

@@ -32,6 +32,7 @@ export function ProductGallery({
         ) : null}
         <ProductImage
           src={current}
+          sizes="(max-width: 900px) 100vw, 50vw"
           code={code}
           alt={alt}
           className={styles.heroImg}
@@ -50,7 +51,7 @@ export function ProductGallery({
               onClick={() => setActive(index)}
               aria-label={`${alt} - view ${index + 1}`}
             >
-              <ProductImage src={src} code={code} className={styles.thumbImg} />
+              <ProductImage src={src} sizes="64px" code={code} className={styles.thumbImg} />
             </button>
           ))}
         </div>

@@ -1,3 +1,4 @@
+import { responsiveImage } from "../lib/responsive-image";
 import { fields, mediaUrl, type BlockProps } from "@cmssy/react";
 import { CmssyLink } from "../components/cmssy-link";
 import styles from "./hero.module.css";
@@ -78,7 +79,7 @@ export function Hero({ content }: BlockProps<typeof heroProps>) {
                 />
               ) : (
                 <img
-                  src={mediaSrc}
+                  {...responsiveImage(mediaSrc, "(max-width: 768px) 100vw, 720px")}
                   alt={heading ?? ""}
                   className={styles.image}
                 />

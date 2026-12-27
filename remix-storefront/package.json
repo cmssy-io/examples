@@ -20,6 +20,7 @@
   "dependencies": {
     "@cmssy/core": "20.9.0",
     "@cmssy/react": "20.9.0",
+    "@cmssy/types": "0.80.0",
     "@cmssy/remix": "20.9.0",
     "@fontsource-variable/geist": "^5.3.1",
     "@graphql-typed-document-node/core": "3.2.0",
