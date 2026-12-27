@@ -913,7 +913,7 @@ function inventoryCase(t) {
   };
   let saved,
     lost = false;
-  const race = { calls: 0, extra: 0 };
+  const race = { calls: 0, extra: 0, offsets: [] };
   async function api(path, body) {
     if (
       path.startsWith("/order/events?") &&
@@ -921,12 +921,37 @@ function inventoryCase(t) {
       ++race.calls === 2
     )
       return { events: [{ id: "92" }] };
-    if (path.startsWith("/order/checkout-forms?"))
+    if (path.startsWith("/order/checkout-forms?")) {
+      const offset = Number(
+        new URL(path, "https://example.org").searchParams.get("offset"),
+      );
+      race.offsets.push(offset);
+      const slice = forms.slice(offset, offset + 100);
       return {
-        checkoutForms: forms,
+        checkoutForms: slice,
         totalCount: forms.length + race.extra,
-        count: forms.length,
+        count: slice.length,
       };
+    }
+    if (path === "/sale/product-offers/4001" && body) {
+      commands.push(body);
+      svc.offer.stock = body.stock;
+      if (body.stock.available === 0)
+        svc.offer.publication = { status: "ENDED", endedBy: "EMPTY_STOCK" };
+      if (lost) throw Error("lost command response");
+      return svc.offer;
+    }
+    if (path.startsWith("/sale/offer-publication-commands/")) {
+      if (!body) return saved;
+      commands.push(body.publication);
+      svc.offer.publication.status = "ACTIVE";
+      saved = {
+        id: path.split("/").pop(),
+        completedAt: "now",
+        taskCount: { total: 1, success: 1, failed: 0 },
+      };
+      return saved;
+    }
     if (path.startsWith("/sale/offer-quantity-change-commands/")) {
       if (!body) return saved;
       commands.push(body.modification);
@@ -1051,4 +1076,193 @@ test("periodic inventory suppresses identical success reports and surfaces failu
     x.reports.map((r) => r.result),
     ["SUCCESS", "FAILED", "SUCCESS"],
   );
+});
+
+test("stockout survives lost response and only reopens its own offer", async (t) => {
+  const x = inventoryCase(t),
+    stock = x.cms.stock;
+  x.cms.stock = async () => ({ ...(await stock()), available: 0 });
+  await x.run();
+  x.lose();
+  await assert.rejects(x.run(), /lost command/);
+  await x.run();
+  await x.run();
+  assert.equal(x.offer.publication.status, "ENDED");
+  assert.deepEqual(x.commands, [{ stock: { available: 0 } }]);
+  x.cms.stock = stock;
+  await x.run();
+  await assert.rejects(x.run(), /lost command/);
+  await x.run();
+  await x.run();
+  assert.equal(x.offer.stock.available, 50);
+  assert.equal(x.offer.publication.status, "ACTIVE");
+  assert.deepEqual(x.commands, [
+    { stock: { available: 0 } },
+    { stock: { available: 50 } },
+    { action: "ACTIVATE" },
+  ]);
+  x.offer.publication.status = "ENDED";
+  await x.run();
+  await x.run();
+  assert.equal(x.commands.length, 3);
+});
+test("stockout never resumes a listing stopped by the seller", async (t) => {
+  const x = inventoryCase(t);
+  x.offer.publication.status = "ENDED";
+  x.offer.stock.available = 0;
+  for (let i = 0; i < 3; i++) assert.equal((await x.run())[0].status, "REVIEW");
+  assert.deepEqual(x.commands, []);
+});
+test("inventory reads subsequent checkout pages before adjusting", async (t) => {
+  const x = inventoryCase(t);
+  x.forms.push(
+    ...Array.from({ length: 99 }, (_, i) => ({
+      id: String(i),
+      status: "CANCELLED",
+    })),
+    { ...sample(), id: "pending", status: "FILLED_IN" },
+  );
+  await x.run();
+  await x.run();
+  assert.deepEqual(x.race.offsets, [0, 100]);
+  assert.equal(x.commands.length, 0);
+  x.forms[100].status = "CANCELLED";
+  await x.run();
+  await x.run();
+  assert.equal(x.offer.stock.available, 50);
+});
+test("catalog rotation persists across restarts without losing the last batch", async (t) => {
+  const x = inventoryCase(t);
+  const links = Array.from({ length: 125 }, (_, i) => ({
+    offerId: String(i + 1),
+    recordId: (i + 1).toString(16).padStart(24, "0"),
+    sku: "SKU-" + i,
+  }));
+  x.settings.CMSSY_STOCK_LINKS = JSON.stringify(links);
+  const seen = [];
+  for (let i = 0; i < 13; i++)
+    seen.push(...(await x.run(15000)).map((r) => r.offerId));
+  assert.deepEqual(
+    seen,
+    links.map((l) => l.offerId),
+  );
+  assert.equal((await x.run(15000))[0].offerId, "1");
+  assert.deepEqual(x.reports[0], {
+    area: "INVENTORY",
+    result: "REVIEW",
+    count: 125,
+  });
+});
+
+test("catalog processes 1000 valid offers in bounded batches even with one removed offer", async (t) => {
+  let now = 1800000000000;
+  t.mock.method(Date, "now", () => now);
+  const links = Array.from({ length: 1000 }, (_, i) => ({
+    offerId: String(i + 1),
+    recordId: (i + 1).toString(16).padStart(24, "0"),
+    sku: "SKU-" + i,
+  }));
+  const byRecord = new Map(links.map((l) => [l.recordId, l]));
+  const store = new Map(),
+    reports = [];
+  const api = async (path) => {
+    if (path === "/me") return { id: config.ALLEGRO_SELLER_ID };
+    if (path.startsWith("/order/events?")) return { events: [] };
+    if (path.startsWith("/payments/refunds?")) return { refunds: [] };
+    const id = path.split("/").pop();
+    if (id === "13")
+      throw Object.assign(new Error("not found"), { code: "OFFER_NOT_FOUND" });
+    return {
+      id,
+      external: { id: links[Number(id) - 1].sku },
+      publication: { status: "ACTIVE" },
+      stock: { available: 7 },
+    };
+  };
+  const cms = {
+    product: async (id) => ({
+      id,
+      sku: byRecord.get(id).sku,
+      hasVariants: false,
+    }),
+    stock: async ({ recordId }) => ({
+      recordId,
+      owner: "NATIVE",
+      tracked: true,
+      available: 7,
+    }),
+    reportSync: async (row) => reports.push(row),
+  };
+  const seen = new Set();
+  for (let i = 0; i < 100; i++) {
+    now += 15000;
+    const app = await connect(api, cms, store, {
+      ...config,
+      CMSSY_WORKSPACE: "hosted/test",
+      CMSSY_ALLOW_WRITES: "on",
+      CMSSY_SYNC_REPORTS: "on",
+      CMSSY_STOCK_LINKS: JSON.stringify(links),
+    });
+    const rows = (await app.sync()).inventory;
+    assert.equal(rows.length, 10);
+    for (const r of rows) {
+      seen.add(r.offerId);
+      assert.equal(r.status, r.offerId === "13" ? "REVIEW" : "ALIGNED");
+    }
+  }
+  assert.equal(seen.size, 1000);
+  assert.deepEqual(reports, [
+    { area: "INVENTORY", result: "REVIEW", count: 1000 },
+  ]);
+});
+
+test("stockout blocks reactivation if the reason for ending changes", async (t) => {
+  const x = inventoryCase(t),
+    stock = x.cms.stock;
+  x.cms.stock = async () => ({ ...(await stock()), available: 0 });
+  await x.run();
+  await x.run();
+  await x.run();
+  x.cms.stock = stock;
+  x.offer.publication.endedBy = "USER";
+  assert.equal((await x.run())[0].status, "REVIEW");
+  await x.run();
+  await x.run();
+  assert.deepEqual(x.commands, [{ stock: { available: 0 } }]);
+});
+test("stockout rechecks demand before activation", async (t) => {
+  const x = inventoryCase(t),
+    stock = x.cms.stock;
+  x.cms.stock = async () => ({ ...(await stock()), available: 0 });
+  await x.run();
+  await x.run();
+  await x.run();
+  x.cms.stock = stock;
+  await x.run();
+  await x.run();
+  x.cms.stock = async () => ({ ...(await stock()), available: 0 });
+  assert.equal((await x.run())[0].status, "REVIEW");
+  assert.equal(x.offer.publication.status, "ENDED");
+  assert.equal(x.commands.length, 2);
+});
+
+test("stockout tracks a previously active listing sold out by a buyer", async (t) => {
+  const x = inventoryCase(t),
+    stock = x.cms.stock;
+  x.offer.stock.available = 50;
+  await x.run();
+  x.offer.publication = { status: "ENDED", endedBy: "EMPTY_STOCK" };
+  x.offer.stock.available = 0;
+  x.cms.stock = async () => ({ ...(await stock()), available: 0 });
+  assert.equal((await x.run())[0].status, "ALIGNED");
+  x.cms.stock = stock;
+  await x.run();
+  await x.run();
+  await x.run();
+  await x.run();
+  assert.equal(x.offer.publication.status, "ACTIVE");
+  assert.deepEqual(x.commands, [
+    { stock: { available: 50 } },
+    { action: "ACTIVATE" },
+  ]);
 });
