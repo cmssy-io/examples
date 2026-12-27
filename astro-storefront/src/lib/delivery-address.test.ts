@@ -59,37 +59,44 @@ describe("createAddressSync", () => {
     ["state in the US", { ...warsaw, country: "US" }],
   ])("sends nothing without the %s", async (_name, address) => {
     const send = vi.fn(async () => true);
-    await createAddressSync()(address, send);
+    const cart = createAddressSync();
+    expect(await cart.sync(address, send)).toBe(false);
+    expect(cart.holds(address)).toBe(false);
     expect(send).not.toHaveBeenCalled();
   });
 
   it("sends a US address once it names the state", async () => {
     const send = vi.fn(async () => true);
     const address = { ...warsaw, country: "US", region: "NY" };
-    await createAddressSync()(address, send);
+    await createAddressSync().sync(address, send);
     expect(send).toHaveBeenCalledExactlyOnceWith(address);
   });
 
   it("sends the same address once and a changed one again", async () => {
     const send = vi.fn(async () => true);
-    const sync = createAddressSync();
-    await sync(warsaw, send);
-    await sync({ ...warsaw }, send);
+    const cart = createAddressSync();
+    expect(cart.holds(warsaw)).toBe(false);
+    expect(await cart.sync(warsaw, send)).toBe(true);
+    expect(cart.holds({ ...warsaw })).toBe(true);
+    expect(await cart.sync({ ...warsaw }, send)).toBe(true);
     expect(send).toHaveBeenCalledTimes(1);
-    await sync(oslo, send);
+
+    expect(cart.holds(oslo)).toBe(false);
+    await cart.sync(oslo, send);
     expect(send).toHaveBeenCalledTimes(2);
     expect(send).toHaveBeenLastCalledWith(oslo);
   });
 
-  it("sends a refused address again", async () => {
+  it("does not hold a refused address and sends it again", async () => {
     const send = vi.fn(async () => false);
-    const sync = createAddressSync();
-    await sync(warsaw, send);
-    await sync(warsaw, send);
+    const cart = createAddressSync();
+    expect(await cart.sync(warsaw, send)).toBe(false);
+    expect(cart.holds(warsaw)).toBe(false);
+    await cart.sync(warsaw, send);
     expect(send).toHaveBeenCalledTimes(2);
   });
 
-  it("waits for the address in flight and then sends only the newest", async () => {
+  function slowCart() {
     const answers: (() => void)[] = [];
     const send = vi.fn(
       () =>
@@ -97,18 +104,37 @@ describe("createAddressSync", () => {
           answers.push(() => resolve(true));
         }),
     );
-    const sync = createAddressSync();
-    void sync(warsaw, send);
+    return { answers, send };
+  }
+
+  it("waits for the address in flight and then sends only the newest", async () => {
+    const { answers, send } = slowCart();
+    const cart = createAddressSync();
+    void cart.sync(warsaw, send);
     await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-    void sync({ ...warsaw, city: "Gdynia" }, send);
-    const done = sync(oslo, send);
+    const skipped = cart.sync({ ...warsaw, city: "Gdynia" }, send);
+    const done = cart.sync(oslo, send);
     await Promise.resolve();
     expect(send).toHaveBeenCalledTimes(1);
 
     answers[0]();
     await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
     answers[1]();
-    await done;
+    expect(await skipped).toBe(false);
+    expect(await done).toBe(true);
     expect(send.mock.calls).toEqual([[warsaw], [oslo]]);
+  });
+
+  it("drops a waiting address once the form no longer names it", async () => {
+    const { answers, send } = slowCart();
+    const cart = createAddressSync();
+    void cart.sync(warsaw, send);
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    const dropped = cart.sync(oslo, send);
+    await cart.sync({ ...oslo, country: "US" }, send);
+
+    answers[0]();
+    expect(await dropped).toBe(false);
+    expect(send.mock.calls).toEqual([[warsaw]]);
   });
 });

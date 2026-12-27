@@ -23,7 +23,8 @@ The command reads this format.
   `astro-storefront` and `remix-storefront`: a workspace whose shipping methods are all limited to
   countries showed no delivery method in the cart, so no order could be placed. The checkout form
   never gave the cart the delivery address. `next-storefront` has had this since
-  [#83](https://github.com/cmssy-io/examples/pull/83).
+  [#83](https://github.com/cmssy-io/examples/pull/83). The two shops also send cart changes one at
+  a time now, so a slow answer no longer puts an older cart back on the screen.
 
 ## 2026-12-26
 

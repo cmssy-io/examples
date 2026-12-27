@@ -2,7 +2,10 @@ import { data } from "react-router";
 import type { Cart, CheckoutOrder } from "../graphql/types";
 import { customerMessage } from "../lib/cmssy/api-refusal";
 import type { ShopAuth } from "../lib/cmssy/cart-request";
-import { parseShippingAddress } from "../lib/cmssy/shipping-address";
+import {
+  AddressError,
+  parseShippingAddress,
+} from "../lib/cmssy/shipping-address";
 import { copyFor, type ShopCopy } from "../lib/shop-copy";
 import * as cart from "../services/cart";
 import {
@@ -54,7 +57,9 @@ async function settle(
 }
 
 async function setAddress(auth: ShopAuth, value: unknown): Promise<Cart> {
-  return cart.setShippingAddress(auth, parseShippingAddress(value));
+  const address = parseShippingAddress(value);
+  if (!address) throw new AddressError(["shippingAddress"]);
+  return cart.setShippingAddress(auth, address);
 }
 
 async function checkout(

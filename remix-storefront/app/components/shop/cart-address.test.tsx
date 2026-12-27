@@ -11,7 +11,11 @@ import { CartProvider } from "./cart-provider";
 import { CartUiContext, useCartUiState } from "./cart-ui";
 import { CurrencyProvider, LocaleProvider } from "./locale-ui";
 
-const actions = vi.hoisted(() => ({ setShippingAddressAction: vi.fn() }));
+const actions = vi.hoisted(() => ({
+  setShippingAddressAction: vi.fn(),
+  setShippingAction: vi.fn(),
+  checkoutAction: vi.fn(),
+}));
 vi.mock("../../lib/actions/cart", () => actions);
 
 const copy = copyFor("en");
@@ -37,6 +41,10 @@ const quoted = {
   availableShippingMethods: [
     { id: "courier", label: "Courier", price: 2490, etaLabel: null },
   ],
+} as Cart;
+const picked = {
+  ...quoted,
+  shippingMethod: { id: "courier", label: "Courier", price: 2490 },
 } as Cart;
 const countries = [
   { code: "PL", name: "Poland" },
@@ -107,7 +115,7 @@ async function fill(name: string, value: string) {
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  actions.setShippingAddressAction.mockReset();
+  for (const action of Object.values(actions)) action.mockReset();
   actions.setShippingAddressAction.mockResolvedValue({ cart: quoted });
   container = document.createElement("div");
   document.body.append(container);
@@ -161,14 +169,85 @@ it("gives the cart an address the browser filled in from another field", async (
   expect(actions.setShippingAddressAction).toHaveBeenCalledTimes(1);
 });
 
-it("asks the cart again when only the country changes", async () => {
-  await open();
+async function fillWarsaw() {
   await fill("country", "PL");
   await fill("name", "Jan Test");
   await fill("line1", "Prosta 1");
   await fill("postalCode", "00-001");
+  await fill("city", "Warszawa");
+}
+
+async function submit() {
+  await act(async () => {
+    container
+      .querySelector("form")
+      ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  });
+}
+
+it("quotes an address changed right before the order and lets the buyer look first", async () => {
+  actions.checkoutAction.mockRejectedValue(new Error("offline"));
+  await open();
+  await fillWarsaw();
+  await change("postalCode", "00-002");
+  await submit();
+
+  expect(actions.setShippingAddressAction).toHaveBeenLastCalledWith(
+    expect.objectContaining({ postalCode: "00-002" }),
+  );
+  expect(actions.checkoutAction).not.toHaveBeenCalled();
+  expect(container.textContent).toContain(copy.addressChanged);
+
+  await submit();
+  expect(container.textContent).not.toContain(copy.addressChanged);
+  expect(actions.checkoutAction).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      shippingAddress: expect.objectContaining({ postalCode: "00-002" }),
+    }),
+  );
+});
+
+it("says which part is missing when the address holds only spaces", async () => {
+  await open();
+  await fillWarsaw();
+  await change("city", "  ");
+  await submit();
+
+  expect(container.textContent).toContain(copy.addressIncomplete);
+  expect(actions.checkoutAction).not.toHaveBeenCalled();
+});
+
+it("keeps the delivery method picked while the address is still on its way", async () => {
+  await open();
+  await fillWarsaw();
+  let answer: () => void = () => {};
+  actions.setShippingAddressAction.mockReturnValue(
+    new Promise((resolve) => {
+      answer = () => resolve({ cart: quoted });
+    }),
+  );
+  actions.setShippingAction.mockResolvedValue({ cart: picked });
+
+  await fill("city", "Radom");
+  await act(async () => {
+    container
+      .querySelector<HTMLInputElement>('[name="shippingMethod"]')
+      ?.click();
+  });
+  expect(actions.setShippingAction).not.toHaveBeenCalled();
+
+  await act(async () => answer());
+  expect(actions.setShippingAction).toHaveBeenCalledExactlyOnceWith("courier");
+  expect(
+    container.querySelector<HTMLInputElement>('[name="shippingMethod"]')
+      ?.checked,
+  ).toBe(true);
+});
+
+it("asks the cart again when only the country changes", async () => {
+  await open();
+  await fillWarsaw();
   await fill("region", "NY");
-  await fill("city", "New York");
   actions.setShippingAddressAction.mockClear();
 
   await change("country", "US");

@@ -4,6 +4,7 @@ import { fill } from "../../lib/shop-copy";
 import { readOrderFieldValues } from "../../lib/order-fields";
 import {
   createAddressSync,
+  isCompleteAddress,
   needsRegion,
   readAddress,
 } from "../../lib/delivery-address";
@@ -50,7 +51,7 @@ export function CartView({
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [country, setCountry] = useState("");
-  const [syncAddress] = useState(createAddressSync);
+  const [cartAddress] = useState(createAddressSync);
 
   if (!cart || cart.items.length === 0) {
     return (
@@ -66,9 +67,23 @@ export function CartView({
   async function handleCheckout(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setCheckoutError(null);
-    setSubmitting(true);
 
     const form = new FormData(event.currentTarget);
+    const shippingAddress = readAddress(form);
+    if (!isCompleteAddress(shippingAddress)) {
+      setCheckoutError(copy.addressIncomplete);
+      return;
+    }
+    if (!cartAddress.holds(shippingAddress)) {
+      const accepted = await cartAddress.sync(
+        shippingAddress,
+        setShippingAddress,
+      );
+      if (accepted) setCheckoutError(copy.addressChanged);
+      return;
+    }
+
+    setSubmitting(true);
     const value = (key: string) => String(form.get(key) ?? "").trim();
 
     try {
@@ -77,7 +92,7 @@ export function CartView({
         poNumber: value("poNumber") || null,
         customerNote: value("customerNote") || null,
         customFields: readOrderFieldValues(form, orderFields),
-        shippingAddress: readAddress(form),
+        shippingAddress,
       });
 
       const token = order.accessToken;
@@ -106,7 +121,7 @@ export function CartView({
       return;
     if (field.name === "country") setCountry(field.value.trim().toUpperCase());
     if (event.type === "change" && field.name !== "country") return;
-    void syncAddress(
+    void cartAddress.sync(
       readAddress(new FormData(event.currentTarget)),
       setShippingAddress,
     );

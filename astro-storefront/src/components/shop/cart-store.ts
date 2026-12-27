@@ -12,6 +12,7 @@ import type { ShippingAddressInput } from "../../graphql/generated/graphql";
 import type { Cart, CartItem } from "../../graphql/types";
 import { actionErrorMessage } from "../../lib/action-errors";
 import { selectionKey } from "../../lib/variants";
+import { createWriteQueue } from "../../lib/write-queue";
 import {
   addItemAction,
   applyDiscountAction,
@@ -30,6 +31,8 @@ import { useShopCopy } from "./locale-ui";
 export type { CheckoutInput, CheckoutOutcome } from "../../lib/actions/cart";
 
 export const $cart = atom<Cart | null | undefined>(undefined);
+
+const inOrder = createWriteQueue();
 
 export const CartSeedContext = createContext<Cart | null>(null);
 
@@ -129,7 +132,7 @@ export function useCart(): CartContextValue {
       startTransition(async () => {
         if (optimistic) applyOptimistic(optimistic);
         try {
-          $cart.set(await action());
+          $cart.set(await inOrder(action));
           setError(null);
           settle(true);
         } catch (err) {
@@ -173,7 +176,7 @@ export function useCart(): CartContextValue {
       setShippingAddress: (shippingAddress) =>
         run(null, () => setShippingAddressAction(shippingAddress)),
       checkout: async (input) => {
-        const outcome = await checkoutAction(input);
+        const outcome = await inOrder(() => checkoutAction(input));
         $cart.set(null);
         return outcome;
       },

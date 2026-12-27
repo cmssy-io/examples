@@ -49,12 +49,16 @@ it("gives the cart the delivery address and answers with the cart", async () => 
   );
 });
 
-it("answers an incomplete address in the shop's language instead of failing", async () => {
-  expect(
-    await send({
-      intent: "setShippingAddress",
-      shippingAddress: { ...address, city: " " },
-    }),
-  ).toEqual({ error: copyFor("pl").addressIncomplete });
-  expect(cart.setShippingAddress).not.toHaveBeenCalled();
-});
+it.each([
+  ["an incomplete", { shippingAddress: { ...address, city: " " } }],
+  ["an empty", { shippingAddress: null }],
+  ["no", {}],
+])(
+  "answers %s address in the shop's language and keeps the cart's",
+  async (_name, body) => {
+    expect(await send({ intent: "setShippingAddress", ...body })).toEqual({
+      error: copyFor("pl").addressIncomplete,
+    });
+    expect(cart.setShippingAddress).not.toHaveBeenCalled();
+  },
+);

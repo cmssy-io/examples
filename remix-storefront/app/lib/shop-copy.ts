@@ -144,6 +144,8 @@ const en = {
   chooseDeliveryMethod: "Choose a delivery method to continue.",
   deliveryNeedsAddress:
     "Fill in the delivery address to see the delivery methods.",
+  addressChanged:
+    "The delivery address changed. Check the delivery method and the total, then place the order again.",
   discountCode: "Discount code",
   apply: "Apply",
   subtotalNet: "Subtotal (net)",
@@ -344,6 +346,8 @@ const no: ShopCopy = {
   selectAMethod: "Velg en leveringsmåte",
   chooseDeliveryMethod: "Velg en leveringsmåte for å fortsette.",
   deliveryNeedsAddress: "Fyll inn leveringsadressen for å se leveringsmåtene.",
+  addressChanged:
+    "Leveringsadressen er endret. Sjekk leveringsmåten og totalsummen, og legg inn bestillingen på nytt.",
   discountCode: "Rabattkode",
   apply: "Bruk",
   subtotalNet: "Delsum (netto)",
@@ -539,6 +543,8 @@ const pl: ShopCopy = {
   chooseDeliveryMethod: "Wybierz sposób dostawy, aby kontynuować.",
   deliveryNeedsAddress:
     "Uzupełnij adres dostawy, aby zobaczyć sposoby dostawy.",
+  addressChanged:
+    "Adres dostawy się zmienił. Sprawdź sposób dostawy i kwotę, a potem złóż zamówienie ponownie.",
   discountCode: "Kod rabatowy",
   apply: "Zastosuj",
   subtotalNet: "Suma (netto)",
