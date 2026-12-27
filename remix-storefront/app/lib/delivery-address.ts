@@ -39,25 +39,26 @@ export type SendAddress = (
 ) => Promise<boolean>;
 
 export function createAddressSync() {
-  let sent: string | null = null;
+  let latest: { key: string } | null = null;
 
   return {
     holds(address: ShippingAddressInput): boolean {
-      return JSON.stringify(address) === sent;
+      return JSON.stringify(address) === latest?.key;
     },
     async sync(
       address: ShippingAddressInput,
       send: SendAddress,
     ): Promise<boolean> {
       if (!isCompleteAddress(address)) {
-        sent = null;
+        latest = null;
         return false;
       }
       const key = JSON.stringify(address);
-      if (key === sent) return true;
-      sent = key;
-      const accepted = await send(address, () => sent === key);
-      if (!accepted && sent === key) sent = null;
+      if (key === latest?.key) return true;
+      const write = { key };
+      latest = write;
+      const accepted = await send(address, () => latest === write);
+      if (!accepted && latest === write) latest = null;
       return accepted;
     },
   };

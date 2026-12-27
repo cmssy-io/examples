@@ -125,4 +125,28 @@ describe("createAddressSync", () => {
     expect(current()).toBe(false);
     expect(cart.holds(oslo)).toBe(false);
   });
+
+  it("keeps a retry of an address whose first write fails later", async () => {
+    const answers: ((accepted: boolean) => void)[] = [];
+    const current: (() => boolean)[] = [];
+    const send = vi.fn(
+      (_address: ShippingAddressInput, isCurrent: () => boolean) => {
+        current.push(isCurrent);
+        return new Promise<boolean>((resolve) => answers.push(resolve));
+      },
+    );
+    const cart = createAddressSync();
+    const first = cart.sync(oslo, send);
+    void cart.sync(warsaw, send);
+    void cart.sync(oslo, send);
+
+    answers[0](false);
+    expect(await first).toBe(false);
+    expect(current.map((isCurrent) => isCurrent())).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(cart.holds(oslo)).toBe(true);
+  });
 });
