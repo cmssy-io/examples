@@ -10,7 +10,6 @@ import {
 import type { ShippingAddressInput } from "../../graphql/generated/graphql";
 import type { Cart, CartItem, CheckoutOrder } from "../../graphql/types";
 import { actionErrorMessage, ActionResultError } from "../../lib/action-errors";
-import type { SendAddress } from "../../lib/delivery-address";
 import { selectionKey } from "../../lib/variants";
 import { createWriteQueue } from "../../lib/write-queue";
 import {
@@ -99,7 +98,7 @@ export interface CartContextValue {
   applyDiscount(code: string): Promise<boolean>;
   removeDiscount(): Promise<boolean>;
   setShippingMethod(shippingMethodId: string | null): Promise<boolean>;
-  setShippingAddress: SendAddress;
+  setShippingAddress(shippingAddress: ShippingAddressInput): Promise<boolean>;
   checkout(input: CheckoutInput): Promise<CheckoutOutcome>;
 }
 
@@ -134,7 +133,7 @@ export function CartProvider({
   const value = useMemo<CartContextValue>(() => {
     const run = (
       optimistic: CartAction | null,
-      action: () => Promise<CartResult | null>,
+      action: () => Promise<CartResult>,
     ): Promise<boolean> => {
       let settle: (accepted: boolean) => void = () => {};
       const done = new Promise<boolean>((resolve) => {
@@ -144,9 +143,7 @@ export function CartProvider({
         if (optimistic) applyOptimistic(optimistic);
         try {
           const result = await inOrder(action);
-          if (!result) {
-            settle(false);
-          } else if ("error" in result) {
+          if ("error" in result) {
             setError(result.error);
             settle(false);
           } else {
@@ -192,10 +189,8 @@ export function CartProvider({
       removeDiscount: () => run(null, () => removeDiscountAction()),
       setShippingMethod: (shippingMethodId) =>
         run(null, () => setShippingAction(shippingMethodId)),
-      setShippingAddress: (shippingAddress, isCurrent) =>
-        run(null, async () =>
-          isCurrent() ? setShippingAddressAction(shippingAddress) : null,
-        ),
+      setShippingAddress: (shippingAddress) =>
+        run(null, () => setShippingAddressAction(shippingAddress)),
       checkout: async (input) => {
         const result = await inOrder(() => checkoutAction(input));
         if ("error" in result) throw new ActionResultError(result.error);

@@ -8,9 +8,9 @@ import {
   useState,
   useTransition,
 } from "react";
+import type { ShippingAddressInput } from "../../graphql/generated/graphql";
 import type { Cart, CartItem } from "../../graphql/types";
 import { actionErrorMessage } from "../../lib/action-errors";
-import type { SendAddress } from "../../lib/delivery-address";
 import { selectionKey } from "../../lib/variants";
 import { createWriteQueue } from "../../lib/write-queue";
 import {
@@ -107,7 +107,7 @@ export interface CartContextValue {
   applyDiscount(code: string): Promise<boolean>;
   removeDiscount(): Promise<boolean>;
   setShippingMethod(shippingMethodId: string | null): Promise<boolean>;
-  setShippingAddress: SendAddress;
+  setShippingAddress(shippingAddress: ShippingAddressInput): Promise<boolean>;
   checkout(input: CheckoutInput): Promise<CheckoutOutcome>;
 }
 
@@ -123,7 +123,7 @@ export function useCart(): CartContextValue {
   return useMemo<CartContextValue>(() => {
     const run = (
       optimistic: CartAction | null,
-      action: () => Promise<Cart | null>,
+      action: () => Promise<Cart>,
     ): Promise<boolean> => {
       let settle: (accepted: boolean) => void = () => {};
       const done = new Promise<boolean>((resolve) => {
@@ -132,9 +132,7 @@ export function useCart(): CartContextValue {
       startTransition(async () => {
         if (optimistic) applyOptimistic(optimistic);
         try {
-          const next = await inOrder(action);
-          if (!next) return settle(false);
-          $cart.set(next);
+          $cart.set(await inOrder(action));
           setError(null);
           settle(true);
         } catch (err) {
@@ -175,10 +173,8 @@ export function useCart(): CartContextValue {
       removeDiscount: () => run(null, removeDiscountAction),
       setShippingMethod: (shippingMethodId) =>
         run(null, () => setShippingAction(shippingMethodId)),
-      setShippingAddress: (shippingAddress, isCurrent) =>
-        run(null, async () =>
-          isCurrent() ? setShippingAddressAction(shippingAddress) : null,
-        ),
+      setShippingAddress: (shippingAddress) =>
+        run(null, () => setShippingAddressAction(shippingAddress)),
       checkout: async (input) => {
         const outcome = await inOrder(() => checkoutAction(input));
         $cart.set(null);

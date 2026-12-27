@@ -33,10 +33,7 @@ export function isCompleteAddress(address: ShippingAddressInput): boolean {
   );
 }
 
-export type SendAddress = (
-  address: ShippingAddressInput,
-  isCurrent: () => boolean,
-) => Promise<boolean>;
+type SendAddress = (address: ShippingAddressInput) => Promise<boolean>;
 
 export function createAddressSync() {
   let latest: { key: string } | null = null;
@@ -57,7 +54,7 @@ export function createAddressSync() {
       if (key === latest?.key) return true;
       const write = { key };
       latest = write;
-      const accepted = await send(address, () => latest === write);
+      const accepted = await send(address);
       if (!accepted && latest === write) latest = null;
       return accepted;
     },
