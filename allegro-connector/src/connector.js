@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import { inventory, stockLinks } from "./inventory.js";
 import { sale, required, minor } from "./sale.js";
 
 function valid(id) {
@@ -410,11 +411,13 @@ export async function connect(api, cms, store, settings) {
     try {
       return await read();
     } catch (error) {
+      if (area === "INVENTORY") store.set(prefix + "inventory/report", {});
       await report(area, "FAILED", 0);
       throw error;
     }
   }
   async function sync() {
+    const links = stockLinks(settings);
     const page = await monitored("ORDERS", events);
     const key = prefix + "sync";
     const state = store.get(key) ?? {};
@@ -456,6 +459,42 @@ export async function connect(api, cms, store, settings) {
         page.refundChanges = changes;
       }
       store.set(key, state);
+    }
+    if (links.length && page.read < 100) {
+      const rows = await monitored("INVENTORY", () =>
+        inventory(
+          {
+            store,
+            prefix,
+            account,
+            api,
+            cms,
+            inspect: (link) => inspectLink(link, true),
+            unsafe: (e) => e instanceof UnsafeStock,
+          },
+          links,
+        ),
+      );
+      if (rows) {
+        page.inventory = rows;
+        const result = rows.some((r) => r.status === "REVIEW")
+          ? "REVIEW"
+          : rows.some((r) => r.status === "PENDING")
+            ? "PENDING"
+            : "SUCCESS";
+        const reportKey = prefix + "inventory/report";
+        const last = store.get(reportKey);
+        const snapshot = JSON.stringify([settings.CMSSY_REPORT_TARGET, rows]);
+        if (
+          settings.CMSSY_SYNC_REPORTS === "on" &&
+          (last?.snapshot !== snapshot || Date.now() - last.at >= 3600000)
+        ) {
+          store.set(reportKey, {});
+          if (await report("INVENTORY", result, rows.length))
+            store.set(reportKey, { snapshot, at: Date.now() });
+          else page.reportFailed = true;
+        }
+      }
     }
     return page;
   }
@@ -501,25 +540,31 @@ export async function connect(api, cms, store, settings) {
         line?.offer?.external?.id,
       "Missing mapped sale",
     );
-    const product = await cms.product(match.recordId);
     safe(
-      product?.id === match.recordId &&
-        !product.hasVariants &&
-        !match.variantId &&
-        product.sku === match.sku &&
-        product.sku === line.offer.external.id,
+      !match.variantId && match.sku === line.offer.external.id,
       "Product SKU or variant mismatch",
     );
-    const path = "/sale/product-offers/" + valid(line.offer.id);
-    const offer = await api(path);
+    return inspectLink({
+      recordId: match.recordId,
+      sku: match.sku,
+      offerId: line.offer.id,
+    });
+  }
+  async function inspectLink({ recordId, sku, offerId }, active = false) {
+    const product = await cms.product(recordId);
     safe(
-      offer.id === line.offer.id &&
-        offer.external?.id === line.offer.external.id,
+      product?.id === recordId && !product.hasVariants && product.sku === sku,
+      "Product SKU or variant mismatch",
+    );
+    const offer = await api("/sale/product-offers/" + valid(offerId));
+    safe(
+      offer.id === offerId && offer.external?.id === sku,
       "Offer SKU changed",
     );
-    const level = await cms.stock({ recordId: match.recordId });
+    safe(!active || offer.publication?.status === "ACTIVE", "Inactive offer");
+    const level = await cms.stock({ recordId });
     safe(
-      level.recordId === match.recordId &&
+      level.recordId === recordId &&
         !level.variantId &&
         level.tracked &&
         !level.withdrawn &&

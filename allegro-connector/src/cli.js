@@ -42,7 +42,12 @@ async function run() {
       return app.order(id, cmd === "import");
     case "sync": {
       const page = await app.sync();
-      return page.read || page.reportFailed || page.refundChanges ? page : null;
+      return page.read ||
+        page.reportFailed ||
+        page.refundChanges ||
+        page.inventory
+        ? page
+        : null;
     }
     case "watch": {
       const stop = new AbortController();
@@ -53,7 +58,13 @@ async function run() {
       while (!stop.signal.aborted) {
         try {
           const page = await app.sync();
-          if (page.read || backoff || page.reportFailed || page.refundChanges)
+          if (
+            page.read ||
+            backoff ||
+            page.reportFailed ||
+            page.refundChanges ||
+            page.inventory
+          )
             console.log(JSON.stringify(page));
           backoff = 0;
           if (page.read === 100) continue;

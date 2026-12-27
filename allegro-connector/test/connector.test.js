@@ -862,3 +862,193 @@ test("pre-workspace payment is flagged without blocking subsequent events", asyn
   message = "other validation error";
   await assert.rejects(c.order(sample().id, true), /BAD_USER_INPUT/);
 });
+
+function inventoryCase(t) {
+  let now = 1_800_000_000_000;
+  t.mock.method(Date, "now", () => now);
+  const f = sample(),
+    svc = mock(f),
+    store = new Map(),
+    commands = [],
+    reports = [],
+    forms = [f];
+  svc.offer.publication = { status: "ACTIVE" };
+  store.set("hosted/test/123456789/cursor", "91");
+  const link = { recordId: "a".repeat(24), sku: "QA-MUG", offerId: "4001" };
+  const settings = {
+    ...config,
+    CMSSY_WORKSPACE: "hosted/test",
+    CMSSY_SYNC_REPORTS: "on",
+    CMSSY_ALLOW_WRITES: "on",
+    CMSSY_STOCK_LINKS: JSON.stringify([link]),
+  };
+  const cms = {
+    product: async () => ({
+      id: link.recordId,
+      sku: "QA-MUG",
+      hasVariants: false,
+    }),
+    stock: async () => ({
+      recordId: link.recordId,
+      owner: "NATIVE",
+      tracked: true,
+      available: 50,
+    }),
+    result: async (account, saleId) => ({
+      account,
+      saleId,
+      orderId: "cm1",
+      status: "IMPORTED",
+      blocked: false,
+      lines: [
+        {
+          recordId: link.recordId,
+          lineId: f.lineItems[0].id,
+          quantity: 2,
+          sku: "QA-MUG",
+        },
+      ],
+    }),
+    reportSync: async (r) => reports.push(r),
+  };
+  let saved,
+    lost = false;
+  const race = { calls: 0, extra: 0 };
+  async function api(path, body) {
+    if (
+      path.startsWith("/order/events?") &&
+      race.newEvent &&
+      ++race.calls === 2
+    )
+      return { events: [{ id: "92" }] };
+    if (path.startsWith("/order/checkout-forms?"))
+      return {
+        checkoutForms: forms,
+        totalCount: forms.length + race.extra,
+        count: forms.length,
+      };
+    if (path.startsWith("/sale/offer-quantity-change-commands/")) {
+      if (!body) return saved;
+      commands.push(body.modification);
+      saved = await svc.api(path, body);
+      if (lost) throw Error("lost command response");
+      return saved;
+    }
+    return svc.api(path, body);
+  }
+  return {
+    settings,
+    race,
+    cms,
+    forms,
+    commands,
+    reports,
+    offer: svc.offer,
+    lose: () => (lost = true),
+    run: async (ms = 60000) => {
+      now += ms;
+      return (await (await connect(api, cms, store, settings)).sync())
+        .inventory;
+    },
+  };
+}
+test("periodic inventory corrects both directions once across restarts", async (t) => {
+  const x = inventoryCase(t);
+  assert.equal((await x.run())[0].status, "PENDING");
+  assert.equal(await x.run(59999), undefined);
+  assert.equal(x.commands.length, 0);
+  assert.equal((await x.run(1))[0].status, "UPDATED");
+  assert.equal(x.offer.stock.available, 50);
+  x.offer.stock.available = 48;
+  await x.run();
+  await x.run();
+  await x.run();
+  assert.equal(x.offer.stock.available, 50);
+  assert.deepEqual(x.commands, [
+    { changeType: "GAIN", value: -10 },
+    { changeType: "GAIN", value: 2 },
+  ]);
+  assert.deepEqual(x.reports.at(-1), {
+    area: "INVENTORY",
+    result: "SUCCESS",
+    count: 1,
+  });
+});
+test("periodic inventory stops on unpaid checkouts, stale source and SKU drift", async (t) => {
+  const x = inventoryCase(t);
+  x.offer.stock.available = 47;
+  await x.run();
+  x.forms.push({ ...sample(), id: "new", status: "FILLED_IN" });
+  assert.equal((await x.run())[0].status, "REVIEW");
+  x.forms.pop();
+  await x.run();
+  x.offer.external.id = "other";
+  assert.equal((await x.run())[0].status, "REVIEW");
+  x.offer.external.id = "QA-MUG";
+  await x.run();
+  const stock = x.cms.stock;
+  x.cms.stock = async () => ({ ...(await stock()), stale: true });
+  assert.equal((await x.run())[0].status, "REVIEW");
+  assert.equal(x.commands.length, 0);
+});
+test("periodic inventory recovers lost acknowledgement without a second change", async (t) => {
+  const x = inventoryCase(t);
+  await x.run();
+  x.lose();
+  await assert.rejects(x.run(), /lost command/);
+  assert.equal((await x.run())[0].status, "UPDATED");
+  await x.run();
+  assert.equal(x.commands.length, 1);
+  assert.equal(x.offer.stock.available, 50);
+});
+test("periodic inventory is opt-in and rejects conflicting links", async (t) => {
+  const x = inventoryCase(t);
+  const links = JSON.parse(x.settings.CMSSY_STOCK_LINKS);
+  delete x.settings.CMSSY_STOCK_LINKS;
+  await x.run();
+  await x.run();
+  assert.equal(x.commands.length, 0);
+  x.settings.CMSSY_STOCK_LINKS = JSON.stringify([...links, ...links]);
+  await assert.rejects(x.run(), /duplicate/i);
+});
+
+test("periodic inventory refuses truncated history and a sale during preflight", async (t) => {
+  const x = inventoryCase(t);
+  x.race.extra = 1;
+  await x.run();
+  assert.equal((await x.run())[0].status, "REVIEW");
+  x.race.extra = 0;
+  await x.run();
+  x.race.newEvent = true;
+  assert.equal((await x.run())[0].status, "REVIEW");
+  assert.equal(x.commands.length, 0);
+});
+test("periodic inventory preserves read-only diagnostics when writes are disabled", async (t) => {
+  const x = inventoryCase(t);
+  x.settings.CMSSY_ALLOW_WRITES = "off";
+  const app = await connect(mock(sample()).api, x.cms, new Map(), x.settings);
+  assert.equal(
+    (await app.stock(sample().id, sample().lineItems[0].id)).available,
+    50,
+  );
+  await assert.rejects(app.sync(), /enabled writes/);
+});
+
+test("periodic inventory suppresses identical success reports and surfaces failure recovery", async (t) => {
+  const x = inventoryCase(t);
+  x.offer.stock.available = 50;
+  await x.run();
+  await x.run();
+  assert.equal(x.reports.length, 1);
+  const stock = x.cms.stock;
+  x.cms.stock = async () => {
+    throw Error("temporary outage");
+  };
+  await assert.rejects(x.run(), /temporary outage/);
+  x.cms.stock = stock;
+  await x.run();
+  assert.deepEqual(
+    x.reports.map((r) => r.result),
+    ["SUCCESS", "FAILED", "SUCCESS"],
+  );
+});
