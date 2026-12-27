@@ -285,7 +285,7 @@ it("sends the total on the screen and shows the new one when it changed", async 
   actions.setShippingAddressAction.mockResolvedValue({ cart: picked });
   actions.checkoutAction
     .mockResolvedValueOnce({ error: copy.pricesUpdatedReview, cart: repriced })
-    .mockResolvedValueOnce({ error: copy.pricesUpdatedReview, cart: null })
+    .mockResolvedValueOnce({ error: copy.shopNotAnswering, cart: null })
     .mockRejectedValueOnce(new Error("offline"));
   await open();
   await fillWarsaw();
@@ -295,7 +295,7 @@ it("sends the total on the screen and shows the new one when it changed", async 
   expect(container.textContent).toContain("77.77");
 
   await submit();
-  expect(container.textContent).toContain(copy.pricesUpdatedReview);
+  expect(container.textContent).toContain(copy.shopNotAnswering);
   expect(container.textContent).toContain("77.77");
 
   await submit();

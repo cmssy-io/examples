@@ -85,7 +85,10 @@ async function checkout(
       expectedTotal: shownTotal(body.expectedTotal),
     });
     if ("review" in result) {
-      return { error: copy.pricesUpdatedReview, cart: result.review };
+      return {
+        error: result.review ? copy.pricesUpdatedReview : copy.shopNotAnswering,
+        cart: result.review,
+      };
     }
     clearCartToken(shop);
     return result;

@@ -98,6 +98,15 @@ it("answers with the changed cart and keeps the buyer's cart cookie", async () =
   expect(clearCartToken).not.toHaveBeenCalled();
 });
 
+it("does not promise new prices when the changed cart could not be read", async () => {
+  cart.checkoutOrReview.mockResolvedValue({ review: null });
+  expect(await send(purchase)).toEqual({
+    error: copyFor("pl").shopNotAnswering,
+    cart: null,
+  });
+  expect(clearCartToken).not.toHaveBeenCalled();
+});
+
 it.each([[undefined], [null], ["2485"], [24.85]])(
   "places no order when the total shown is %j",
   async (expectedTotal) => {

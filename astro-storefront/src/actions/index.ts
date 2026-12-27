@@ -121,8 +121,11 @@ const cart = {
         "checkoutFailed",
       );
       if ("review" in result) {
+        const copy = copyFor(locale);
         return {
-          error: copyFor(locale).pricesUpdatedReview,
+          error: result.review
+            ? copy.pricesUpdatedReview
+            : copy.shopNotAnswering,
           cart: result.review,
         };
       }
