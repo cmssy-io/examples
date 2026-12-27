@@ -1,3 +1,4 @@
+import { checkoutErrorReason } from "@cmssy/core";
 import type { ShippingAddressInput } from "../graphql/generated/graphql";
 import type { Cart, CheckoutOrder } from "../graphql/types";
 import { cartRequest, type ShopAuth } from "../lib/cmssy/cart-request";
@@ -31,7 +32,10 @@ export interface CheckoutInput {
   customerNote: string | null;
   customFields: Record<string, unknown> | null;
   shippingAddress: ShippingAddressInput | null;
+  expectedTotal: number;
 }
+
+export type CheckoutResult = { order: CheckoutOrder } | { review: Cart | null };
 
 export function getCart(auth: ShopAuth): Promise<Cart | null> {
   return cartRequest(auth, CartDocument, {}).then((data) => data.cart.get);
@@ -102,4 +106,33 @@ export function checkout(
   return cartRequest(auth, CheckoutDocument, input).then(
     (data) => data.cart.checkout,
   );
+}
+
+const REVIEW_REASONS = new Set([
+  "BUYER_CHANGED",
+  "CART_REPRICED",
+  "TAX_TREATMENT_CHANGED",
+]);
+
+export async function checkoutOrReview(
+  auth: ShopAuth,
+  input: CheckoutInput,
+): Promise<CheckoutResult> {
+  try {
+    return { order: await checkout(auth, input) };
+  } catch (err) {
+    const reason = checkoutErrorReason(err);
+    if (!reason || !REVIEW_REASONS.has(reason)) throw err;
+    const { shippingAddress } = input;
+    const read =
+      reason === "TAX_TREATMENT_CHANGED" && shippingAddress
+        ? setShippingAddress(auth, shippingAddress)
+        : getCart(auth);
+    return {
+      review: await read.catch((cause: unknown) => {
+        console.error("checkout: the changed cart was not read again", cause);
+        return null;
+      }),
+    };
+  }
 }

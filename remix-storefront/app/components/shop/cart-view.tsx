@@ -66,6 +66,8 @@ export function CartView({
     );
   }
 
+  const shownTotal = cart.totalGross;
+
   async function handleCheckout(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setCheckoutError(null);
@@ -95,6 +97,7 @@ export function CartView({
         customerNote: value("customerNote") || null,
         customFields: readOrderFieldValues(form, orderFields),
         shippingAddress,
+        expectedTotal: shownTotal,
       });
 
       const token = order.accessToken;
@@ -440,7 +443,7 @@ export function CartView({
 
         <div className={styles.rowTotal}>
           <span>{copy.totalInclVat}</span>
-          <span>{money(cart.totalGross)}</span>
+          <span>{money(shownTotal)}</span>
         </div>
 
         <button

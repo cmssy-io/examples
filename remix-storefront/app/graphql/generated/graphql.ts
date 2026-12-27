@@ -127,6 +127,7 @@ export type CheckoutMutationVariables = Exact<{
   customerNote?: string | null | undefined;
   customFields?: unknown;
   shippingAddress?: ShippingAddressInput | null | undefined;
+  expectedTotal: number;
 }>;
 
 
@@ -506,7 +507,7 @@ export const ApplyDiscountDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<ApplyDiscountMutation, ApplyDiscountMutationVariables>;
 export const CheckoutDocument = new TypedDocumentString(`
-    mutation Checkout($customerEmail: String!, $poNumber: String, $customerNote: String, $customFields: JSON, $shippingAddress: ShippingAddressInput) {
+    mutation Checkout($customerEmail: String!, $poNumber: String, $customerNote: String, $customFields: JSON, $shippingAddress: ShippingAddressInput, $expectedTotal: Int!) {
   cart {
     checkout(
       input: {
@@ -515,6 +516,7 @@ export const CheckoutDocument = new TypedDocumentString(`
         customerNote: $customerNote
         customFields: $customFields
         shippingAddress: $shippingAddress
+        expectedTotal: $expectedTotal
       }
     ) {
       id

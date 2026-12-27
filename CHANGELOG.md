@@ -19,6 +19,12 @@ The command reads this format.
 
 ## 2026-12-27
 
+- **Money** [#168](https://github.com/cmssy-io/examples/pull/168)
+  `astro-storefront` and `remix-storefront`: a buyer could place an order at a total they had not
+  seen. When a price changed, cmssy refused the first try, but the cart kept showing the old total
+  and the next try went through at the new one. A total that changed in another way, such as in a
+  second tab, was not checked at all. Checkout now sends the total on the screen, as
+  `next-storefront` does, and a refused order shows the new one.
 - **Money** [#166](https://github.com/cmssy-io/examples/pull/166)
   `astro-storefront` and `remix-storefront`: a workspace whose shipping methods are all limited to
   countries showed no delivery method in the cart, so no order could be placed. The checkout form

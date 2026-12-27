@@ -17,7 +17,8 @@ import {
 import type { Route } from "./+types/api-cart";
 
 export type CartResult = { cart: Cart } | { error: string };
-export type CheckoutResult = { order: CheckoutOrder } | { error: string };
+export type CheckoutResult =
+  { order: CheckoutOrder } | { error: string; cart?: Cart | null };
 
 type Body = Record<string, unknown>;
 
@@ -37,6 +38,13 @@ function recordOrNull(value: unknown): Record<string, unknown> | null {
 function quantity(value: unknown): number {
   const parsed = Math.floor(Number(value));
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+}
+
+function shownTotal(value: unknown): number {
+  if (typeof value !== "number" || !Number.isInteger(value)) {
+    throw new Error("checkout: expectedTotal is missing");
+  }
+  return value;
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -68,15 +76,19 @@ async function checkout(
   copy: ShopCopy,
 ): Promise<CheckoutResult> {
   try {
-    const order = await cart.checkout(shopAuth(shop), {
+    const result = await cart.checkoutOrReview(shopAuth(shop), {
       customerEmail: text(body.customerEmail),
       poNumber: textOrNull(body.poNumber),
       customerNote: textOrNull(body.customerNote),
       customFields: recordOrNull(body.customFields),
       shippingAddress: parseShippingAddress(body.shippingAddress),
+      expectedTotal: shownTotal(body.expectedTotal),
     });
+    if ("review" in result) {
+      return { error: copy.pricesUpdatedReview, cart: result.review };
+    }
     clearCartToken(shop);
-    return { order };
+    return result;
   } catch (err) {
     return { error: customerMessage(err, copy, copy.checkoutFailed) };
   }

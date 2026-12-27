@@ -2,7 +2,8 @@ import type { ShippingAddressInput } from "../../graphql/generated/graphql";
 import type { Cart, CheckoutOrder } from "../../graphql/types";
 
 export type CartResult = { cart: Cart } | { error: string };
-export type CheckoutResult = { order: CheckoutOrder } | { error: string };
+export type CheckoutResult =
+  { order: CheckoutOrder } | { error: string; cart?: Cart | null };
 
 async function post<T>(
   intent: string,
@@ -73,6 +74,7 @@ export function checkoutAction(input: {
   customerNote: string | null;
   customFields: Record<string, unknown> | null;
   shippingAddress: ShippingAddressInput | null;
+  expectedTotal: number;
 }): Promise<CheckoutResult> {
   return post("checkout", input);
 }

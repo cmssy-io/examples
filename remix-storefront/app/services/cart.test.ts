@@ -70,6 +70,7 @@ const order = {
   customerNote: "ring twice",
   customFields: { gift: true },
   shippingAddress: null,
+  expectedTotal: 2485,
 };
 
 describe("cart documents", () => {
@@ -176,6 +177,7 @@ describe("cart requests", () => {
         customerNote: "ring twice",
         customFields: { gift: true },
         shippingAddress: null,
+        expectedTotal: 2485,
       },
       { id: "checkout" },
     ],
@@ -191,4 +193,75 @@ describe("cart requests", () => {
       expect(forwarded(sent[0].query)).toEqual(Object.keys(variables).sort());
     },
   );
+});
+
+describe("checkoutOrReview", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function refuse(extensions: Record<string, unknown>, next: () => Response) {
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", async (_url: unknown, init: RequestInit) => {
+      const { query } = JSON.parse(String(init.body));
+      sent.push(operation(query));
+      return sent.length === 1
+        ? Response.json({ errors: [{ message: "refused", extensions }] })
+        : next();
+    });
+    return sent;
+  }
+  const answer = () => Response.json({ data: answered });
+
+  it("answers with the order when the total is still the one shown", async () => {
+    const sent = wire();
+    expect(await cart.checkoutOrReview(auth, order)).toEqual({
+      order: { id: "checkout" },
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0].variables.expectedTotal).toBe(2485);
+  });
+
+  it.each([
+    ["CART_REPRICED", "BAD_USER_INPUT"],
+    ["BUYER_CHANGED", "CONFLICT"],
+  ])("reads the cart again on %s", async (reason, code) => {
+    const sent = refuse({ code, reason }, answer);
+    expect(
+      await cart.checkoutOrReview(auth, { ...order, shippingAddress: address }),
+    ).toEqual({ review: { id: "get" } });
+    expect(sent).toEqual(["mutation Checkout", "query Cart"]);
+  });
+
+  it("gives the cart the address again when the tax changed with it", async () => {
+    const sent = refuse(
+      { code: "CONFLICT", reason: "TAX_TREATMENT_CHANGED" },
+      answer,
+    );
+    expect(
+      await cart.checkoutOrReview(auth, { ...order, shippingAddress: address }),
+    ).toEqual({ review: { id: "setShippingAddress" } });
+    expect(sent).toEqual(["mutation Checkout", "mutation SetShippingAddress"]);
+  });
+
+  it("still asks for a review when the cart cannot be read again", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    refuse({ code: "BAD_USER_INPUT", reason: "CART_REPRICED" }, () =>
+      Response.json({
+        errors: [{ message: "no", extensions: { code: "FORBIDDEN" } }],
+      }),
+    );
+    expect(await cart.checkoutOrReview(auth, order)).toEqual({ review: null });
+    expect(log).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [{ code: "CONFLICT", reason: "PRODUCT_NOT_SOLD" }],
+    [{ code: "BAD_USER_INPUT" }],
+  ])("passes any other refusal on (%j)", async (extensions) => {
+    const sent = refuse(extensions, answer);
+    await expect(cart.checkoutOrReview(auth, order)).rejects.toThrow("refused");
+    expect(sent).toEqual(["mutation Checkout"]);
+  });
 });

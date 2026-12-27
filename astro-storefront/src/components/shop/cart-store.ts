@@ -10,7 +10,7 @@ import {
 } from "react";
 import type { ShippingAddressInput } from "../../graphql/generated/graphql";
 import type { Cart, CartItem } from "../../graphql/types";
-import { actionErrorMessage } from "../../lib/action-errors";
+import { actionErrorMessage, ActionResultError } from "../../lib/action-errors";
 import { selectionKey } from "../../lib/variants";
 import { createWriteQueue } from "../../lib/write-queue";
 import {
@@ -176,9 +176,13 @@ export function useCart(): CartContextValue {
       setShippingAddress: (shippingAddress) =>
         run(null, () => setShippingAddressAction(shippingAddress)),
       checkout: async (input) => {
-        const outcome = await inOrder(() => checkoutAction(input));
+        const result = await inOrder(() => checkoutAction(input));
+        if ("error" in result) {
+          if (result.cart) $cart.set(result.cart);
+          throw new ActionResultError(result.error);
+        }
         $cart.set(null);
-        return outcome;
+        return result;
       },
     };
   }, [
