@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { sample, mock, config, price } from "./fixture.js";
 import { sale, minor } from "../src/sale.js";
 import { connect } from "../src/connector.js";
-import { seller, cmssy } from "../src/api.js";
+import { seller, cmssy, stagingFixture } from "../src/api.js";
 
 test("PLN discount, gross VAT and shipping reconcile exactly", () => {
   const d = sale(sample(), config.ALLEGRO_SELLER_ID, config);
@@ -172,7 +172,7 @@ test("OAuth refresh stays on sandbox, GraphQL errors never expose raw payloads",
   ).api;
   assert.equal((await api("/me")).id, "42");
   assert.equal(store.get("auth-test").refresh, "new");
-  await assert.rejects(cmssy("fixture").result("42", "id"), {
+  await assert.rejects(stagingFixture("fixture").result("42", "id"), {
     message: "Cmssy 200 FORBIDDEN",
   });
   assert.equal(
@@ -796,4 +796,69 @@ test("missing legacy refunds prevent success and ambiguous writes never suppress
   refunds.push(pending);
   await run();
   assert.deepEqual(seen, ["REVIEW", "PENDING", "REVIEW", "PENDING"]);
+});
+
+test("hosted sandbox requires a matching integration key, pins the workspace and gates writes", async (t) => {
+  const id = "a".repeat(24),
+    key = "ci_" + id + "_" + "b".repeat(24) + "_" + "c".repeat(43);
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push([url, options.headers["x-workspace-id"], options.redirect]);
+    return Response.json({
+      data: {
+        integration: { reportSync: true },
+        salesImport: { check: { imported: false, status: "READY" } },
+      },
+    });
+  });
+  assert.throws(() => cmssy(key, {}), /CMSSY_WORKSPACE_ID/);
+  assert.throws(
+    () => cmssy("cs_fake", { CMSSY_WORKSPACE_ID: id }),
+    /integration key/,
+  );
+  assert.throws(
+    () => cmssy(key, { CMSSY_WORKSPACE_ID: "c".repeat(24) }),
+    /workspace mismatch/,
+  );
+  const read = cmssy(key, { CMSSY_WORKSPACE_ID: id });
+  assert.equal(read.integrationId, "b".repeat(24));
+  await assert.rejects(read.import({}), /CMSSY_ALLOW_WRITES/);
+  assert.equal(calls.length, 0);
+  assert.equal((await read.check({})).status, "READY");
+  const write = cmssy(key, {
+    CMSSY_WORKSPACE_ID: id,
+    CMSSY_ALLOW_WRITES: "on",
+  });
+  await write.reportSync({ area: "ORDERS", count: 1, result: "SUCCESS" });
+  assert.deepEqual(
+    calls,
+    Array(2).fill(["https://api.cmssy.io/graphql", id, "error"]),
+  );
+});
+
+test("pre-workspace payment is flagged without blocking subsequent events", async (t) => {
+  const { app, cms, store } = paymentCase();
+  const client = cmssy(
+    "ci_" + "a".repeat(24) + "_" + "b".repeat(24) + "_" + "x".repeat(43),
+    { CMSSY_WORKSPACE_ID: "a".repeat(24), CMSSY_ALLOW_WRITES: "on" },
+  );
+  let message = "paidAt cannot be earlier than the workspace's creation";
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      errors: [
+        {
+          path: ["order", "recordPayment"],
+          extensions: { code: "BAD_USER_INPUT" },
+          message,
+        },
+      ],
+    }),
+  );
+  cms.recordPayment = client.recordPayment;
+  const c = await app;
+  const page = await c.events();
+  assert.equal(page.records[0].payment, "MANUAL_REVIEW");
+  assert.equal(store.get(config.ALLEGRO_SELLER_ID + "/cursor"), "1");
+  message = "other validation error";
+  await assert.rejects(c.order(sample().id, true), /BAD_USER_INPUT/);
 });

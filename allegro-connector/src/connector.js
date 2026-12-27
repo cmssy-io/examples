@@ -55,13 +55,19 @@ export async function connect(api, cms, store, settings) {
       !["unpaid", "paid"].includes(local.paymentStatus)
     )
       return manual();
-    const result = await cms.recordPayment({
-      orderId,
-      amount: doc.totals.total,
-      reference: "allegro:" + account + ":" + valid(payment.id),
-      provider: "allegro",
-      paidAt: new Date(payment.finishedAt).toISOString(),
-    });
+    let result;
+    try {
+      result = await cms.recordPayment({
+        orderId,
+        amount: doc.totals.total,
+        reference: "allegro:" + account + ":" + valid(payment.id),
+        provider: "allegro",
+        paidAt: new Date(payment.finishedAt).toISOString(),
+      });
+    } catch (error) {
+      if (error?.code === "PAYMENT_BEFORE_WORKSPACE") return manual();
+      throw error;
+    }
     required(
       result?.id === orderId && result.paymentStatus === "paid",
       "Payment unconfirmed",

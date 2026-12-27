@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { sample, mock, config } from "./fixture.js";
 import { connect } from "../src/connector.js";
-import { cmssy } from "../src/api.js";
+import { stagingFixture } from "../src/api.js";
 
 export async function staging(token) {
   const f = sample();
@@ -13,7 +13,7 @@ export async function staging(token) {
       .refunds[0].order.id,
     f.id,
   );
-  const cms = cmssy(token),
+  const cms = stagingFixture(token),
     store = new Map();
   const app = await connect(api, cms, store, config);
   const check = await app.order(f.id);
@@ -39,4 +39,4 @@ export async function staging(token) {
   console.log("cancel + retry OK, staging stock 48 -> 50");
 }
 if (process.argv[1]?.endsWith("/test/staging.js"))
-  await staging(process.env.CMSSY_TOKEN);
+  await staging(process.env.CMSSY_STAGING_TOKEN);
