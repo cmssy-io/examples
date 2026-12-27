@@ -6,25 +6,29 @@ export function Rooms({
   title,
   intro,
   hero,
+  second,
+  third,
 }: {
   brand?: string;
   title?: string;
   intro?: string;
   hero?: string | null;
+  second?: string | null;
+  third?: string | null;
 }) {
   const [slide, show] = useState(0);
-  const covers = [hero || "/3.webp", "/1.webp", "/12.webp"];
+  const covers = [hero || "/3.webp", second || "/1.webp", third || "/12.webp"];
   const name = brand || "Forma";
   return (
     <>
       {" "}
-      <header id="home">
+      <header data-section="home">
         <nav>
           <a href="#collection">Shop</a>
           <a href="#studio">Our studio</a>
         </nav>
         <a className="logo" href="#home">
-          {name}.
+          {name.endsWith(".") ? name : name + "."}
         </a>
         <a href="#collection">Collection ↓</a>
       </header>
@@ -69,24 +73,29 @@ export function Studio({
   pickup,
   story,
   image,
+  imageAlt,
 }: {
   brand?: string;
   pickup?: string;
   story?: string;
   image?: string | null;
+  imageAlt?: string;
 }) {
   return (
-    <section id="studio">
+    <section data-section="studio">
       <Image
         src={image || "/1.webp"}
         width={760}
         height={500}
         unoptimized
-        alt="Sunlit living space with a leather armchair"
+        alt={
+          imageAlt ||
+          (image ? "" : "Sunlit living space with a leather armchair")
+        }
       />
       <div>
         <small>Our studio</small>
-        <h2>{brand || "Forma"}.</h2>
+        <h2>{(brand || "Forma").replace(/\.+$/, "")}.</h2>
         <p>
           {story ||
             "We choose pieces for how they feel in daily use. A seat that pulls up to any table. Soft light at the end of the day."}

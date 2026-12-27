@@ -2,27 +2,16 @@ import type { ReactNode } from "react";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/source-serif-4";
 import "./site.css";
-import { metadata as copy } from "@/blocks/site";
-const origin = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-export const metadata = {
-  ...copy,
-  ...(origin
-    ? {
-        metadataBase: new URL("https://" + origin),
-        alternates: { canonical: "/" },
-      }
-    : {}),
-  openGraph: {
-    ...copy,
-    type: "website",
-    images: [{ url: "/social.jpg", width: 1200, height: 630, alt: copy.title }],
-  },
-  twitter: { card: "summary_large_image", ...copy, images: ["/social.jpg"] },
-};
-export default function Layout({ children }: { children: ReactNode }) {
+import { headers } from "next/headers";
+import { CMSSY_LOCALE_HEADER } from "@cmssy/core";
+import { cmssy } from "@/cmssy.config";
+import { SectionLinks } from "@/blocks/SectionLinks";
+export default async function Layout({ children }: { children: ReactNode }) {
+  const lang = cmssy ? (await headers()).get(CMSSY_LOCALE_HEADER) : null;
   return (
-    <html lang="en">
+    <html lang={lang || "en"}>
       <body>
+        <SectionLinks />
         <a href="#content" className="skip">
           Skip to content
         </a>

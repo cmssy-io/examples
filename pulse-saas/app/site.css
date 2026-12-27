@@ -138,7 +138,7 @@ header .pill {
   border: 1px solid #ffffff30;
 }
 .hero,
-#pricing {
+[data-section="pricing"] {
   text-align: center;
   padding: clamp(44px, 4vh, 68px) 5%;
 }
@@ -169,7 +169,7 @@ p {
 .hero .pill {
   margin-right: 24px;
 }
-#demo {
+[data-section="demo"] {
   width: min(92%, 1040px);
   margin: auto;
   border-radius: 24px;
@@ -245,7 +245,7 @@ h2 {
 .switch [aria-pressed="true"] {
   background: #3a334f;
 }
-#faq {
+[data-section="faq"] {
   width: min(90%, 760px);
   margin: 0 auto 100px;
 }
@@ -440,5 +440,52 @@ details p {
       opacity: 0;
       transform: translateY(14px);
     }
+  }
+}
+
+body {
+  overflow-wrap: anywhere;
+}
+main:not(:has([data-section="top"])) a[href="#top"] {
+  display: none;
+}
+main:not(:has([data-section="faq"])) a[href="#faq"] {
+  display: none;
+}
+main:not(:has([data-section="pricing"])) a[href="#pricing"] {
+  display: none;
+}
+main:not(:has([data-section="demo"])) a[href="#demo"] {
+  display: none;
+}
+
+header,
+.toolbar {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.brand {
+  max-width: 45%;
+  justify-content: flex-start;
+}
+.brand i,
+header .pill {
+  flex-shrink: 0;
+}
+.features article,
+.metrics button,
+.toolbar strong {
+  min-width: 0;
+}
+@media (max-width: 380px) {
+  header .pill {
+    padding: 10px 12px;
+  }
+  .months {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .amount {
+    font-size: 40px;
   }
 }

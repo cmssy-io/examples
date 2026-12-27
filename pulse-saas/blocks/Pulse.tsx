@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { completeRows, planPrice, signupUrl } from "@/lib/content";
+import { useState, useId } from "react";
 const trends = [
   {
     label: "Monthly revenue",
@@ -59,11 +60,11 @@ const csv = [
   ),
 ].join("\n");
 export function Hero({ brand, intro, headline, signup, eyebrow }: Props) {
-  const link = signup?.startsWith("https://") ? signup : null;
+  const link = signupUrl(signup);
   return (
     <>
       {" "}
-      <header id="top">
+      <header data-section="top">
         <a className="brand" href="#top">
           <i />
           {brand || "Pulse"}
@@ -103,6 +104,7 @@ export function Hero({ brand, intro, headline, signup, eyebrow }: Props) {
 export function Dashboard({ heading }: Props) {
   const [metric, set] = useState(0),
     [month, choose] = useState(11);
+  const wash = useId();
   const { points, prefix, suffix } = trends[metric];
   const value = (n: number) => prefix + n + suffix;
   const x = (i: number) => 20 + i * 80;
@@ -114,7 +116,7 @@ export function Dashboard({ heading }: Props) {
     .map((n, i) => (i ? "L" : "M") + x(i) + " " + y(n))
     .join(" ");
   return (
-    <section id="demo">
+    <section data-section="demo">
       <div className="toolbar">
         <strong>{heading || "Overview"}</strong>
         <small>Demo data / {months[month]}</small>
@@ -141,7 +143,7 @@ export function Dashboard({ heading }: Props) {
         aria-label={trends[metric].label + " by month"}
       >
         <defs>
-          <linearGradient id="wash" x1="0" x2="0" y1="0" y2="1">
+          <linearGradient id={wash} x1="0" x2="0" y1="0" y2="1">
             <stop stopColor="#9385ff" stopOpacity=".45" />
             <stop offset="1" stopColor="#9385ff" stopOpacity="0" />
           </linearGradient>
@@ -154,7 +156,7 @@ export function Dashboard({ heading }: Props) {
             strokeDasharray="5 6"
           />
         ))}
-        <path d={path + " V220 H20 Z"} fill="url(#wash)" />
+        <path d={path + " V220 H20 Z"} fill={`url(#${wash})`} />
         <path
           key={metric}
           className="trend"
@@ -209,10 +211,20 @@ export function Dashboard({ heading }: Props) {
 }
 export function Pricing({ signup, monthly, annual, plan, benefit }: Props) {
   const [year, toggle] = useState(false);
-  const saving = Number(((monthly ?? 29) * 12 - (annual ?? 290)).toFixed(2));
-  const link = signup?.startsWith("https://") ? signup : null;
+  const monthPrice = planPrice(monthly, 29),
+    yearPrice = planPrice(annual, 290);
+  if (monthPrice === null || yearPrice === null)
+    return (
+      <section data-section="pricing">
+        <h2>{plan || "Pricing"}</h2>
+        <p role="status">Pricing is currently unavailable.</p>
+      </section>
+    );
+  const saving =
+    (Math.round(monthPrice * 100) * 12 - Math.round(yearPrice * 100)) / 100;
+  const link = signupUrl(signup);
   return (
-    <section id="pricing">
+    <section data-section="pricing">
       <h2>{plan || "One plan. All metrics."}</h2>
       <p>{benefit || "Unlimited reports and seats for your team."}</p>
       <div className="switch">
@@ -227,7 +239,7 @@ export function Pricing({ signup, monthly, annual, plan, benefit }: Props) {
         ))}
       </div>
       <div className="amount" aria-live="polite">
-        ${year ? (annual ?? 290) : (monthly ?? 29)}{" "}
+        ${year ? yearPrice : monthPrice}{" "}
         <small>/{year ? "year" : "month"}</small>
       </div>
       {year && saving > 0 && <p>Save ${saving} per year</p>}
@@ -238,11 +250,13 @@ export function Pricing({ signup, monthly, annual, plan, benefit }: Props) {
   );
 }
 export function Questions({ questions, heading }: Props) {
+  const list = completeRows(questions ?? faq, "question", "answer");
+  if (!list.length) return null;
   return (
-    <section id="faq">
+    <section data-section="faq">
       <h2>{heading || "Questions"}</h2>
-      {(questions?.length ? questions : faq).map((q) => (
-        <details key={q.question}>
+      {list.map((q, i) => (
+        <details key={i + ":" + q.question}>
           <summary>{q.question}</summary>
           <p>{q.answer}</p>
         </details>
@@ -266,25 +280,27 @@ export function Features({
 }: {
   items?: { title?: string; detail?: string }[];
 }) {
-  const list = items?.length
-    ? items
-    : [
-        {
-          title: "Is revenue keeping up?",
-          detail:
-            "Compare subscriber growth against recurring revenue. A widening gap can signal a change in plan mix.",
-        },
-        {
-          title: "Where did churn turn?",
-          detail:
-            "Select a month to see the change in percentage points since the previous one.",
-        },
-        {
-          title: "Take it to your team",
-          detail:
-            "Export a full year of sample data to CSV. Open the file in Sheets, Excel or Numbers.",
-        },
-      ];
+  const list =
+    items === undefined
+      ? [
+          {
+            title: "Is revenue keeping up?",
+            detail:
+              "Compare subscriber growth against recurring revenue. A widening gap can signal a change in plan mix.",
+          },
+          {
+            title: "Where did churn turn?",
+            detail:
+              "Select a month to see the change in percentage points since the previous one.",
+          },
+          {
+            title: "Take it to your team",
+            detail:
+              "Export a full year of sample data to CSV. Open the file in Sheets, Excel or Numbers.",
+          },
+        ]
+      : completeRows(items, "title", "detail");
+  if (!list.length) return null;
   return (
     <section className="features">
       {list.map((x, i) => (

@@ -2,7 +2,8 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useBag } from "./use-bag";
-import { order } from "@/lib/order";
+import { maxTotal } from "@/lib/catalog";
+import { pickupOrder } from "@/lib/pickup";
 type Product = {
   category: string;
   id: string;
@@ -13,6 +14,8 @@ type Product = {
 };
 type Props = {
   preview?: boolean;
+  scope?: string;
+  invalid?: boolean;
   heading?: string;
   pickup?: string;
   products?: Product[];
@@ -90,10 +93,23 @@ const money = (n: number) =>
     currency: "EUR",
     minimumFractionDigits: 0,
   }).format(n / 100);
-export default function Store({ heading, pickup, preview, products }: Props) {
-  const demo = preview || !products?.length;
-  const catalog = products?.length ? products : sample;
-  const [category, filter] = useState("All");
+export default function Store({
+  heading,
+  pickup,
+  preview,
+  products,
+  scope = "demo",
+  invalid,
+}: Props) {
+  const demo = preview || products === undefined;
+  const catalog = products ?? sample;
+  const [blockId, setBlockId] = useState("");
+  const submitting = useRef(false);
+  const storageKey = JSON.stringify(["forma-bag-v2", scope, blockId, demo]);
+  const [selectedCategory, filter] = useState("All");
+  const category = catalog.some((p) => p.category === selectedCategory)
+    ? selectedCategory
+    : "All";
   const [sort, sortBy] = useState("featured");
   const visible = catalog.filter(
     (p) => category === "All" || p.category === category,
@@ -102,8 +118,9 @@ export default function Store({ heading, pickup, preview, products }: Props) {
     visible.sort((a, b) =>
       sort === "low" ? a.price - b.price : b.price - a.price,
     );
-  const [bag, update] = useBag(catalog.map((p) => p.id).join(","));
-  const [item, select] = useState<Product | null>(null);
+  const [bag, update] = useBag(catalog.map((p) => p.id).join(","), storageKey);
+  const [itemId, select] = useState<string>();
+  const item = catalog.find((p) => p.id === itemId);
   const [checkout, pay] = useState(false),
     [pending, wait] = useState(false);
   const [error, fail] = useState(""),
@@ -126,7 +143,7 @@ export default function Store({ heading, pickup, preview, products }: Props) {
         "#piece-" + encodeURIComponent(product.id),
       );
     else clearHash();
-    select(product);
+    select(product?.id);
     pay(false);
     fail("");
     confirm("");
@@ -138,14 +155,15 @@ export default function Store({ heading, pickup, preview, products }: Props) {
         (p) => location.hash === "#piece-" + encodeURIComponent(p.id),
       );
       if (match && !dialog.current?.open) {
-        select(match);
+        select(match.id);
         dialog.current?.showModal();
       }
     }
+    if (itemId && !item) dialog.current?.close();
     restore();
     window.addEventListener("hashchange", restore);
     return () => window.removeEventListener("hashchange", restore);
-  }, [catalog]);
+  }, [catalog, itemId, item]);
   function clearHash() {
     if (location.hash.startsWith("#piece-"))
       history.replaceState(
@@ -156,7 +174,25 @@ export default function Store({ heading, pickup, preview, products }: Props) {
   }
   return (
     <>
-      <section id="collection">
+      <section
+        data-section="collection"
+        ref={(node) => {
+          if (node)
+            setBlockId(
+              node.closest("[data-block-id]")?.getAttribute("data-block-id") ||
+                "sample",
+            );
+        }}
+      >
+        {invalid && (
+          <p role="status">
+            Some pieces are unavailable. Check product names, unique record IDs
+            and prices in Cmssy.
+          </p>
+        )}
+        {!catalog.length && !invalid && (
+          <p>No pieces are currently available.</p>
+        )}
         <h2>
           {heading || "Selected pieces"}{" "}
           <sup aria-live="polite">({visible.length})</sup>
@@ -307,17 +343,24 @@ export default function Store({ heading, pickup, preview, products }: Props) {
                   </div>
                 ))}
                 <p>Total {money(total)}</p>
+                {total > maxTotal && (
+                  <p role="alert">
+                    This bag exceeds the checkout limit. Reduce the quantities.
+                  </p>
+                )}
                 {checkout ? (
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
-                      if (pending) return;
+                      if (submitting.current) return;
+                      submitting.current = true;
                       wait(true);
                       fail("");
                       try {
                         const result = demo
                           ? { number: "sample", error: undefined }
-                          : await order(
+                          : await pickupOrder(
+                              storageKey,
                               lines.map((p) => ({
                                 id: p.id,
                                 quantity: bag[p.id],
@@ -327,13 +370,14 @@ export default function Store({ heading, pickup, preview, products }: Props) {
                               ),
                               total,
                             );
-                        if (result.number) {
+                        if ("number" in result && result.number) {
                           confirm(result.number);
-                          update({});
+                          if (demo) update({});
                         } else fail(result.error || "Please check your order.");
                       } catch {
                         fail("Check with the store before trying again.");
                       } finally {
+                        submitting.current = false;
                         wait(false);
                       }
                     }}
@@ -365,7 +409,10 @@ export default function Store({ heading, pickup, preview, products }: Props) {
                     >
                       ← Edit bag
                     </button>
-                    <button className="cta" disabled={pending}>
+                    <button
+                      className="cta"
+                      disabled={pending || total > maxTotal}
+                    >
                       {pending
                         ? "Placing order…"
                         : demo
@@ -374,7 +421,11 @@ export default function Store({ heading, pickup, preview, products }: Props) {
                     </button>
                   </form>
                 ) : (
-                  <button className="cta" onClick={() => pay(true)}>
+                  <button
+                    className="cta"
+                    disabled={total > maxTotal}
+                    onClick={() => pay(true)}
+                  >
                     Checkout →
                   </button>
                 )}
