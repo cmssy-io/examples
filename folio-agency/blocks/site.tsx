@@ -1,5 +1,18 @@
-import { defineBlock, fields, mediaUrl, type BlockProps } from "@cmssy/react";
-import Portfolio, { Intro, Projects, About, Contact } from "./Portfolio";
+import {
+  defineBlock,
+  fields,
+  mediaAlt,
+  mediaUrl,
+  type BlockProps,
+} from "@cmssy/react";
+import { projectRows } from "@/lib/content";
+import Portfolio, {
+  DemoPortfolio,
+  Intro,
+  Projects,
+  About,
+  Contact,
+} from "./Portfolio";
 export const metadata = {
   title: "Folio Studio | Independent design",
   description:
@@ -19,7 +32,8 @@ const props = {
     itemSchema: {
       title: fields.text({ label: "Project title", required: true }),
       category: fields.text({ label: "Discipline" }),
-      cover: fields.media({ label: "Cover image" }),
+      cover: fields.media({ acceptedTypes: ["image"], label: "Cover image" }),
+      coverAlt: fields.text({ label: "Cover description" }),
       brief: fields.textarea({ label: "Brief" }),
       scope: fields.text({ label: "Deliverables" }),
       wordmark: fields.text({ label: "Cover typography" }),
@@ -28,12 +42,14 @@ const props = {
   }),
 };
 function readWork(content: BlockProps<typeof props>["content"]) {
-  return content.work?.map((p) => ({
+  return projectRows(content.work).map((p) => ({
     ...p,
-    title: p.title || "Project",
-    category: p.category || "Design",
-    image: mediaUrl(p.cover) || "",
-    story: p.story || "",
+    image: p.cover?.type === "image" ? mediaUrl(p.cover) || "" : "",
+    alt: p.coverAlt?.trim() || mediaAlt(p.cover),
+    story: p.story?.trim() || "",
+    brief: p.brief?.trim(),
+    scope: p.scope?.trim(),
+    wordmark: p.wordmark?.trim(),
   }));
 }
 const intro = { name: props.name, city: props.city, intro: props.intro };
@@ -83,5 +99,5 @@ export const blocks = [
   }),
 ];
 export function Demo() {
-  return <Portfolio />;
+  return <DemoPortfolio />;
 }

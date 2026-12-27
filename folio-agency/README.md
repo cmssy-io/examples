@@ -23,10 +23,10 @@ Open http://localhost:3000. No credentials needed for the sample. The Deploy but
 
 Studio introduction → Case studies → About → Contact
 
-Use one instance of each section per page. The navigation uses their section IDs.
+Navigation hides links to missing sections and targets the first instance of a repeated section.
 
 1. Copy .env.example to .env.local. Set the organization slug, workspace slug and server-only draft secret from your own Cmssy workspace. Never commit the secret. Set all three or leave all blank.
-2. Restart and set the workspace preview URL to your running app. Use a separate workspace for each starter. Open the home page in the visual editor. Add the blocks below in order, or choose Folio (complete page) for a single block. Edit the fields and publish. Empty fields use sample content.
+2. Restart and set the workspace preview URL to your running app. Use a separate workspace for each starter. Open the home page in the visual editor. Review any block manifest proposal in Settings → Headless. Add the blocks above in order, or choose Folio (complete page) for a single block. Edit the fields and publish. A blank project title hides that project. Clearing the list hides the gallery. The cover description overrides the image alt text. Keep cover typography short. Set the SEO title and description in page settings.
 3. Set the same environment variables on your host and redeploy. Published pages render through the Cmssy SDK. Preview and block data routes are disabled in demo mode.
 
-Set a short studio name, contact address (default hello@example.com), biography and project list. Filters follow the project disciplines. Check image credits in CREDITS.md. Replace sample branding and photos with your own before launch.
+Set a short studio name, single contact address (hello@example.com is only used in the standalone demo, missing or invalid addresses hide the contact link), biography and project list. Filters follow the project disciplines. Check image credits in CREDITS.md. Replace sample branding and photos with your own before launch.
