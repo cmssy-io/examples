@@ -1,2 +1,1 @@
-import { siteBlock } from "@/blocks/site";
-export const blocks = [siteBlock];
+export { blocks } from "@/blocks/site";

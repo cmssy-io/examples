@@ -296,3 +296,96 @@ dialog button:last-child {
     padding: 24px;
   }
 }
+
+.art i {
+  position: absolute;
+  bottom: 6%;
+  left: 5%;
+  color: white;
+  font:
+    900 italic clamp(36px, 5vw, 110px)/0.95 Arial,
+    sans-serif;
+  letter-spacing: -0.08em;
+  max-width: 90%;
+  overflow-wrap: anywhere;
+  mix-blend-mode: difference;
+}
+.project:nth-child(2n) .art i {
+  font:
+    normal 500 clamp(54px, 8vw, 156px)/0.85 "Source Serif 4 Variable",
+    serif;
+  letter-spacing: -0.07em;
+}
+dialog h3 {
+  margin: 22px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+dialog p {
+  margin: 5px 0 24px;
+}
+dialog img {
+  object-fit: contain;
+  background: #ebe9e1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .art i,
+  .mark {
+    transition: transform 0.45s;
+  }
+  .mark:hover {
+    transform: rotate(90deg);
+  }
+  .project:hover .art i {
+    transform: translateY(-8px);
+  }
+  .project {
+    animation: appear 0.38s ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #3773f5;
+  outline-offset: 4px;
+}
+.skip {
+  position: absolute;
+  top: -150px;
+  background: white;
+  color: black;
+  padding: 14px;
+  z-index: 20;
+}
+.skip:focus {
+  top: 0;
+}
+.source {
+  padding: 24px 4%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 24px;
+  font-size: 14px;
+}
+.source a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: arrive 0.22s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+}
