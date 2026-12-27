@@ -5,7 +5,10 @@ import {
   projectRows,
   coverDescription,
 } from "../folio-agency/lib/content.ts";
-import { catalogProducts } from "../forma-store/lib/catalog.ts";
+import {
+  catalogProducts,
+  photoDescription,
+} from "../forma-store/lib/catalog.ts";
 import {
   signupUrl,
   planPrice,
@@ -125,4 +128,17 @@ test("Folio preserves decorative covers and honors per-use image descriptions", 
   assert.equal(coverDescription(undefined, "Override", "File"), "Override");
   assert.equal(coverDescription(undefined, "  ", "File"), "File");
   assert.equal(coverDescription(undefined, undefined, undefined), undefined);
+});
+
+test("Forma respects local alt and decorative images before studio and asset descriptions", () => {
+  const asset = { alt: "Library" };
+  assert.equal(photoDescription({ ...asset, altText: "" }, "Studio"), "");
+  assert.equal(
+    photoDescription({ ...asset, altText: "Local" }, "Studio"),
+    "Local",
+  );
+  assert.equal(photoDescription(asset, " Studio "), "Studio");
+  assert.equal(photoDescription(asset, "  "), "Library");
+  assert.equal(photoDescription(asset), "Library");
+  assert.equal(photoDescription(undefined), undefined);
 });

@@ -1,12 +1,6 @@
-import {
-  defineBlock,
-  fields,
-  mediaUrl,
-  mediaAlt,
-  type BlockProps,
-} from "@cmssy/react";
+import { defineBlock, fields, mediaUrl, type BlockProps } from "@cmssy/react";
 import { Rooms, Studio } from "./Rooms";
-import { catalogProducts, maxTotal } from "@/lib/catalog";
+import { catalogProducts, maxTotal, photoDescription } from "@/lib/catalog";
 import Store from "./Store";
 export const metadata = {
   title: "Forma | Furniture & lighting",
@@ -80,8 +74,11 @@ function Hero({ content }: BlockProps<typeof roomProps>) {
     <Rooms
       {...content}
       hero={mediaUrl(content.hero)}
+      heroAlt={photoDescription(content.hero)}
       second={mediaUrl(content.second)}
+      secondAlt={photoDescription(content.second)}
       third={mediaUrl(content.third)}
+      thirdAlt={photoDescription(content.third)}
     />
   );
 }
@@ -90,7 +87,7 @@ function About({ content }: BlockProps<typeof studioProps>) {
     <Studio
       {...content}
       image={mediaUrl(content.image)}
-      imageAlt={content.imageAlt?.trim() || mediaAlt(content.image)}
+      imageAlt={photoDescription(content.image, content.imageAlt)}
     />
   );
 }
@@ -118,6 +115,7 @@ function Collection({ content, context }: BlockProps<typeof shopProps>) {
         id: p.id,
         price: p.cents,
         image: mediaUrl(p.photo) || "",
+        imageAlt: photoDescription(p.photo),
         detail: p.detail || "",
       }))}
     />

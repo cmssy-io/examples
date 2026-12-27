@@ -9,6 +9,7 @@ type Product = {
   id: string;
   name: string;
   image: string;
+  imageAlt?: string;
   price: number;
   detail: string;
 };
@@ -20,13 +21,14 @@ type Props = {
   pickup?: string;
   products?: Product[];
 };
-const sample = [
+const sample: Product[] = [
   {
     category: "Seating",
     id: "oak",
     name: "N° 01 Stool",
     price: 16500,
     image: "/10.webp",
+    imageAlt: "Pale wood stool with a square seat",
     detail: "Solid white oak, brushed by hand. 42 × 32 × 46 cm.",
   },
   {
@@ -35,6 +37,7 @@ const sample = [
     name: "Bell Pendants",
     price: 42500,
     image: "/15.webp",
+    imageAlt: "Cluster of brass pendant lights",
     detail: "Three spun brass shades with adjustable drops. 24 cm diameter.",
   },
   {
@@ -43,6 +46,7 @@ const sample = [
     name: "Linen Chair",
     price: 38000,
     image: "/4.webp",
+    imageAlt: "White chair with a tufted back",
     detail: "Tufted linen over a painted hardwood frame. 54 × 60 × 91 cm.",
   },
   {
@@ -51,6 +55,7 @@ const sample = [
     name: "Clay Sofa",
     price: 149000,
     image: "/9.webp",
+    imageAlt: "Orange sofa with a pink cushion",
     detail:
       "A low profile with deep seats and woven upholstery. 208 × 92 × 74 cm.",
   },
@@ -61,6 +66,7 @@ const sample = [
     category: "Lighting",
     detail: "Adjustable steel shade, matte black stem. Height 152 cm.",
     image: "/7.webp",
+    imageAlt: "Black floor lamp with an angled shade",
   },
   {
     id: "local-6",
@@ -69,6 +75,7 @@ const sample = [
     category: "Sofas",
     detail: "Deep cushions with washable linen covers. 220 × 98 × 82 cm.",
     image: "/6.webp",
+    imageAlt: "Grey sofa with blue cushions",
   },
   {
     id: "local-13",
@@ -77,6 +84,7 @@ const sample = [
     category: "Seating",
     detail: "Oiled timber frame with a woven seat. 48 × 52 × 83 cm.",
     image: "/13.webp",
+    imageAlt: "Wooden chair with a circular cutout in the backrest",
   },
   {
     id: "local-8",
@@ -85,6 +93,7 @@ const sample = [
     category: "Lighting",
     detail: "Spun aluminium with a porcelain white finish. 36 cm diameter.",
     image: "/8.webp",
+    imageAlt: "White conical pendant against a teal wall",
   },
 ];
 const money = (n: number) =>
@@ -237,12 +246,12 @@ export default function Store({
                 {p.image && (
                   <Image
                     src={p.image}
-                    alt=""
+                    alt={p.imageAlt ?? ""}
                     fill
                     sizes="(max-width:720px) 45vw,22vw"
                   />
                 )}
-                <b>+</b>
+                <b aria-hidden>+</b>
               </span>
               <strong>{p.name}</strong>
               {money(p.price)}
@@ -274,7 +283,7 @@ export default function Store({
                 width={460}
                 height={320}
                 unoptimized
-                alt={item.name}
+                alt={item.imageAlt ?? item.name}
               />
             )}
             <small>{item.category}</small>
