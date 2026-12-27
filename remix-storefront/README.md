@@ -78,6 +78,8 @@ The app keeps its own queries for variant detail, checkout and receipts.
   A shipping method can be limited to countries, and the cart quotes methods only for the address
   it holds. So the checkout form sends the address to the cart (`cart.setShippingAddress`) as soon
   as it is complete, and again when it changes. The country list comes from the enabled methods.
+  Checkout sends the total on the screen (`expectedTotal`). If cmssy computes another one, no order
+  is placed: the cart shows the new total and asks the buyer to place the order again.
 - **Order receipt** - checkout answers with the order and its one-time access token, and
   `/order/:id?token=…` renders the receipt from `public.order.byToken`. That link is the
   guest's only way back to the order, and the page says so.

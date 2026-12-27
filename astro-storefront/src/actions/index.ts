@@ -111,16 +111,26 @@ const cart = {
       customerNote: optionalText,
       customFields,
       shippingAddress: shippingAddress.nullable().default(null),
+      expectedTotal: z.number().int(),
     }),
     handler: async ({ locale, ...input }, { locals }) => {
       const shop: ShopRequest = locals.shop;
-      const order = await settle(
+      const result = await settle(
         locale,
-        cartService.checkout(shopAuth(shop), input),
+        cartService.checkoutOrReview(shopAuth(shop), input),
         "checkoutFailed",
       );
+      if ("review" in result) {
+        const copy = copyFor(locale);
+        return {
+          error: result.review
+            ? copy.pricesUpdatedReview
+            : copy.shopNotAnswering,
+          cart: result.review,
+        };
+      }
       clearCartToken(shop);
-      return { order };
+      return result;
     },
   }),
 };

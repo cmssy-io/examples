@@ -280,6 +280,30 @@ it("saves every address and delivery method in the order the buyer chose them", 
   await act(async () => answers[3]());
 });
 
+it("sends the total on the screen and shows the new one when it changed", async () => {
+  const repriced = { ...picked, totalGross: 7777 } as Cart;
+  actions.setShippingAddressAction.mockResolvedValue({ cart: picked });
+  actions.checkoutAction
+    .mockResolvedValueOnce({ error: copy.pricesUpdatedReview, cart: repriced })
+    .mockResolvedValueOnce({ error: copy.shopNotAnswering, cart: null })
+    .mockRejectedValueOnce(new Error("offline"));
+  await open();
+  await fillWarsaw();
+  await submit();
+
+  expect(container.textContent).toContain(copy.pricesUpdatedReview);
+  expect(container.textContent).toContain("77.77");
+
+  await submit();
+  expect(container.textContent).toContain(copy.shopNotAnswering);
+  expect(container.textContent).toContain("77.77");
+
+  await submit();
+  expect(
+    actions.checkoutAction.mock.calls.map(([input]) => input.expectedTotal),
+  ).toEqual([100, 7777, 7777]);
+});
+
 it("asks the cart again when only the country changes", async () => {
   await open();
   await fillWarsaw();

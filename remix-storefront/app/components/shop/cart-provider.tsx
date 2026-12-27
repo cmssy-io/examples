@@ -108,6 +108,7 @@ export interface CheckoutInput {
   customerNote: string | null;
   customFields: Record<string, unknown> | null;
   shippingAddress: ShippingAddressInput | null;
+  expectedTotal: number;
 }
 
 export interface CheckoutOutcome {
@@ -193,7 +194,10 @@ export function CartProvider({
         run(null, () => setShippingAddressAction(shippingAddress)),
       checkout: async (input) => {
         const result = await inOrder(() => checkoutAction(input));
-        if ("error" in result) throw new ActionResultError(result.error);
+        if ("error" in result) {
+          if (result.cart) setCart(result.cart);
+          throw new ActionResultError(result.error);
+        }
         setCart(null);
         return result;
       },

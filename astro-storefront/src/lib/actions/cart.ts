@@ -9,11 +9,15 @@ export interface CheckoutInput {
   customerNote: string | null;
   customFields: Record<string, unknown> | null;
   shippingAddress: ShippingAddressInput | null;
+  expectedTotal: number;
 }
 
 export interface CheckoutOutcome {
   order: CheckoutOrder;
 }
+
+export type CheckoutResult =
+  CheckoutOutcome | { error: string; cart: Cart | null };
 
 export function addItemAction(input: {
   recordId: string;
@@ -77,7 +81,7 @@ export function setShippingAddressAction(
     .then(unwrap);
 }
 
-export function checkoutAction(input: CheckoutInput): Promise<CheckoutOutcome> {
+export function checkoutAction(input: CheckoutInput): Promise<CheckoutResult> {
   return actions.cart
     .checkout({ locale: document.documentElement.lang, ...input })
     .then(unwrap);

@@ -146,6 +146,8 @@ const en = {
   addressIncomplete: "Fill in all required address fields.",
   addressChanged:
     "The delivery address changed. Check the delivery method and the total, then place the order again.",
+  pricesUpdatedReview:
+    "Your prices were updated. Please review your cart and place the order again.",
   discountCode: "Discount code",
   apply: "Apply",
   subtotalNet: "Subtotal (net)",
@@ -349,6 +351,8 @@ const no: ShopCopy = {
   addressIncomplete: "Fyll ut alle obligatoriske adressefelt.",
   addressChanged:
     "Leveringsadressen er endret. Sjekk leveringsmåten og totalsummen, og legg inn bestillingen på nytt.",
+  pricesUpdatedReview:
+    "Prisene dine er oppdatert. Se over handlekurven og legg inn bestillingen på nytt.",
   discountCode: "Rabattkode",
   apply: "Bruk",
   subtotalNet: "Delsum (netto)",
@@ -547,6 +551,8 @@ const pl: ShopCopy = {
   addressIncomplete: "Wypełnij wszystkie wymagane pola adresu.",
   addressChanged:
     "Adres dostawy się zmienił. Sprawdź sposób dostawy i kwotę, a potem złóż zamówienie ponownie.",
+  pricesUpdatedReview:
+    "Twoje ceny się zmieniły. Sprawdź koszyk i złóż zamówienie ponownie.",
   discountCode: "Kod rabatowy",
   apply: "Zastosuj",
   subtotalNet: "Suma (netto)",
