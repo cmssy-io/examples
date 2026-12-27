@@ -6,6 +6,7 @@ export function SectionLinks() {
   useEffect(() => {
     const root = document.getElementById("content");
     if (!root) return;
+    let pending = location.hash.slice(1);
     const sync = () => {
       const seen = new Set<string>();
       for (const node of root.querySelectorAll<HTMLElement>("[data-section]")) {
@@ -19,10 +20,14 @@ export function SectionLinks() {
       }
       const skip = document.querySelector<HTMLAnchorElement>("a.skip");
       if (skip) skip.hash = seen.has("intro") ? "intro" : "content";
+      // A streamed page can mount after this effect. Resolve the initial hash once.
+      if (pending && location.hash.slice(1) !== pending) pending = "";
+      if (pending && seen.has(pending)) {
+        document.getElementById(pending)?.scrollIntoView();
+        pending = "";
+      }
     };
     sync();
-    const target = document.getElementById(location.hash.slice(1));
-    if (target?.dataset.section) target.scrollIntoView();
     const observer = new MutationObserver(sync);
     observer.observe(root, { childList: true, subtree: true });
     return () => observer.disconnect();
