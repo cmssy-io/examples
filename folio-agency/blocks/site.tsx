@@ -1,5 +1,5 @@
 import { defineBlock, fields, mediaUrl, type BlockProps } from "@cmssy/react";
-import Portfolio from "./Portfolio";
+import Portfolio, { Intro, Projects, About, Contact } from "./Portfolio";
 export const metadata = {
   title: "Folio Studio | Independent design",
   description:
@@ -20,29 +20,68 @@ const props = {
       title: fields.text({ label: "Project title", required: true }),
       category: fields.text({ label: "Discipline" }),
       cover: fields.media({ label: "Cover image" }),
+      brief: fields.textarea({ label: "Brief" }),
+      scope: fields.text({ label: "Deliverables" }),
+      wordmark: fields.text({ label: "Cover typography" }),
       story: fields.textarea({ label: "Case study" }),
     },
   }),
 };
-function Studio({ content }: BlockProps<typeof props>) {
-  return (
-    <Portfolio
-      {...content}
-      work={content.work?.map((p) => ({
-        title: p.title || "Project",
-        category: p.category || "Design",
-        image: mediaUrl(p.cover) || "",
-        story: p.story || "",
-      }))}
-    />
-  );
+function readWork(content: BlockProps<typeof props>["content"]) {
+  return content.work?.map((p) => ({
+    ...p,
+    title: p.title || "Project",
+    category: p.category || "Design",
+    image: mediaUrl(p.cover) || "",
+    story: p.story || "",
+  }));
 }
-export const siteBlock = defineBlock({
-  type: "folio",
-  label: "Folio",
-  component: Studio,
-  props,
-});
+const intro = { name: props.name, city: props.city, intro: props.intro };
+const about = { city: props.city, about: props.about };
+const contact = { email: props.email };
+const work = { work: props.work };
+export const blocks = [
+  defineBlock({
+    type: "folio-intro",
+    label: "Studio introduction",
+    props: intro,
+    component: ({ content }: BlockProps<typeof intro>) => (
+      <Intro {...content} />
+    ),
+  }),
+  defineBlock({
+    type: "folio-work",
+    label: "Case studies",
+    props: work,
+    component: ({ content }: BlockProps<typeof work>) => (
+      <Projects work={readWork(content)} />
+    ),
+  }),
+  defineBlock({
+    type: "folio-about",
+    label: "About",
+    props: about,
+    component: ({ content }: BlockProps<typeof about>) => (
+      <About {...content} />
+    ),
+  }),
+  defineBlock({
+    type: "folio-contact",
+    label: "Contact",
+    props: contact,
+    component: ({ content }: BlockProps<typeof contact>) => (
+      <Contact {...content} />
+    ),
+  }),
+  defineBlock({
+    type: "folio",
+    label: "Folio (complete page)",
+    props,
+    component: ({ content }: BlockProps<typeof props>) => (
+      <Portfolio {...content} work={readWork(content)} />
+    ),
+  }),
+];
 export function Demo() {
   return <Portfolio />;
 }

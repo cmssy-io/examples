@@ -6,3 +6,7 @@ Sample photography from [Unsplash](https://unsplash.com/license)
 - 15.webp - https://images.unsplash.com/photo-1540932239986-30128078f3c5
 - 4.webp - https://images.unsplash.com/photo-1567538096630-e0c55bd6374c
 - 9.webp - https://images.unsplash.com/photo-1567016432779-094069958ea5
+- 6.webp - https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e
+- 7.webp - https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85
+- 8.webp - https://images.unsplash.com/photo-1513506003901-1e6a229e2d15
+- 13.webp - https://images.unsplash.com/photo-1549497538-303791108f95

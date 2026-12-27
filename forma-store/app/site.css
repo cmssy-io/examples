@@ -317,3 +317,127 @@ input {
     padding: 24px;
   }
 }
+
+.tools,
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tools {
+  margin-bottom: 26px;
+}
+.filters {
+  margin-right: auto;
+  gap: 6px;
+}
+.tools button,
+select {
+  border: 1px solid #cac7bb;
+  border-radius: 32px;
+  padding: 10px 17px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+.filters [aria-pressed="true"],
+.tools .bag {
+  background: #292a21;
+  color: white;
+}
+.tools .filled {
+  position: fixed;
+  right: 4vw;
+  bottom: 24px;
+  z-index: 4;
+  box-shadow: 0 6px 24px #0003;
+  padding: 15px 25px;
+}
+dialog details {
+  padding: 18px 0;
+  border-top: 1px solid #ddd;
+}
+summary {
+  cursor: pointer;
+}
+dialog form .cta {
+  margin-top: 16px;
+}
+.cover:after {
+  background: linear-gradient(48deg, #100c05e6, #17100685 44%, transparent 90%);
+}
+@media (max-width: 720px) {
+  .filters {
+    width: 100%;
+  }
+  .tools button,
+  select {
+    font-size: 14px;
+    padding: 10px 12px;
+  }
+  .tools .bag {
+    margin-left: auto;
+  }
+  header a:last-child {
+    font-size: 12px;
+  }
+  .cover:after {
+    background: linear-gradient(30deg, #141108de, #15120985 60%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover img {
+    animation: room 850ms ease-out;
+  }
+  @keyframes room {
+    from {
+      transform: scale(1.035);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  .cover {
+    overflow: hidden;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #3773f5;
+  outline-offset: 4px;
+}
+.skip {
+  position: absolute;
+  top: -150px;
+  background: white;
+  color: black;
+  padding: 14px;
+  z-index: 20;
+}
+.skip:focus {
+  top: 0;
+}
+.source {
+  padding: 24px 4%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 24px;
+  font-size: 14px;
+}
+.source a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: arrive 0.22s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+}
