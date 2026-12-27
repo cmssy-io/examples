@@ -251,7 +251,7 @@ function CaseStudy({
       {current.image && (
         <Image
           src={current.image}
-          alt={current.alt || current.title}
+          alt={current.alt ?? current.title}
           width={600}
           height={360}
           sizes="(max-width:760px) 92vw,45vw"
