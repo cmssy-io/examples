@@ -9,22 +9,32 @@ const props = {
   brand: fields.text({ label: "Brand" }),
   headline: fields.text({ label: "Headline" }),
   intro: fields.textarea({ label: "Summary" }),
-  signup: fields.text({ label: "Signup URL (HTTPS)" }),
-  monthly: fields.number({ label: "Monthly price in USD" }),
-  annual: fields.number({ label: "Annual price in USD" }),
+  signup: fields.text({
+    label: "Signup URL (HTTPS)",
+    validation: { pattern: "^https://[^/\\s?#]+[^\\s]*$" },
+    helperText: "Use a full HTTPS URL or leave blank for the dashboard.",
+  }),
+  monthly: fields.number({
+    label: "Monthly price in USD",
+    validation: { min: 0, maxDecimals: 2 },
+  }),
+  annual: fields.number({
+    label: "Annual price in USD",
+    validation: { min: 0, maxDecimals: 2 },
+  }),
   questions: fields.repeater({
     label: "FAQ",
     itemLabel: "Question",
     addButtonLabel: "Add question",
     maxItems: 8,
     itemSchema: {
-      question: fields.text({ label: "Question" }),
-      answer: fields.textarea({ label: "Answer" }),
+      question: fields.text({ label: "Question", required: true }),
+      answer: fields.textarea({ label: "Answer", required: true }),
     },
   }),
 };
 function Landing({ content }: BlockProps<typeof props>) {
-  return <Pulse {...content} />;
+  return <Pulse {...content} questions={content.questions ?? []} />;
 }
 
 const hero = {
@@ -42,8 +52,8 @@ const features = {
     itemLabel: "Feature",
     addButtonLabel: "Add feature",
     itemSchema: {
-      title: fields.text({ label: "Benefit" }),
-      detail: fields.textarea({ label: "Explanation" }),
+      title: fields.text({ label: "Benefit", required: true }),
+      detail: fields.textarea({ label: "Explanation", required: true }),
     },
   }),
 };
@@ -78,7 +88,7 @@ export const blocks = [
     label: "Product features",
     props: features,
     component: ({ content }: BlockProps<typeof features>) => (
-      <Features {...content} />
+      <Features items={content.items ?? []} />
     ),
   }),
   defineBlock({
@@ -94,7 +104,7 @@ export const blocks = [
     label: "Questions",
     props: questions,
     component: ({ content }: BlockProps<typeof questions>) => (
-      <Questions {...content} />
+      <Questions {...content} questions={content.questions ?? []} />
     ),
   }),
   defineBlock({

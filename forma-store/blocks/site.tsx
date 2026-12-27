@@ -1,5 +1,12 @@
-import { defineBlock, fields, mediaUrl, type BlockProps } from "@cmssy/react";
+import {
+  defineBlock,
+  fields,
+  mediaUrl,
+  mediaAlt,
+  type BlockProps,
+} from "@cmssy/react";
 import { Rooms, Studio } from "./Rooms";
+import { catalogProducts } from "@/lib/catalog";
 import Store from "./Store";
 export const metadata = {
   title: "Forma | Furniture & lighting",
@@ -11,6 +18,11 @@ const props = {
   title: fields.text({ label: "Headline" }),
   intro: fields.textarea({ label: "Collection introduction" }),
   hero: fields.media({ label: "Cover photograph" }),
+  second: fields.media({ label: "Second room photograph" }),
+  third: fields.media({ label: "Third room photograph" }),
+  story: fields.textarea({ label: "Studio story" }),
+  image: fields.media({ label: "Studio photograph" }),
+  imageAlt: fields.text({ label: "Studio image description" }),
   pickup: fields.text({ label: "Pickup location" }),
   heading: fields.text({ label: "Collection title" }),
   products: fields.repeater({
@@ -21,8 +33,17 @@ const props = {
     itemSchema: {
       name: fields.text({ label: "Name", required: true }),
       category: fields.text({ label: "Category" }),
-      record: fields.text({ label: "Cmssy product record ID", required: true }),
-      price: fields.number({ label: "Gross price in EUR", required: true }),
+      record: fields.text({
+        label: "Cmssy product record ID",
+        required: true,
+        validation: { pattern: "^[a-fA-F0-9]{24}$" },
+        helperText: "Use a different 24-character record ID for each piece.",
+      }),
+      price: fields.number({
+        label: "Gross price in EUR",
+        required: true,
+        validation: { min: 0.01, maxDecimals: 2 },
+      }),
       photo: fields.media({ label: "Photo" }),
       detail: fields.textarea({ label: "Materials and dimensions" }),
     },
@@ -33,6 +54,8 @@ const roomProps = {
   title: props.title,
   intro: props.intro,
   hero: props.hero,
+  second: props.second,
+  third: props.third,
 };
 const shopProps = {
   heading: props.heading,
@@ -42,26 +65,52 @@ const shopProps = {
 const studioProps = {
   brand: props.brand,
   pickup: props.pickup,
-  story: fields.textarea({ label: "Studio story" }),
-  image: fields.media({ label: "Studio photograph" }),
+  story: props.story,
+  image: props.image,
+  imageAlt: props.imageAlt,
 };
 function Hero({ content }: BlockProps<typeof roomProps>) {
-  return <Rooms {...content} hero={mediaUrl(content.hero)} />;
+  return (
+    <Rooms
+      {...content}
+      hero={mediaUrl(content.hero)}
+      second={mediaUrl(content.second)}
+      third={mediaUrl(content.third)}
+    />
+  );
 }
 function About({ content }: BlockProps<typeof studioProps>) {
-  return <Studio {...content} image={mediaUrl(content.image)} />;
+  return (
+    <Studio
+      {...content}
+      image={mediaUrl(content.image)}
+      imageAlt={content.imageAlt?.trim() || mediaAlt(content.image)}
+    />
+  );
 }
 function Collection({ content, context }: BlockProps<typeof shopProps>) {
+  const items = Array.isArray(content.products) ? content.products : [];
+  const valid = catalogProducts(items);
   return (
     <Store
-      preview={context?.isPreview || process.env.CMSSY_ENABLE_ORDERS !== "true"}
+      invalid={items.length !== valid.length}
+      scope={JSON.stringify([
+        context?.workspace?.id,
+        context?.isPreview || context?.app?.preview === true,
+        context?.page?.id || context?.page?.slug,
+      ])}
+      preview={
+        context?.isPreview ||
+        context?.app?.preview === true ||
+        process.env.CMSSY_ENABLE_ORDERS !== "true"
+      }
       heading={content.heading}
       pickup={content.pickup}
-      products={content.products?.map((p) => ({
+      products={valid.map((p) => ({
         category: p.category || "Objects",
-        name: p.name || "Untitled",
-        id: p.record || "",
-        price: Math.round(Number(p.price) * 100),
+        name: p.name,
+        id: p.id,
+        price: p.cents,
         image: mediaUrl(p.photo) || "",
         detail: p.detail || "",
       }))}
@@ -73,7 +122,7 @@ function Legacy(p: BlockProps<typeof props>) {
     <>
       <Hero {...p} />
       <Collection {...p} />
-      <Studio {...p.content} />
+      <About {...p} />
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use server";
-import { randomBytes } from "node:crypto";
+import { draftMode } from "next/headers";
+import { randomBytes, createHmac, timingSafeEqual } from "node:crypto";
 import { createCmssyClient } from "@cmssy/core";
 import { cmssy } from "@/cmssy.config";
 
@@ -9,12 +10,29 @@ type Basket = {
   currency: string;
   items: { recordId: string; quantity: number }[];
 };
-export async function order(lines: Line[], email: string, expected: number) {
-  if (!cmssy || process.env.CMSSY_ENABLE_ORDERS !== "true")
+type Attempt = { session: string; key: string };
+export async function order(
+  lines: Line[],
+  email: string,
+  expected: number,
+  attempt?: Attempt,
+) {
+  if (
+    !cmssy ||
+    process.env.CMSSY_ENABLE_ORDERS !== "true" ||
+    (await draftMode()).isEnabled ||
+    (await (await import("@cmssy/next/server")).isCmssyEditMode())
+  )
     return {
       error: "Live orders are disabled. Contact the store to arrange pickup.",
     };
   if (
+    (attempt !== undefined &&
+      (!attempt ||
+        typeof attempt.session !== "string" ||
+        !/^[a-zA-Z0-9_-]{43}$/.test(attempt.session) ||
+        typeof attempt.key !== "string" ||
+        !/^[a-zA-Z0-9_-]{43}$/.test(attempt.key))) ||
     !Array.isArray(lines) ||
     !lines.length ||
     lines.length > 12 ||
@@ -36,47 +54,77 @@ export async function order(lines: Line[], email: string, expected: number) {
   )
     return { error: "Check your email and product selection." };
   const client = createCmssyClient(cmssy);
-  let placing = false;
+  const session = attempt?.session ?? randomBytes(32).toString("base64url");
   try {
     const workspaceId = await client.resolveWorkspaceId();
+    // Bind the guest session to the exact verified quote. Never trust a client-supplied retry.
+    const key = createHmac("sha256", cmssy.draftSecret)
+      .update(
+        JSON.stringify([
+          "forma-pickup-v1",
+          workspaceId,
+          session,
+          email,
+          expected,
+          lines.map((line) => line.id + ":" + line.quantity).sort(),
+        ]),
+      )
+      .digest("base64url");
+    if (attempt && !timingSafeEqual(Buffer.from(key), Buffer.from(attempt.key)))
+      return {
+        error:
+          "Retry the original bag with the same email, or contact the store.",
+      };
     const options = {
       public: true,
       retry: false as const,
       headers: {
         "x-workspace-id": workspaceId,
-        "x-cart-session": randomBytes(32).toString("base64url"),
+        "x-cart-session": session,
       },
     };
-    let cart: Basket | undefined;
-    for (const line of lines) {
-      const data = await client.query<{ cart: { addItem: Basket } }>(
-        "mutation AddToCart($input:AddToCartInput!){cart{addItem(input:$input){totalGross currency items{recordId quantity}}}}",
-        { input: { workspaceId, recordId: line.id, quantity: line.quantity } },
-        options,
-      );
-      cart = data.cart.addItem;
-    }
-    if (
-      !cart ||
-      cart.currency !== "EUR" ||
-      cart.totalGross !== expected ||
-      cart.items.length !== lines.length ||
-      !lines.every((l) =>
-        cart?.items.some(
-          (i) => i.recordId === l.id && i.quantity === l.quantity,
-        ),
+    // A replay must reach checkout on the original guest session without adding items again.
+    if (!attempt) {
+      let cart: Basket | undefined;
+      for (const line of lines) {
+        const data = await client.query<{ cart: { addItem: Basket } }>(
+          "mutation AddToCart($input:AddToCartInput!){cart{addItem(input:$input){totalGross currency items{recordId quantity}}}}",
+          {
+            input: { workspaceId, recordId: line.id, quantity: line.quantity },
+          },
+          options,
+        );
+        cart = data.cart.addItem;
+      }
+      if (
+        !cart ||
+        cart.currency !== "EUR" ||
+        cart.totalGross !== expected ||
+        cart.items.length !== lines.length ||
+        !lines.every((l) =>
+          cart?.items.some(
+            (i) => i.recordId === l.id && i.quantity === l.quantity,
+          ),
+        )
       )
-    )
-      return {
-        error:
-          "Prices or availability changed. Refresh the collection before ordering.",
-      };
-    placing = true;
+        return {
+          error:
+            "Prices or availability changed. Refresh the collection before ordering.",
+        };
+      return { prepared: { session, key } };
+    }
     const result = await client.query<{
       cart: { checkout: { id: string; orderNumber: number | null } };
     }>(
       "mutation Checkout($input:CheckoutInput!){cart{checkout(input:$input){id orderNumber}}}",
-      { input: { workspaceId, customerEmail: email, expectedTotal: expected } },
+      {
+        input: {
+          workspaceId,
+          customerEmail: email,
+          expectedTotal: expected,
+          idempotencyKey: attempt.key,
+        },
+      },
       options,
     );
     return {
@@ -86,8 +134,8 @@ export async function order(lines: Line[], email: string, expected: number) {
     };
   } catch {
     return {
-      error: placing
-        ? "Order status unknown. Check with the store before trying again."
+      error: attempt
+        ? "Order status unknown. Retry with the same email to retrieve your order, or contact the store."
         : "Could not create your basket. Check availability and try again.",
     };
   }
