@@ -1,3 +1,4 @@
+import { canResizeImage } from "@cmssy/next/image-loader";
 import Image from "next/image";
 import { CmssyLink } from "@/components/cmssy-link";
 import { fields, mediaUrl, type BlockProps } from "@cmssy/react";
@@ -62,6 +63,7 @@ export default function FeatureMedia({
         <div className={styles.media}>
           <Image
             src={mediaSrc}
+            unoptimized={!canResizeImage(mediaSrc)}
             alt={heading}
             fill
             sizes="(max-width: 860px) 100vw, 50vw"

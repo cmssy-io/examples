@@ -1,3 +1,4 @@
+import { canResizeImage } from "@cmssy/next/image-loader";
 import type { RouteQuery } from "@/lib/product-route";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -49,7 +50,7 @@ export default async function BrandPage({
           width={148}
           height={56}
           className={styles.logo}
-          unoptimized={!brand.logo.startsWith("https://assets.cmssy.io/")}
+          unoptimized={!canResizeImage(brand.logo)}
         />
       ) : null}
       <h1 style={{ marginTop: 0 }}>{brand.name}</h1>

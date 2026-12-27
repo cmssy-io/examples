@@ -1,3 +1,4 @@
+import { canResizeImage } from "@cmssy/next/image-loader";
 import Image from "next/image";
 import { CmssyLink } from "@/components/cmssy-link";
 import { fields, mediaUrl, type BlockProps } from "@cmssy/react";
@@ -87,6 +88,7 @@ export default function Hero({ content }: BlockProps<typeof heroProps>) {
               ) : (
                 <Image
                   src={mediaSrc}
+                  unoptimized={!canResizeImage(mediaSrc)}
                   alt={heading ?? ""}
                   fill
                   sizes="(max-width: 768px) 100vw, 768px"

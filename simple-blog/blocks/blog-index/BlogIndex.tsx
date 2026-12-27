@@ -1,3 +1,4 @@
+import { canResizeImage } from "@cmssy/next/image-loader";
 import Image from "next/image";
 import { LocaleLink } from "@/components/locale-link";
 import {
@@ -68,6 +69,7 @@ export default function BlogIndex({
                     title stands in when the image has none. */}
                 <Image
                   src={coverUrl}
+                  unoptimized={!canResizeImage(coverUrl)}
                   alt={mediaAlt(cover) || title}
                   fill
                   loading={index === 0 ? "eager" : "lazy"}

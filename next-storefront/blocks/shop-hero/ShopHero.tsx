@@ -1,3 +1,4 @@
+import { canResizeImage } from "@cmssy/next/image-loader";
 import Image from "next/image";
 import { CmssyLink } from "@/components/cmssy-link";
 import { fields, mediaUrl, type BlockProps } from "@cmssy/react";
@@ -61,7 +62,7 @@ export default function ShopHero({
         <div className={styles.background}>
           <Image
             src={image}
-            unoptimized={image !== "/bearing.webp" && !image.startsWith("https://assets.cmssy.io/")}
+            unoptimized={!canResizeImage(image)}
             alt=""
             fill
             preload

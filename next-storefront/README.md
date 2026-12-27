@@ -415,6 +415,14 @@ styles/                  plain CSS - cmssy does not control styling (no Tailwind
   in `proxy.ts`; the cart rides a separate random token, minted on the first cart write, and merges into the member cart on
   sign-in. All of it is app-owned - the SDK ships no auth or commerce helpers.
 
+## Responsive images
+
+[Next.js config](next.config.mjs) points to the [cmssy image loader](lib/image-loader.ts)
+from `@cmssy/next` 20.10.0 or later. Set `sizes` to match the layout. The browser
+picks a width from `srcset` and requests it directly from the cmssy CDN.
+Use `unoptimized={!canResizeImage(src)}` to serve local files, GIFs, SVGs,
+signed URLs and existing crops as supplied. See [Next.js images](https://www.cmssy.com/docs/content/media#nextjs-images).
+
 ## Add your own block
 
 1. Create `blocks/<name>/block.ts` with `defineBlock({ type, props, component, loader? })`.

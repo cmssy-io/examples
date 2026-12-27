@@ -141,6 +141,14 @@ styles/globals.css            plain base styles - cmssy does not control styling
 - **Locales** - the workspace (Settings → Languages) is the only source of default and
   enabled languages; nothing is configured in `cmssy.config.ts`.
 
+## Responsive images
+
+[Next.js config](next.config.mjs) points to the [cmssy image loader](lib/image-loader.ts)
+from `@cmssy/next` 20.10.0 or later. Set `sizes` to match the layout. The browser
+picks a width from `srcset` and requests it directly from the cmssy CDN.
+Use `unoptimized={!canResizeImage(src)}` to serve local files, GIFs, SVGs,
+signed URLs and existing crops as supplied. See [Next.js images](https://www.cmssy.com/docs/content/media#nextjs-images).
+
 ## Add your own block
 
 1. Put the field schema and the component in `blocks/<name>/<Name>.tsx`:

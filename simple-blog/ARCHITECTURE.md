@@ -42,7 +42,7 @@ Next):
   to the component (`BlockProps<typeof props>`, `BlockProps<typeof props, Data>` for loader
   blocks) and is self-styled with a co-located CSS Module (no Tailwind - cmssy does not impose a
   styling system)
-- deltas: `next.config.mjs` image `remotePatterns`; `styles/globals.css` plain base tokens;
+- deltas: `next.config.mjs` custom cmssy image loader; `styles/globals.css` plain base tokens;
   deps `@cmssy/core`, `@cmssy/next`, `@cmssy/react`, `sanitize-html`
 
 Stock Next files (`package.json` base, `tsconfig.json`, `eslint.config.mjs`) come from

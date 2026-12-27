@@ -1,5 +1,6 @@
 "use client";
 
+import { canResizeImage } from "@cmssy/next/image-loader";
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
 import { ImagePlaceholder } from "./image-placeholder";
@@ -41,7 +42,7 @@ export function ProductImage({
       width={1024}
       height={1024}
       sizes={sizes}
-      unoptimized={!src.startsWith("https://assets.cmssy.io/")}
+      unoptimized={!canResizeImage(src)}
       onError={() => setFailed(src)}
       alt={alt ?? ""}
       loading={eager ? "eager" : "lazy"}
