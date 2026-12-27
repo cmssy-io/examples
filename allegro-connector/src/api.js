@@ -90,7 +90,9 @@ export function seller(env, store) {
           refresh_token: a.refresh,
         }),
       );
-    const command = path.startsWith("/sale/offer-quantity-change-commands/");
+    const command =
+      path.startsWith("/sale/offer-quantity-change-commands/") ||
+      path.startsWith("/sale/offer-publication-commands/");
     const { res, data } = await request(sandbox + path, {
       method: !body ? "GET" : command ? "PUT" : "PATCH",
       headers: {
@@ -105,6 +107,10 @@ export function seller(env, store) {
     if (res.status === 401 && retry) return api(path, body, false);
     if (command && body && res.status === 409) return api(path);
     if (command && !body && res.status === 404) return null;
+    if (res.status === 404 && !body && path.startsWith("/sale/product-offers/"))
+      throw Object.assign(Error("Offer not found"), {
+        code: "OFFER_NOT_FOUND",
+      });
     if (!res.ok)
       throw Error(
         "Allegro " + res.status + " " + (data?.errors?.[0]?.code ?? "failed"),

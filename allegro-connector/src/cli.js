@@ -31,8 +31,14 @@ async function run() {
   )
     throw Error("Set CMSSY_ALLOW_WRITES=on only in a dedicated test workspace");
   const cms = cmssy(process.env.CMSSY_TOKEN, process.env);
+  const file = process.env.CMSSY_STOCK_LINKS_FILE;
+  if (file && process.env.CMSSY_STOCK_LINKS)
+    throw Error("Choose one stock mapping source");
   const app = await connect(api, cms, store, {
     ...process.env,
+    CMSSY_STOCK_LINKS: file
+      ? fs.readFileSync(file, "utf8")
+      : process.env.CMSSY_STOCK_LINKS,
     CMSSY_REPORT_TARGET: cms.integrationId,
     CMSSY_WORKSPACE: "hosted/" + process.env.CMSSY_WORKSPACE_ID,
   });

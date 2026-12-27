@@ -71,11 +71,25 @@ CMSSY_SYNC_REPORTS=on
 CMSSY_STOCK_LINKS='[{"offerId":"4001","recordId":"aaaaaaaaaaaaaaaaaaaaaaaa","sku":"QA-MUG"}]'
 ```
 
-Run `npm start -- watch` or schedule `npm start -- sync` every 15 seconds. The worker checks up to ten unique, active, non-variant offers at most once per minute even when no new order arrives. Leave the links unset to disable this feature. Stop the worker and check pending commands before changing links.
+Run `npm start -- watch` or schedule `npm start -- sync` every 15 seconds. The worker starts a sweep at most once per minute even when no new order arrives. Each sync handles ten links and persists its position. An order backlog takes priority. Leave the links unset to disable this feature. Stop the worker and check pending commands before changing links.
 
 - Two matching observations at least one minute apart trigger a signed quantity adjustment. A changed order cursor restarts the observation. The connector checks the event tail, stock and order mappings before writing. There is no transaction spanning both platforms.
 - PENDING means observation or a command in progress. UPDATED means a confirmed command and matching quantities. ALIGNED requires no change. Inspect Inventory in the connection reports and the per-offer results in the worker output. Identical reports repeat hourly.
-- REVIEW means check the mapping, stock source, pending orders and command history. A zero target, an inactive listing or incomplete history requires operator action. The example requires a matching imported sale and the entire seller history to fit in 100 checkout forms. Never discard .state or manually publish while a command is outstanding. An unknown command remains blocked until its outcome is resolved.
+- REVIEW means check the mapping, stock source, pending orders and command history. For positive adjustments the example requires a matching imported sale. It reads checkout forms in pages of 100 and stops on incomplete, duplicated or changing pages. Never discard .state or manually publish while a command is outstanding. An unknown command remains blocked until its outcome is resolved.
+
+#### Stockouts and replenishment
+
+For a matched active offer, a stable Cmssy availability of zero triggers a stock update to zero. Allegro ends the offer asynchronously. Leave the worker running. It verifies ENDED, EMPTY_STOCK and zero before recording the stockout. It can also track a sell-out after observing the same listing active and then both inventories at zero.
+
+When Cmssy has units again, the worker verifies the sales, sets stock on the ended listing, reads both inventories again and sends one ACTIVATE command for that same offer. It verifies the command and ACTIVE status on a later pass. A seller-ended listing, a changed mapping or an ambiguous write requires review. Never remove the journal to force a retry.
+
+To test in an isolated workspace with no reservations, note the original quantity, set stock to zero in Cmssy and wait for the listing to end. Restore the original stock in Cmssy only. Check the same offer ID, available quantity and Inventory report after several sweeps. Polling is asynchronous and does not guarantee protection from overselling between reads.
+
+#### Larger catalogs
+
+Set `CMSSY_STOCK_LINKS_FILE=/absolute/path/to/stock-links.json` instead of the inline setting. The file contains the same JSON array, without surrounding shell quotes. Keep offer IDs, record IDs and SKUs unique. Restart watch after edits. A changed mapping restarts the sweep. Progress survives process restarts. Each run logs its batch, and the dashboard receives the combined result after the final batch so a successful last page cannot hide earlier problems.
+
+At 15-second intervals, 1,000 offers take at least 100 syncs (about 25 minutes) per sweep plus API time. Allow two stable sweeps and confirmation for a correction. For faster processing on a large live shop, use an inventory change feed and durable workers instead of this Sandbox poller.
 
 ## Limits
 

@@ -461,7 +461,7 @@ export async function connect(api, cms, store, settings) {
       store.set(key, state);
     }
     if (links.length && page.read < 100) {
-      const rows = await monitored("INVENTORY", () =>
+      const batch = await monitored("INVENTORY", () =>
         inventory(
           {
             store,
@@ -470,13 +470,15 @@ export async function connect(api, cms, store, settings) {
             api,
             cms,
             inspect: (link) => inspectLink(link, true),
-            unsafe: (e) => e instanceof UnsafeStock,
+            unsafe: (e) =>
+              e instanceof UnsafeStock || e?.code === "OFFER_NOT_FOUND",
           },
           links,
         ),
       );
-      if (rows) {
-        page.inventory = rows;
+      if (batch) page.inventory = batch.rows;
+      if (batch?.summary) {
+        const rows = batch.summary;
         const result = rows.some((r) => r.status === "REVIEW")
           ? "REVIEW"
           : rows.some((r) => r.status === "PENDING")
@@ -550,7 +552,10 @@ export async function connect(api, cms, store, settings) {
       offerId: line.offer.id,
     });
   }
-  async function inspectLink({ recordId, sku, offerId }, active = false) {
+  async function inspectLink(
+    { recordId, sku, offerId },
+    includePublication = false,
+  ) {
     const product = await cms.product(recordId);
     safe(
       product?.id === recordId && !product.hasVariants && product.sku === sku,
@@ -561,7 +566,7 @@ export async function connect(api, cms, store, settings) {
       offer.id === offerId && offer.external?.id === sku,
       "Offer SKU changed",
     );
-    safe(!active || offer.publication?.status === "ACTIVE", "Inactive offer");
+
     const level = await cms.stock({ recordId });
     safe(
       level.recordId === recordId &&
@@ -578,7 +583,17 @@ export async function connect(api, cms, store, settings) {
       [before, available].every((n) => Number.isSafeInteger(n) && n >= 0),
       "Invalid stock",
     );
-    return { offerId: offer.id, before, available };
+    return {
+      offerId: offer.id,
+      before,
+      available,
+      ...(includePublication
+        ? {
+            publication: offer.publication?.status,
+            endedBy: offer.publication?.endedBy ?? null,
+          }
+        : {}),
+    };
   }
   async function stock(id, lineId, write = false) {
     const f = await form(id);
