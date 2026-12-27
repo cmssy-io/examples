@@ -1,5 +1,4 @@
 import type { ShippingAddressInput } from "../graphql/generated/graphql";
-import { createWriteQueue } from "./write-queue";
 
 const REGION_REQUIRED = new Set(["US", "CA", "AU"]);
 
@@ -34,11 +33,13 @@ export function isCompleteAddress(address: ShippingAddressInput): boolean {
   );
 }
 
-type SendAddress = (address: ShippingAddressInput) => Promise<boolean>;
+export type SendAddress = (
+  address: ShippingAddressInput,
+  isCurrent: () => boolean,
+) => Promise<boolean>;
 
 export function createAddressSync() {
   let sent: string | null = null;
-  const inOrder = createWriteQueue();
 
   return {
     holds(address: ShippingAddressInput): boolean {
@@ -55,12 +56,9 @@ export function createAddressSync() {
       const key = JSON.stringify(address);
       if (key === sent) return true;
       sent = key;
-      return inOrder(async () => {
-        if (sent !== key) return false;
-        const accepted = await send(address);
-        if (!accepted && sent === key) sent = null;
-        return accepted;
-      });
+      const accepted = await send(address, () => sent === key);
+      if (!accepted && sent === key) sent = null;
+      return accepted;
     },
   };
 }

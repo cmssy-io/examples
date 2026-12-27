@@ -241,6 +241,59 @@ it("keeps the delivery method picked while the address is still on its way", asy
   ).toBe(true);
 });
 
+it("saves a newer address before the delivery method picked after it", async () => {
+  const order: string[] = [];
+  const answers: (() => void)[] = [];
+  await open();
+  await fillWarsaw();
+  await fill("region", "NY");
+  actions.setShippingAddressAction.mockImplementation(({ country }) => {
+    order.push(country);
+    return new Promise((resolve) => {
+      answers.push(() => resolve(quoted));
+    });
+  });
+  actions.setShippingAction.mockImplementation(async (id) => {
+    order.push(id);
+    return picked;
+  });
+
+  await change("country", "US");
+  await change("country", "PL");
+  await act(async () => {
+    container
+      .querySelector<HTMLInputElement>('[name="shippingMethod"]')
+      ?.click();
+  });
+  expect(order).toEqual(["US"]);
+  await act(async () => answers[0]());
+  expect(order).toEqual(["US", "PL"]);
+  await act(async () => answers[1]());
+  expect(order).toEqual(["US", "PL", "courier"]);
+});
+
+it("skips a waiting address once the form no longer names one", async () => {
+  await open();
+  await fillWarsaw();
+  let answer: () => void = () => {};
+  actions.setShippingAddressAction.mockClear();
+  actions.setShippingAddressAction.mockReturnValueOnce(
+    new Promise((resolve) => {
+      answer = () => resolve(quoted);
+    }),
+  );
+
+  await fill("city", "Radom");
+  await fill("city", "Gdynia");
+  await change("country", "US");
+  await act(async () => answer());
+
+  expect(
+    actions.setShippingAddressAction.mock.calls.map(([sent]) => sent.city),
+  ).toEqual(["Radom"]);
+  expect(container.querySelector(".shop-error")).toBeNull();
+});
+
 it("asks the cart again when only the country changes", async () => {
   await open();
   await fillWarsaw();

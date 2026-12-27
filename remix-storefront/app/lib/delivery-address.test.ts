@@ -69,7 +69,7 @@ describe("createAddressSync", () => {
     const send = vi.fn(async () => true);
     const address = { ...warsaw, country: "US", region: "NY" };
     await createAddressSync().sync(address, send);
-    expect(send).toHaveBeenCalledExactlyOnceWith(address);
+    expect(send).toHaveBeenCalledExactlyOnceWith(address, expect.any(Function));
   });
 
   it("sends the same address once and a changed one again", async () => {
@@ -84,7 +84,7 @@ describe("createAddressSync", () => {
     expect(cart.holds(oslo)).toBe(false);
     await cart.sync(oslo, send);
     expect(send).toHaveBeenCalledTimes(2);
-    expect(send).toHaveBeenLastCalledWith(oslo);
+    expect(send).toHaveBeenLastCalledWith(oslo, expect.any(Function));
   });
 
   it("does not hold a refused address and sends it again", async () => {
@@ -96,45 +96,33 @@ describe("createAddressSync", () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
-  function slowCart() {
-    const answers: (() => void)[] = [];
+  it("tells a waiting write when a newer address replaced it", async () => {
+    const current: (() => boolean)[] = [];
     const send = vi.fn(
-      () =>
-        new Promise<boolean>((resolve) => {
-          answers.push(() => resolve(true));
-        }),
+      async (_address: ShippingAddressInput, isCurrent: () => boolean) => {
+        current.push(isCurrent);
+        return true;
+      },
     );
-    return { answers, send };
-  }
-
-  it("waits for the address in flight and then sends only the newest", async () => {
-    const { answers, send } = slowCart();
     const cart = createAddressSync();
-    void cart.sync(warsaw, send);
-    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-    const skipped = cart.sync({ ...warsaw, city: "Gdynia" }, send);
-    const done = cart.sync(oslo, send);
-    await Promise.resolve();
-    expect(send).toHaveBeenCalledTimes(1);
-
-    answers[0]();
-    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
-    answers[1]();
-    expect(await skipped).toBe(false);
-    expect(await done).toBe(true);
-    expect(send.mock.calls).toEqual([[warsaw], [oslo]]);
+    await cart.sync(warsaw, send);
+    expect(current[0]()).toBe(true);
+    await cart.sync(oslo, send);
+    expect(current.map((isCurrent) => isCurrent())).toEqual([false, true]);
   });
 
-  it("drops a waiting address once the form no longer names it", async () => {
-    const { answers, send } = slowCart();
+  it("tells a waiting write when the form no longer names an address", async () => {
+    let current = () => true;
+    const send = vi.fn(
+      async (_address: ShippingAddressInput, isCurrent: () => boolean) => {
+        current = isCurrent;
+        return true;
+      },
+    );
     const cart = createAddressSync();
-    void cart.sync(warsaw, send);
-    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-    const dropped = cart.sync(oslo, send);
+    await cart.sync(oslo, send);
     await cart.sync({ ...oslo, country: "US" }, send);
-
-    answers[0]();
-    expect(await dropped).toBe(false);
-    expect(send.mock.calls).toEqual([[warsaw]]);
+    expect(current()).toBe(false);
+    expect(cart.holds(oslo)).toBe(false);
   });
 });
