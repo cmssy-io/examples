@@ -651,6 +651,10 @@ W SDK sprawdź, czy `(await sales.check(document)).accountId` odpowiada
 żeby odczytać status powiązania. Przy `NEEDS_MAPPING` albo `blocked: true` operator musi
 rozwiązać problem, zanim konektor potwierdzi rozliczenie sprzedaży.
 
+Jako alternatywę dla importu przez CLI możesz wysłać poniższą mutację. Przykład dotyczy
+dwóch sztuk po 12,30 PLN brutto z VAT 23%. Wyślij dokładne dane zakupu, w tym identyfikator
+pozycji, nazwę, cenę i przeliczone sumy. Przy ponowieniu zachowaj cały dokument bez zmian.
+
 ```graphql
 mutation ImportSale($document: SaleDocumentInput!) {
   salesImport {
@@ -673,11 +677,11 @@ mutation ImportSale($document: SaleDocumentInput!) {
     "pricesIncludeTax": true,
     "taxRounding": "PER_LINE",
     "lines": [
-      { "id": "1", "name": "QA Mug", "sku": "QA-MUG", "quantity": 1, "unitPrice": 1230,
-        "discount": 0, "total": 1230, "tax": 230, "taxRate": 23,
+      { "id": "sale-7-1", "name": "QA Mug", "sku": "QA-MUG", "quantity": 2, "unitPrice": 1230,
+        "discount": 0, "total": 2460, "tax": 460, "taxRate": 23,
         "offer": { "namespace": "demo-offers", "externalOfferId": "offer-1" } }
     ],
-    "totals": { "subtotal": 1230, "discount": 0, "shipping": 0, "tax": 230, "total": 1230 }
+    "totals": { "subtotal": 2460, "discount": 0, "shipping": 0, "tax": 460, "total": 2460 }
   }
 }
 ```

@@ -646,6 +646,10 @@ Pass `offerSource: true` to both `sales.import` and `sales.result` to read attri
 For `NEEDS_MAPPING` or `blocked: true` an operator needs to resolve the issue before the connector
 can confirm sales reconciliation.
 
+Use the following mutation as an alternative to the CLI import. The sample assumes two units
+at PLN 12.30 each including 23% VAT. Send the actual purchase data, including the line ID,
+name, price and recalculated totals. Keep the entire document unchanged on retry.
+
 ```graphql
 mutation ImportSale($document: SaleDocumentInput!) {
   salesImport {
@@ -668,11 +672,11 @@ mutation ImportSale($document: SaleDocumentInput!) {
     "pricesIncludeTax": true,
     "taxRounding": "PER_LINE",
     "lines": [
-      { "id": "1", "name": "QA Mug", "sku": "QA-MUG", "quantity": 1, "unitPrice": 1230,
-        "discount": 0, "total": 1230, "tax": 230, "taxRate": 23,
+      { "id": "sale-7-1", "name": "QA Mug", "sku": "QA-MUG", "quantity": 2, "unitPrice": 1230,
+        "discount": 0, "total": 2460, "tax": 460, "taxRate": 23,
         "offer": { "namespace": "demo-offers", "externalOfferId": "offer-1" } }
     ],
-    "totals": { "subtotal": 1230, "discount": 0, "shipping": 0, "tax": 230, "total": 1230 }
+    "totals": { "subtotal": 2460, "discount": 0, "shipping": 0, "tax": 460, "total": 2460 }
   }
 }
 ```
