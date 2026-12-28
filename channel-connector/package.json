@@ -9,6 +9,7 @@
     "demo": "node scripts/demo.mjs",
     "doctor": "node --env-file-if-exists=.env scripts/doctor.mjs",
     "sync": "node --env-file-if-exists=.env scripts/sync.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs conformance/*.test.mjs",
+    "conformance": "node --test conformance/*.test.mjs"
   }
 }
