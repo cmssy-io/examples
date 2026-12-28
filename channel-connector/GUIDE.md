@@ -846,8 +846,8 @@ time and the last reading. `listing.unsettledCommands` lists them, also those of
 - **Offer IDs are case-sensitive.** `T1` and `t1` are two offers. Never change the case when storing,
   comparing or sending them.
 - **Include each line ID.** The `offerSource` field identifies the source of the sale. Supply the SKU
-  when known. Otherwise omit it and handle `NEEDS_MAPPING`. If the tax rate or amount is missing,
-  pause the import until the operator or the marketplace supplies it.
+  when known. Otherwise omit it and handle `NEEDS_MAPPING`. Use a verified tax rate and a supplied or
+  reliably calculated tax amount. Pause import if you cannot establish both.
 - **Separate offer and sale inventory.** With `EXTERNAL` policies the marketplace owns the offer's
   price and quantity and Cmssy sends no price or stock commands. `stock: { mode: LOCAL }` on a sale
   import is separate. Cmssy deducts tracked stock only when it can cover the entire order.
