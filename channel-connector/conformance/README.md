@@ -1,6 +1,6 @@
 # Conformance scenarios
 
-These 23 scenarios run the real connector between a strict model of Cmssy and a marketplace provider, break one thing at a time, and then count what actually happened on both sides. They are meant to be reused: keep the scenarios, swap the provider.
+The 23 provider scenarios run the real connector between a strict model of Cmssy and a marketplace provider, break one thing at a time, and then count what actually happened on both sides. They are meant to be reused: keep the scenarios, swap the provider.
 
 ```sh
 cd channel-connector
@@ -8,6 +8,8 @@ npm run conformance
 ```
 
 Node.js 22.12+, no dependencies, no network, no credentials. Each scenario works in its own temporary directory and removes it.
+
+Six additional [process recovery cases](recovery.test.mjs) fork the connector with a local marketplace and a shared Cmssy model. The real process and on-disk journal exercise locking and SIGKILL recovery. The seller, listing commands and delayed sale are simulated. See [the separate Sandbox run](../../allegro-connector/SANDBOX.md).
 
 ## What a pass means
 

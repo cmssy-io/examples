@@ -45,6 +45,8 @@ try {
 }
 ```
 
+See the [verified run and its limits](SANDBOX.md).
+
 ## Exercise one offer pair
 
 - Call `await engine.sync()` to announce the profile and process approved commands. In Cmssy start an import. Pass the operator's session with `id`, `accountId` and `candidateId` to `await engine.importOffers({ session, pass: 1 })`. Repeat for pass 2. Verify and bind A. Publish a priced B for the same SKU. Call sync after each command and check both offer IDs and prices.
