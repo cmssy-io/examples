@@ -2,6 +2,8 @@
 
 One seller, one isolated test workspace in your Cmssy account, PLN and simple SKUs with stock managed by Cmssy. The connector runs as a standalone Node.js process. Allegro is pinned to Sandbox. Cmssy writes are real and disabled by default. No npm package or runtime dependencies are required.
 
+For the separate listing workflow, see [Test listings on Allegro Sandbox](CHANNEL.md). It uses the sibling channel engine and requires its SDK setup.
+
 ## Try it offline
 
 From a checkout of [cmssy-io/examples](https://github.com/cmssy-io/examples), with Node.js 22.12+:

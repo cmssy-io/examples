@@ -6,10 +6,10 @@ const sandbox = "https://api.allegro.pl.allegrosandbox.pl";
 const media = "application/vnd.allegro.public.v1+json";
 const hosted = "https://api.cmssy.io/graphql";
 
-async function request(url, options) {
+async function request(url, options, redirect = "error") {
   const res = await fetch(url, {
     ...options,
-    redirect: "error",
+    redirect,
     signal: AbortSignal.timeout(25000),
   });
   const data = await res.json().catch(() => null);
@@ -81,15 +81,116 @@ export function seller(env, store) {
     }
     throw Error("Device login expired");
   }
-  async function api(path, body, retry = true) {
-    let a = required(store.get(key), "Run login");
-    if (a.until < Date.now() + 60000 || !retry)
-      a = save(
-        await grant("token", {
-          grant_type: "refresh_token",
-          refresh_token: a.refresh,
-        }),
+  async function token(force) {
+    const a = required(store.get(key), "Run login");
+    if (a.until >= Date.now() + 60000 && !force) return a;
+    return save(
+      await grant("token", {
+        grant_type: "refresh_token",
+        refresh_token: a.refresh,
+      }),
+    );
+  }
+  let verified = null;
+  /**
+   * One sandbox call, with the raw outcome left to the caller.
+   * request(method: "GET" | "POST" | "PATCH", path: string, body?: object)
+   *   => Promise<{ status: number, data: object | null,
+   *                location: string | null, retryAfter: number | null }>
+   * `location` is a same-origin path, `retryAfter` is whole seconds.
+   * Redirects are never followed. Only a GET is repeated, once, after a 401.
+   * A write goes out only with the token that GET /me last answered for. After
+   * a refresh or a new login GET /me is asked again and must name the same
+   * seller, else the write is not sent and the error has code SELLER_UNVERIFIED.
+   * Any other thrown error leaves the outcome of a write unknown.
+   */
+  async function sandboxRequest(
+    method,
+    path,
+    body,
+    { sellerId, deadlineMs } = {},
+  ) {
+    const write = method === "POST" || method === "PATCH";
+    required(
+      write
+        ? body && typeof body === "object"
+        : method === "GET" && body === undefined,
+      "Unsupported sandbox request",
+    );
+    const expected = sellerId ?? (write ? verified?.id : null);
+    let auth = await token(false);
+    const send = (target, payload) => {
+      required(
+        typeof path === "string" &&
+          /^\/[\w./~?=&%-]*$/.test(path) &&
+          !path.startsWith("//") &&
+          !/token|secret|authorization/i.test(path) &&
+          ![secret, auth.access, auth.refresh].some((v) => path.includes(v)),
+        "Unsafe sandbox path",
       );
+      return request(
+        sandbox + target,
+        {
+          method: payload ? method : "GET",
+          headers: {
+            authorization: "Bearer " + auth.access,
+            accept: media,
+            ...(payload && { "content-type": media }),
+          },
+          ...(payload && { body: JSON.stringify(payload) }),
+        },
+        "manual",
+      );
+    };
+    const checkSeller = async () => {
+      if (path === "/me" && !write) return;
+      if (!write && !sellerId) return;
+      if (
+        expected &&
+        verified?.access === auth.access &&
+        verified.id === expected
+      )
+        return;
+      const me = expected && (await send("/me"));
+      if (!expected || me?.res.status !== 200 || me.data?.id !== expected)
+        throw Object.assign(Error("The token is not verified for the seller"), {
+          code: "SELLER_UNVERIFIED",
+        });
+      verified = { access: auth.access, id: expected };
+    };
+    await checkSeller();
+    if (write && deadlineMs !== undefined && !(Date.now() < deadlineMs))
+      throw Object.assign(
+        Error("The command deadline passed before dispatch"),
+        { code: "DEADLINE_EXCEEDED" },
+      );
+    let { res, data } = await send(path, body);
+    if (res.status === 401 && !write) {
+      auth = await token(true);
+      await checkSeller();
+      ({ res, data } = await send(path));
+    }
+    if (path === "/me")
+      verified =
+        res.status === 200 && typeof data?.id === "string"
+          ? { access: auth.access, id: data.id }
+          : null;
+    const target = res.headers.get("location");
+    const next =
+      target && URL.canParse(target, sandbox) ? new URL(target, sandbox) : null;
+    const seconds = res.headers.get("retry-after") ?? "";
+    return {
+      status: res.status,
+      data,
+      location:
+        next?.origin === sandbox && !next.username && !next.password
+          ? next.pathname + next.search
+          : null,
+      retryAfter: /^\d{1,6}$/.test(seconds) ? Number(seconds) : null,
+    };
+  }
+  async function api(path, body, retry = true) {
+    const a = await token(!retry);
     const command =
       path.startsWith("/sale/offer-quantity-change-commands/") ||
       path.startsWith("/sale/offer-publication-commands/");
@@ -118,7 +219,7 @@ export function seller(env, store) {
     if (res.status === 202) return { pending: true };
     return required(data, "No Allegro response");
   }
-  return { login, api };
+  return { login, api, request: sandboxRequest };
 }
 
 export function cmssy(token, settings) {
