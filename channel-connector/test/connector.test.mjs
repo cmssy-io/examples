@@ -843,3 +843,15 @@ test("the scan never saves a cursor past work it could not afford", async (t) =>
   assert.equal(world.operator.command(second.commandId).status, "SUCCEEDED");
   assert.deepEqual(afters, [undefined, undefined]);
 });
+
+test("the operator cannot enqueue an end without an offer or publish twice", async (t) => {
+  const world = createWorld(t);
+  await world.ready();
+  const id = world.operator.createListing(MUG);
+  assert.throws(() => world.operator.queue(id, "END", "premature"), { code: "CONFLICT" });
+  const queued = world.operator.queue(id, "PUBLISH", "first");
+  await world.connector.sync();
+  assert.equal(world.operator.queue(id, "PUBLISH", "first").commandId, queued.commandId);
+  assert.throws(() => world.operator.queue(id, "PUBLISH", "duplicate"), { code: "CONFLICT" });
+  assert.equal((await offers(world)).length, 1);
+});

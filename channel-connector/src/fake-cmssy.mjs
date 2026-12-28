@@ -527,7 +527,13 @@ export function createFakeCmssy({
   function queue(listingId, operation, clientKey) {
     const listing = listings.get(listingId) ?? refuse("NOT_FOUND");
     const repeat = [...commands.values()].find((c) => c.clientKey === clientKey);
-    if (repeat) return view(repeat);
+    if (repeat) {
+      if (repeat.listingId !== listingId || repeat.operation !== operation) refuse("CONFLICT");
+      return view(repeat);
+    }
+    const binding = openBinding(listing);
+    if (operation === "PUBLISH" ? binding : !binding) refuse("CONFLICT");
+    if (operation === "UPDATE_PRICE" && !listing.price) refuse("UNAVAILABLE");
     if ([...commands.values()].some((c) => c.listingId === listingId && OPEN.has(c.status)))
       refuse("CONFLICT");
     if (!declares(operation)) refuse("UNSUPPORTED_CAPABILITY");
