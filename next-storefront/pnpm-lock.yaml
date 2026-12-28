@@ -9,13 +9,13 @@ importers:
   .:
     dependencies:
       '@cmssy/core':
-        specifier: 20.10.0
+        specifier: ^20.10.0
         version: 20.10.0
       '@cmssy/next':
-        specifier: 20.10.0
+        specifier: ^20.10.0
         version: 20.10.0(@cmssy/react@20.10.0(react@19.2.8))(next@16.3.1(@babel/core@7.29.7)(@types/node@26.2.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@cmssy/react':
-        specifier: 20.10.0
+        specifier: ^20.10.0
         version: 20.10.0(react@19.2.8)
       '@graphql-typed-document-node/core':
         specifier: 3.2.0
@@ -40,10 +40,10 @@ importers:
         version: 23.0.0(@types/node@26.2.0)
     devDependencies:
       '@cmssy/cli':
-        specifier: 20.10.0
+        specifier: ^20.10.0
         version: 20.10.0
       '@cmssy/eslint-plugin':
-        specifier: 20.10.0
+        specifier: ^20.10.0
         version: 20.10.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
       '@graphql-codegen/cli':
         specifier: ^7.2.0

@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@cmssy/core':
-        specifier: 20.9.0
-        version: 20.9.0
+        specifier: ^20.10.0
+        version: 20.10.0
       '@cmssy/react':
-        specifier: 20.9.0
-        version: 20.9.0(react@19.3.0)
+        specifier: ^20.10.0
+        version: 20.10.0(react@19.3.0)
       '@fontsource-variable/manrope':
         specifier: ^5.3.2
         version: 5.3.2
@@ -48,12 +48,12 @@ importers:
 
 packages:
 
-  '@cmssy/core@20.9.0':
-    resolution: {integrity: sha512-DofjBZoZuYJ3sOUTh7IGeaDEJNB0G7R1lFl+n1PGVXETdL2E/1+w0N1KmjI7azaVZsCow6TLUOrDY+BAE0SGJg==}
+  '@cmssy/core@20.10.0':
+    resolution: {integrity: sha512-gIizym7fcfbihU4Zn5QUu1+C0Uod9FwEZ09qB3peS3cfJ0mQpmYAGyxGjxCGmESibugSJ4iKxKzxRYys4xT5pA==}
     engines: {node: '>=20'}
 
-  '@cmssy/react@20.9.0':
-    resolution: {integrity: sha512-dwvDDaum+Pd7RDWLBfB2HuUh0chsBD+ze8QD9wwNWFZCBTXiwHJ64E/VVwi7CHCzQUrP2hGYnsimVrVu3h2OsA==}
+  '@cmssy/react@20.10.0':
+    resolution: {integrity: sha512-MtbHx5QbFmNQiRObyoJ8kRatMbcM0sr3N5mHqFQ+y7PtCH5fsJyr0s+vTJE0/01rIkC1+x1ZluO8k4JtcQCaIA==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^18.2.0 || ^19.0.0
@@ -455,14 +455,14 @@ packages:
 
 snapshots:
 
-  '@cmssy/core@20.9.0':
+  '@cmssy/core@20.10.0':
     dependencies:
       '@cmssy/types': 0.80.0
       jose: 6.2.12
 
-  '@cmssy/react@20.9.0(react@19.3.0)':
+  '@cmssy/react@20.10.0(react@19.3.0)':
     dependencies:
-      '@cmssy/core': 20.9.0
+      '@cmssy/core': 20.10.0
       '@cmssy/types': 0.80.0
       react: 19.3.0
 
