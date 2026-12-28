@@ -780,6 +780,8 @@ mutation ExternalPrice($accountId: ID!, $listingId: ID!, $revision: String!, $re
    `SUCCEEDED` with `namespace` and `externalOfferId` only. Send no `observedPrice` or
    `observedStock` and do not call `observeStock`.
 4. `END` and sale import work as in sections 6 and 8.
+5. Contract 1 also supports `IMPORT` and `UPDATE_CONTENT` for `SIMPLE`, next to `PUBLISH` and `END`.
+   Add them to the declaration only if the adapter carries them out.
 
 ## Pitfalls and recovery
 
@@ -829,6 +831,29 @@ time and the last reading. `listing.unsettledCommands` lists them, also those of
   them late.
 - **A scope on the connection is not enough.** The key needs it too. A new key starts without it.
 - **One process per account.** Two writers split the journal that makes a repeat safe.
+- **Import comes before assignment.** A new candidate taking over an existing catalog sends both
+  passes with `listings:import` before it receives the listing assignment or announces capabilities.
+- **Stop the old connection first.** Switch the previous system off outside Cmssy before
+  `freezeImport`. `previousStopped: true` only states that it was done.
+- **After takeover start fresh.** Reload the account settings to pick up the new
+  `listingAssignmentRevision`. The operator approves the content again on the new assignment,
+  including the explicit `sku` attribute, before publishing.
+- **The final import page can be repeated.** If the connection failed after the server accepted it,
+  resend the identical page while the session is open. Keep the same key throughout pass 2,
+  including retries. If the key changes during verification, restart the import.
+- **`MULTI_ENUM` has no `maxSelections` in v1.** Show the marketplace cap in the field `label` and
+  enforce it in the connector or on the marketplace before applying a change.
+- **Offer IDs are case-sensitive.** `T1` and `t1` are two offers. Never change the case when storing,
+  comparing or sending them.
+- **Include each line ID.** The `offerSource` field identifies the source of the sale. Supply the SKU
+  when known. Otherwise omit it and handle `NEEDS_MAPPING`. Use a verified tax rate and a supplied or
+  reliably calculated tax amount. Pause import if you cannot establish both.
+- **Separate offer and sale inventory.** With `EXTERNAL` policies the marketplace owns the offer's
+  price and quantity and Cmssy sends no price or stock commands. `stock: { mode: LOCAL }` on a sale
+  import is separate. Cmssy deducts tracked stock only when it can cover the entire order.
+  A shortage blocks the order without a partial deduction. Neither case writes to the marketplace.
+- **Verify uncertain writes.** Recover with the durable request key and a
+  read, then report what the marketplace shows. Without proof report `UNKNOWN`. No blind retry.
 
 | Code | What to do |
 | --- | --- |

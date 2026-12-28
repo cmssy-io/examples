@@ -785,6 +785,8 @@ mutation ExternalPrice($accountId: ID!, $listingId: ID!, $revision: String!, $re
    `SUCCEEDED` tylko z `namespace` i `externalOfferId`. Nie wysyłaj `observedPrice` ani
    `observedStock` i nie wywołuj `observeStock`.
 4. `END` i import sprzedaży działają jak w sekcjach 6 i 8.
+5. Kontrakt 1 obsługuje też `IMPORT` i `UPDATE_CONTENT` dla `SIMPLE`, obok `PUBLISH` i `END`.
+   Dodaj je do deklaracji tylko wtedy, gdy adapter je wykonuje.
 
 ## Pułapki i odzyskiwanie
 
@@ -836,6 +838,32 @@ przypisania.
 - **Zakres na połączeniu nie wystarczy.** Klucz też go potrzebuje. Nowy klucz zaczyna bez niego.
 - **Jeden proces na konto.** Dwa procesy zapisujące rozdzielają dziennik, dzięki któremu powtórka
   jest bezpieczna.
+- **Import przed przypisaniem.** Nowy kandydat przejmujący istniejący katalog wysyła oba przebiegi
+  z `listings:import`, zanim dostanie przypisanie ofert i zanim ogłosi możliwości.
+- **Najpierw zatrzymaj stare połączenie.** Poprzedni system wyłącz poza Cmssy, przed `freezeImport`.
+  `previousStopped: true` tylko potwierdza, że to zrobiono.
+- **Po przejęciu odśwież przypisanie.** Wczytaj ponownie ustawienia konta, żeby pobrać nowe
+  `listingAssignmentRevision`. Przed publikacją operator ponownie zatwierdza treść w nowym
+  przypisaniu, razem z jawnym atrybutem `sku`.
+- **Końcową stronę importu można powtórzyć.** Jeśli połączenie zerwało się po przyjęciu strony przez
+  serwer, wyślij identyczną stronę, dopóki sesja jest otwarta. Przez cały drugi przebieg, także
+  przy ponowieniach, używaj tego samego klucza. Po zmianie klucza w trakcie weryfikacji rozpocznij
+  import od nowa.
+- **`MULTI_ENUM` nie ma `maxSelections` w v1.** Limit kanału pokaż w `label` pola i egzekwuj
+  go w konektorze albo w kanale, zanim zastosujesz zmianę.
+- **W ID ofert wielkość liter ma znaczenie.** `T1` i `t1` to dwie oferty. Nie zmieniaj wielkości
+  liter przy zapisie, porównywaniu ani wysyłce.
+- **Podaj ID każdej pozycji.** Pole `offerSource` wskazuje źródło sprzedaży. Jeśli znasz SKU,
+  prześlij je. W przeciwnym razie pomiń pole i obsłuż `NEEDS_MAPPING`. Użyj potwierdzonej stawki
+  i podanej lub wiarygodnie obliczonej kwoty podatku. Wstrzymaj import, jeśli nie możesz ustalić obu.
+- **Rozdziel stan oferty i rozliczenie sprzedaży.** Przy zasadach `EXTERNAL` ceną i ilością
+  oferty zarządza marketplace, a Cmssy nie wysyła poleceń ceny ani stanu. `stock: { mode: LOCAL }`
+  przy imporcie sprzedaży działa osobno. Cmssy zmniejsza śledzony stan, gdy wystarczy go na całe
+  zamówienie. Przy niedoborze blokuje zamówienie bez częściowego rozchodu. W obu przypadkach
+  stan w kanale pozostaje bez zmian.
+- **Sprawdź wynik zapisu.** Odzyskaj wynik po trwałym kluczu
+  żądania i odczycie, potem zgłoś to, co pokazuje marketplace. Bez dowodu zgłoś `UNKNOWN`. Żadnych
+  ponowień na ślepo.
 
 | Kod | Co zrobić |
 | --- | --- |
