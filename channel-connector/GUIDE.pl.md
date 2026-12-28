@@ -846,7 +846,9 @@ przypisania.
   `listingAssignmentRevision`. Przed publikacją operator ponownie zatwierdza treść w nowym
   przypisaniu, razem z jawnym atrybutem `sku`.
 - **Końcową stronę importu można powtórzyć.** Jeśli połączenie zerwało się po przyjęciu strony przez
-  serwer, wyślij dokładnie tę samą stronę końcową jeszcze raz.
+  serwer, wyślij identyczną stronę, dopóki sesja jest otwarta. Przez cały drugi przebieg, także
+  przy ponowieniach, używaj tego samego klucza. Po zmianie klucza w trakcie weryfikacji rozpocznij
+  import od nowa.
 - **`MULTI_ENUM` nie ma `maxSelections` w v1.** Limit kanału pokaż w `label` pola i egzekwuj
   go w konektorze albo w kanale, zanim zastosujesz zmianę.
 - **W ID ofert wielkość liter ma znaczenie.** `T1` i `t1` to dwie oferty. Nie zmieniaj wielkości
@@ -856,8 +858,9 @@ przypisania.
   lub kwoty podatku, wstrzymaj import do czasu uzyskania danych od operatora lub z kanału.
 - **Rozdziel stan oferty i rozliczenie sprzedaży.** Przy zasadach `EXTERNAL` ceną i ilością
   oferty zarządza marketplace, a Cmssy nie wysyła poleceń ceny ani stanu. `stock: { mode: LOCAL }`
-  przy imporcie sprzedaży to osobna sprawa. Obniża stan produktu w Cmssy i niczego nie zapisuje na
-  marketplace'ie.
+  przy imporcie sprzedaży działa osobno. Cmssy zmniejsza śledzony stan, gdy wystarczy go na całe
+  zamówienie. Przy niedoborze blokuje zamówienie bez częściowego rozchodu. W obu przypadkach
+  stan w kanale pozostaje bez zmian.
 - **Sprawdź wynik zapisu.** Odzyskaj wynik po trwałym kluczu
   żądania i odczycie, potem zgłoś to, co pokazuje marketplace. Bez dowodu zgłoś `UNKNOWN`. Żadnych
   ponowień na ślepo.

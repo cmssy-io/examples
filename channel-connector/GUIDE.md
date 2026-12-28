@@ -839,7 +839,8 @@ time and the last reading. `listing.unsettledCommands` lists them, also those of
   `listingAssignmentRevision`. The operator approves the content again on the new assignment,
   including the explicit `sku` attribute, before publishing.
 - **The final import page can be repeated.** If the connection failed after the server accepted it,
-  send exactly the same final page again.
+  resend the identical page while the session is open. Keep the same key throughout pass 2,
+  including retries. If the key changes during verification, restart the import.
 - **`MULTI_ENUM` has no `maxSelections` in v1.** Show the marketplace cap in the field `label` and
   enforce it in the connector or on the marketplace before applying a change.
 - **Offer IDs are case-sensitive.** `T1` and `t1` are two offers. Never change the case when storing,
@@ -849,7 +850,8 @@ time and the last reading. `listing.unsettledCommands` lists them, also those of
   pause the import until the operator or the marketplace supplies it.
 - **Separate offer and sale inventory.** With `EXTERNAL` policies the marketplace owns the offer's
   price and quantity and Cmssy sends no price or stock commands. `stock: { mode: LOCAL }` on a sale
-  import is separate. It lowers the product's stock in Cmssy and writes nothing to the marketplace.
+  import is separate. Cmssy deducts tracked stock only when it can cover the entire order.
+  A shortage blocks the order without a partial deduction. Neither case writes to the marketplace.
 - **Verify uncertain writes.** Recover with the durable request key and a
   read, then report what the marketplace shows. Without proof report `UNKNOWN`. No blind retry.
 
