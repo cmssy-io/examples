@@ -239,8 +239,27 @@ export function createConnector({
   const reporting = (key, entry, report, reason) =>
     record(key, { ...entry, state: "REPORTING", report, reason });
 
+  // Reserve time to persist the receipt and report back on the same lease.
+  const budgetFor = (entry) => ({
+    deadlineMs: Date.parse(entry.leaseUntil) - LEASE_MARGIN_MS,
+  });
+
+  async function refreshDecision(commandId) {
+    const key = commandKey(commandId);
+    const previous = journal.get(key);
+    if (previous?.state !== "UNKNOWN") throw new Error("No unresolved command");
+    const remote = await listings.command({ accountId, commandId });
+    const fields = ["commandId", "listingId", "operation", "contractVersion", "assignmentRevision", "listingRevision"];
+    if (remote?.accountId !== accountId ||
+        fields.some((field) => remote[field] !== previous.command[field]))
+      throw new Error("Operator decision belongs to a different command");
+    if (!["SUCCEEDED", "REJECTED"].includes(remote.status)) return "UNKNOWN";
+    await record(key, { state: "DONE", command: previous.command, outcome: remote.status });
+    return remote.status;
+  }
+
   async function reconcileWrite(key, entry) {
-    const result = await marketplace.result(key);
+    const result = await marketplace.result(key, budgetFor(entry));
     if (result) return record(key, { ...entry, state: "APPLIED", result });
     return reporting(key, entry, { outcome: "UNKNOWN" }, "WRITE_OUTCOME_UNKNOWN");
   }
@@ -269,7 +288,7 @@ export function createConnector({
       return record(key, { state: "UNKNOWN", command, reason: "LEASE_LOST", applied: false });
     let result;
     try {
-      result = await marketplace.apply(key, planned.action);
+      result = await marketplace.apply(key, planned.action, budgetFor(entry));
     } catch (error) {
       if (error instanceof MarketplaceError)
         return reporting(key, applying, refusal(error, payload));
@@ -596,7 +615,15 @@ export function createConnector({
   async function importSale(saleId) {
     const sale = await marketplace.sale(saleId);
     if (!sale) throw new Error("The marketplace has no such sale");
-    const document = saleDocument(sale, identity);
+    const document = marketplace.documentForSale
+      ? await marketplace.documentForSale(sale)
+      : saleDocument(sale, identity);
+    if (document?.saleId !== saleId ||
+        document.source?.marketplace !== identity.marketplace ||
+        document.source.account !== identity.account ||
+        !document.lines?.length ||
+        document.lines.some((line) => line.offer?.namespace !== identity.namespace))
+      throw new Error("Sale identity does not match the marketplace");
     await verifyAccount(document);
     const key = keyOf("sale", saleId);
     const sent = digest(document);
@@ -622,9 +649,11 @@ export function createConnector({
       saleId,
       status: imported.status,
       orderId: imported.orderId,
-      offers: imported.lines.map((line) => line.offerSource.status),
+      offers: imported.lines.map((line) => line.offerSource?.status ?? "UNKNOWN"),
     };
-    const complete = imported.status === "IMPORTED" && imported.orderId && !imported.blocked;
+    const attributed = !marketplace.documentForSale ||
+      (view.offers.length === document.lines.length && view.offers.every((status) => status === "MATCHED"));
+    const complete = imported.status === "IMPORTED" && imported.orderId && !imported.blocked && attributed;
     await record(key, { state: complete ? "DONE" : "WAITING", sent, sale: view });
     return view;
   }
@@ -701,5 +730,5 @@ export function createConnector({
     return { ok: checks.every((check) => check.status !== "FAIL"), checks };
   }
 
-  return { doctor, verifyAccount, sync, observeStock, importOffers, importSale };
+  return { doctor, verifyAccount, sync, observeStock, importOffers, importSale, refreshDecision };
 }

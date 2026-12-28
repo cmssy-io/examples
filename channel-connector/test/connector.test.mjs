@@ -868,3 +868,68 @@ test("the demo resets quantity evidence when a binding ends", async (t) => {
   await world.connector.sync();
   assert.throws(() => world.operator.queue(listingId, "UPDATE_STOCK", "fill"), { code: "UNAVAILABLE" });
 });
+
+test("write and recovery share one deadline, and only a matching operator decision clears UNKNOWN", async (t) => {
+  const w = createWorld(t);
+  const { commandId } = await queued(w);
+  const deadlines = [];
+  w.marketplace.apply = async (_key, _action, options) => {
+    deadlines.push(options?.deadlineMs);
+    throw Error("lost");
+  };
+  w.marketplace.result = async (_key, options) => {
+    deadlines.push(options?.deadlineMs);
+    return null;
+  };
+  await w.connector.sync();
+  const remote = w.operator.command(commandId);
+  assert.equal(remote.status, "UNKNOWN");
+  assert.equal(deadlines.length, 2);
+  assert.ok(deadlines[0] > w.clock().getTime());
+  assert.equal(deadlines[0], deadlines[1]);
+  assert.equal(await w.connector.refreshDecision(commandId), "UNKNOWN");
+  w.cmssy.listings.command = async () => ({ ...remote, status: "REJECTED", accountId: "foreign" });
+  await assert.rejects(w.connector.refreshDecision(commandId), /different command/);
+  assert.equal(w.entry(commandId).state, "UNKNOWN");
+  w.cmssy.listings.command = async () => ({ ...remote, status: "REJECTED" });
+  assert.equal(await w.connector.refreshDecision(commandId), "REJECTED");
+  assert.deepEqual((await w.connector.sync()).needsOperator, []);
+  assert.equal(deadlines.length, 2);
+});
+
+test("mapped documents cannot substitute another checkout, seller or namespace", async (t) => {
+  const w = createWorld(t);
+  const identity = w.marketplace.identity();
+  const sale = { id: "s1", offerId: "123", quantity: 2, unitPrice: 1200, currency: "PLN", taxRate: 23 };
+  w.marketplace.sale = async () => sale;
+  const valid = saleDocument(sale, identity);
+  for (const change of [{ saleId: "s2" }, { source: { ...valid.source, account: "other" } },
+    { lines: [{ ...valid.lines[0], offer: { namespace: "other", externalOfferId: "123" } }] }]) {
+    w.marketplace.documentForSale = async () => ({ ...valid, ...change });
+    await assert.rejects(w.connector.importSale("s1"), /identity/);
+  }
+  assert.equal(w.journal.entries().length, 0);
+});
+
+test("an unmatched mapped checkout keeps stock reconciliation pending until attribution", async (t) => {
+  const w = createWorld(t);
+  await w.ready();
+  const { listingId, offerId } = await w.published();
+  w.operator.setOnHand("MUG-1", 10);
+  const input = { listingId, externalOfferId: offerId };
+  await w.connector.observeStock(input);
+  w.operator.queue(listingId, "UPDATE_STOCK", "give-stock");
+  await w.connector.sync();
+  const sale = w.marketplace.buy(offerId, 1);
+  w.marketplace.documentForSale = async (item) => saleDocument(item, w.marketplace.identity());
+  const receipt = (status) => ({
+    status: "IMPORTED", orderId: "order", blocked: false,
+    lines: [{ offerSource: { status } }],
+  });
+  w.cmssy.sales.import = async () => receipt("UNMATCHED");
+  await w.connector.importSale(sale.id);
+  assert.equal((await w.connector.observeStock(input)).reconciled, false);
+  w.cmssy.sales.result = async () => receipt("MATCHED");
+  await w.connector.importSale(sale.id);
+  assert.equal((await w.connector.observeStock(input)).reconciled, true);
+});
