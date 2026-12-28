@@ -10,9 +10,12 @@ Node.js 22.12+, plain npm, no runtime dependency besides the Cmssy SDK in real m
 cd channel-connector
 npm run demo
 npm test
+npm run conformance  # just the provider scenarios
 ```
 
 Nothing is installed and no environment is read. The demo injects an in-memory Cmssy and walks one lifecycle: capabilities, categories and a schema, a publication with a price, a stock change, a content update, a second offer with the same SKU, a crash in the middle of a write, an offer import, a historical sale and an end.
+
+See [Conformance](./conformance/README.md) to test another marketplace adapter.
 
 ## Connect a workspace
 
