@@ -844,9 +844,9 @@ time and the last reading. `listing.unsettledCommands` lists them, also those of
   enforce it in the connector or on the marketplace before applying a change.
 - **Offer IDs are case-sensitive.** `T1` and `t1` are two offers. Never change the case when storing,
   comparing or sending them.
-- **Supply line and product identifiers.** `offerSource` does not replace the line ID and SKU, so send them
-  on every sale line. Send only tax facts the marketplace or the operator provides and never invent
-  a missing rate or amount.
+- **Include each line ID.** The `offerSource` field identifies the source of the sale. Supply the SKU
+  when known. Otherwise omit it and handle `NEEDS_MAPPING`. If the tax rate or amount is missing,
+  pause the import until the operator or the marketplace supplies it.
 - **Separate offer and sale inventory.** With `EXTERNAL` policies the marketplace owns the offer's
   price and quantity and Cmssy sends no price or stock commands. `stock: { mode: LOCAL }` on a sale
   import is separate. It lowers the product's stock in Cmssy and writes nothing to the marketplace.

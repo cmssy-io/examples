@@ -851,9 +851,9 @@ przypisania.
   go w konektorze albo w kanale, zanim zastosujesz zmianę.
 - **W ID ofert wielkość liter ma znaczenie.** `T1` i `t1` to dwie oferty. Nie zmieniaj wielkości
   liter przy zapisie, porównywaniu ani wysyłce.
-- **Podaj ID pozycji i SKU.** `offerSource` nie zastępuje ID pozycji ani SKU, więc podawaj je
-  w każdej pozycji sprzedaży. Wysyłaj tylko dane podatkowe podane przez marketplace albo operatora
-  i wstrzymaj import, jeśli brakuje stawki lub kwoty.
+- **Podaj ID każdej pozycji.** Pole `offerSource` wskazuje źródło sprzedaży. Jeśli znasz SKU,
+  prześlij je. W przeciwnym razie pomiń pole i obsłuż `NEEDS_MAPPING`. Jeśli brakuje stawki
+  lub kwoty podatku, wstrzymaj import do czasu uzyskania danych od operatora lub z kanału.
 - **Rozdziel stan oferty i rozliczenie sprzedaży.** Przy zasadach `EXTERNAL` ceną i ilością
   oferty zarządza marketplace, a Cmssy nie wysyła poleceń ceny ani stanu. `stock: { mode: LOCAL }`
   przy imporcie sprzedaży to osobna sprawa. Obniża stan produktu w Cmssy i niczego nie zapisuje na
