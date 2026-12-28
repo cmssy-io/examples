@@ -200,7 +200,10 @@ export function createCmssyModel({ clock }) {
           (report.externalOfferId != null && report.externalOfferId !== bound.externalOfferId)
         )
           refuse("CONFLICT");
-        if (c.operation === "END") bound.validTo = at;
+        if (c.operation === "END") {
+          bound.validTo = at;
+          listing.channel = null;
+        }
       }
       if (report.observedPrice)
         listing.price = {
@@ -597,6 +600,7 @@ export function createCmssyModel({ clock }) {
 
   const operator = {
     integration({ workspaceId, integrationId, scopes }) {
+      if (actor(workspaceId, integrationId)) return;
       integrations.set(workspaceId + "/" + integrationId, {
         enabled: true,
         scopes: new Set(scopes),

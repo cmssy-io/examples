@@ -855,3 +855,16 @@ test("the operator cannot enqueue an end without an offer or publish twice", asy
   assert.throws(() => world.operator.queue(id, "PUBLISH", "duplicate"), { code: "CONFLICT" });
   assert.equal((await offers(world)).length, 1);
 });
+
+test("the demo resets quantity evidence when a binding ends", async (t) => {
+  const world = createWorld(t);
+  await world.ready();
+  const { listingId, offerId } = await world.published();
+  world.operator.setOnHand("MUG-1", 5);
+  await world.connector.observeStock({ listingId, externalOfferId: offerId });
+  world.operator.queue(listingId, "END", "retire");
+  await world.connector.sync();
+  world.operator.queue(listingId, "PUBLISH", "replace");
+  await world.connector.sync();
+  assert.throws(() => world.operator.queue(listingId, "UPDATE_STOCK", "fill"), { code: "UNAVAILABLE" });
+});

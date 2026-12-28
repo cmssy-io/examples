@@ -1,6 +1,6 @@
 # Conformance scenarios
 
-These 19 scenarios run the real connector between a strict model of Cmssy and a marketplace provider, break one thing at a time, and then count what actually happened on both sides. They are meant to be reused: keep the scenarios, swap the provider.
+These 23 scenarios run the real connector between a strict model of Cmssy and a marketplace provider, break one thing at a time, and then count what actually happened on both sides. They are meant to be reused: keep the scenarios, swap the provider.
 
 ```sh
 cd channel-connector
@@ -30,6 +30,10 @@ A pass does **not** mean the connector works against a Cmssy server. The model i
 
 | Scenario | Fault | Must hold |
 | --- | --- | --- |
+| Provider key replay | same CREATE sent twice directly | One offer and the original ID |
+| Republish after END | previous quantity still fresh | New binding requires its own reading |
+| Shared integration | another seller added after revocation | No restored access |
+| Suspended connector | restart during a pause before apply | Old connector cannot write |
 | Write accepted, then the process is killed or the answer is lost | after `marketplace.apply` | One offer, one settlement with the first lease, the price read back |
 | Report answer lost | after `reportCommand` | The repeat is identical, one quantity write, Cmssy holds the quantity and version read back |
 | Payload `UNSUPPORTED_OPERATION`, `UNSUPPORTED_VERSION` or `INVALID_PAYLOAD` | `usable: false` | No write, the command is reported `REJECTED` |

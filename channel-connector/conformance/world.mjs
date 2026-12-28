@@ -101,7 +101,11 @@ export function openWorld(adapter, t) {
       release();
       const journal = adapter.openJournal({ dir, scope: config.scope });
       let dead = false;
-      release = once(() => journal.close());
+      const stop = once(() => {
+        dead = true;
+        journal.close();
+      });
+      release = stop;
       const run = {
         kill() {
           dead = true;
@@ -173,7 +177,7 @@ export function openWorld(adapter, t) {
             faults["journal.put:after"]?.(entry, run);
           },
           entries: () => (alive(), journal.entries()),
-          close: () => release(),
+          close: stop,
         },
       });
       return Object.assign(run, {

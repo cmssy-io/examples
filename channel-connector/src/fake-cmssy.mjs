@@ -344,7 +344,10 @@ export function createFakeCmssy({
         (externalOfferId !== null && binding.externalOfferId !== externalOfferId)
       )
         refuse("CONFLICT");
-      if (c.operation === "END") binding.validTo = now();
+      if (c.operation === "END") {
+        binding.validTo = now();
+        listing.stock = null;
+      }
     }
     if (observedPrice)
       listing.price = {

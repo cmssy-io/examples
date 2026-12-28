@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { LEASE_MS } from "./cmssy-model.mjs";
-import { lostAnswer, once, openWorld } from "./world.mjs";
+import { lostAnswer, once, openWorld, ProcessKilled } from "./world.mjs";
 
 const PRICE = { amountMinor: 4900, currency: "PLN" };
 const SDK_SHAPE =
@@ -48,6 +48,67 @@ export function defineConformance(adapter) {
     );
 
   describe("channel connector conformance", () => {
+    it("deduplicates an accepted create key at the provider", async (t) => {
+      const shop = openWorld(adapter, t).tenant();
+      const action = {
+        type: "CREATE",
+        offer: { ...adapter.category, sku: "REPEAT", title: "Repeated create", price: PRICE },
+      };
+      const key = "conformance-repeat";
+      const first = await shop.provider.apply(key, structuredClone(action));
+      const repeated = await shop.provider.apply(key, structuredClone(action));
+      assert.ok(first.externalOfferId);
+      assert.equal(repeated.externalOfferId, first.externalOfferId);
+      assert.equal((await shop.provider.result(key)).externalOfferId, first.externalOfferId);
+      assert.deepEqual((await shop.offers()).map((o) => o.id), [first.externalOfferId]);
+    });
+
+    it("requires a fresh quantity reading after ending and republishing", async (t) => {
+      const world = openWorld(adapter, t);
+      const shop = world.tenant();
+      const run = shop.start();
+      const { listingId, offerId } = await publish(shop, run, "RETURN");
+      await run.observeStock({ listingId, externalOfferId: offerId });
+      world.advance(1000);
+      shop.submit(listingId, "END");
+      await run.sync();
+      world.advance(1000);
+      shop.submit(listingId, "PUBLISH", { price: PRICE });
+      await run.sync();
+      const next = shop.listing(listingId).offer.externalOfferId;
+      assert.notEqual(next, offerId);
+      assert.throws(() => shop.submit(listingId, "UPDATE_STOCK", { quantity: 4 }), { code: "UNAVAILABLE" });
+      await setQuantity(shop, run, { listingId, offerId: next }, 4);
+    });
+
+    it("keeps revoked access when a second seller shares the integration", async (t) => {
+      const world = openWorld(adapter, t);
+      const shop = world.tenant();
+      shop.revoke("catalog:content");
+      world.tenant({ account: 2, registeredAs: "other-seller" });
+      const { commandId } = queuePublish(shop, "DENIED");
+      const summary = await shop.start().sync();
+      assert.equal(summary.commands[0].reason, "FORBIDDEN");
+      assert.equal(shop.command(commandId).status, "PENDING");
+      assert.deepEqual(await shop.offers(), []);
+    });
+
+    it("a restarted connector fences off a suspended run", async (t) => {
+      const world = openWorld(adapter, t);
+      const shop = world.tenant();
+      const { commandId } = queuePublish(shop, "STOP");
+      let replacement;
+      const run = shop.start({
+        "marketplace.apply:before": async () => {
+          world.advance(LEASE_MS);
+          replacement = await shop.start().sync();
+        },
+      });
+      await assert.rejects(run.sync(), ProcessKilled);
+      assert.deepEqual(replacement.needsOperator, [commandId]);
+      assert.deepEqual(await shop.offers(), []);
+    });
+
     for (const [name, fault, observed] of [
       [
         "the process is killed",
@@ -314,7 +375,7 @@ export function defineConformance(adapter) {
           if (entry.state === "CLAIMED") process.kill();
         },
       });
-      await assert.rejects(run.sync(), { name: "ProcessKilled" });
+      await assert.rejects(run.sync(), ProcessKilled);
       shop.revoke("listings:commands");
       await quietly(shop.start().sync());
 
