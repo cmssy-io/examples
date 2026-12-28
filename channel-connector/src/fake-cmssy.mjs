@@ -496,10 +496,15 @@ export function createFakeCmssy({
       refuse("BAD_USER_INPUT");
     const soldAt = Date.parse(document.soldAt);
     const matched = lines.map((line) => ({ line, ...attribute(line, soldAt) }));
-    const mapped = matched.every((m) => m.listing && (products.get(m.listing.sku) ?? 0) >= m.line.quantity);
+    const required = new Map();
+    for (const { line } of matched) {
+      if (!Number.isSafeInteger(line.quantity) || line.quantity < 1) refuse("BAD_USER_INPUT");
+      required.set(line.sku, (required.get(line.sku) ?? 0) + line.quantity);
+    }
+    const mapped = matched.every(({ listing }) => listing) &&
+      [...required].every(([sku, quantity]) => products.get(sku) >= quantity);
     if (mapped)
-      for (const { line, listing } of matched)
-        products.set(listing.sku, (products.get(listing.sku) ?? 0) - line.quantity);
+      for (const [sku, quantity] of required) products.set(sku, products.get(sku) - quantity);
     const sale = {
       id: id(),
       saleId,
@@ -523,6 +528,8 @@ export function createFakeCmssy({
     const listing = listings.get(listingId) ?? refuse("NOT_FOUND");
     const repeat = [...commands.values()].find((c) => c.clientKey === clientKey);
     if (repeat) return view(repeat);
+    if ([...commands.values()].some((c) => c.listingId === listingId && OPEN.has(c.status)))
+      refuse("CONFLICT");
     if (!declares(operation)) refuse("UNSUPPORTED_CAPABILITY");
     const priced =
       operation === "UPDATE_PRICE" || (operation === "PUBLISH" && listing.price);

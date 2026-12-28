@@ -157,3 +157,35 @@ test("a failed save leaves no receipt in memory", async (t) => {
   assert.equal(await market.result("failed"), null);
   assert.deepEqual((await market.offers()).items, []);
 });
+
+test("rejects fractional and invalid purchases before changing stock", async (t) => {
+  const market = openMarketplace({ dir: tmp(t), scope: "s1" });
+  const { id } = market.seed({ ...MUG, quantity: 5, price: PLN(100) });
+  for (const n of [NaN, 1.5, "2", Infinity])
+    assert.throws(() => market.buy(id, n), MarketplaceError);
+  assert.equal((await market.offer(id)).quantity, 5);
+});
+
+test("a purchase invalidates a pending replenishment on a sibling offer", async (t) => {
+  const market = openMarketplace({ dir: tmp(t), scope: "s1" });
+  const a = market.seed({ ...MUG, price: PLN(100), quantity: 12 });
+  const b = market.seed({ ...MUG, price: PLN(100) });
+  market.buy(a.id, 3);
+  await assert.rejects(market.apply("stock", {
+    type: "QUANTITY", offerId: b.id, quantity: 12, ifVersion: b.version,
+  }), { code: "VERSION_MISMATCH" });
+  assert.equal((await market.offer(b.id)).quantity, 0);
+});
+
+test("persists the rename to the marketplace directory before returning", async (t) => {
+  const dir = tmp(t);
+  const market = openMarketplace({ dir, scope: "s1" });
+  const sync = fs.fsyncSync;
+  let durable = false;
+  t.mock.method(fs, "fsyncSync", (fd) => {
+    if (fs.fstatSync(fd).isDirectory() && fs.existsSync(join(dir, "marketplace.json"))) durable = true;
+    return sync(fd);
+  });
+  await market.apply("create", create);
+  assert.equal(durable, true);
+});

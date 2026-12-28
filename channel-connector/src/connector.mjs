@@ -319,8 +319,13 @@ export function createConnector({
         ...report,
       });
       if (receipt?.commandId !== command.commandId || receipt.accountId !== accountId ||
-          receipt.status !== report.outcome)
+          receipt.listingId !== command.listingId)
         throw new Error("Missing or inconsistent command receipt");
+      // A replay can return the operator's decision after an UNKNOWN report.
+      if (report.outcome === "UNKNOWN" && ["SUCCEEDED", "REJECTED"].includes(receipt.status))
+        return record(key, { state: "DONE", command, outcome: receipt.status });
+      if (receipt.status !== report.outcome)
+        throw new Error("Inconsistent command receipt status");
     } catch (error) {
       if (isOutcomeUnknown(error)) throw error;
       return record(key, {
@@ -457,21 +462,28 @@ export function createConnector({
     await reportSchemas(await announce(summary), summary);
     const budget = () => maxCommands - summary.commands.length;
     const retries = [];
+    const fresh = [];
     scan: for await (const page of walk("openCommands", PAGE))
       for (const item of page.items) {
-        if (budget() <= 0) break scan;
+        if (fresh.length >= budget() && retries.length) break scan;
         const previous = journal.get(commandKey(item.commandId));
         const waits = item.retryAfter && Date.parse(item.retryAfter) > clock().getTime();
         if (item.status !== "PENDING" || waits) continue;
-        if (!previous) summary.commands.push(await settle(item));
+        if (!previous) fresh.push(item);
         else if (previous.state === "REFUSED") retries.push(item);
       }
-    // Scan new work first, then retry the least recently refused claims.
+    // Alternate queues, including across single-command scans.
     const lastAttempt = (item) => journal.get(commandKey(item.commandId)).attemptedAt ?? 0;
-    for (const item of retries.sort((a, b) => lastAttempt(a) - lastAttempt(b))) {
-      if (budget() <= 0) break;
+    retries.sort((a, b) => lastAttempt(a) - lastAttempt(b));
+    const turn = keyOf("turn");
+    let retry = journal.get(turn)?.retry ?? false;
+    const competing = fresh.length && retries.length;
+    while (budget() > 0 && (fresh.length || retries.length)) {
+      const item = (retry ? retries : fresh).shift() ?? (retry ? fresh : retries).shift();
       summary.commands.push(await settle(item));
+      retry = !retry;
     }
+    if (competing) journal.put(turn, { retry });
     summary.needsOperator = commandEntries()
       .filter(([, entry]) => entry.state === "UNKNOWN")
       .map(([, entry]) => entry.command.commandId);

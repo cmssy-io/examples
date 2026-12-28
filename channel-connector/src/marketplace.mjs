@@ -95,6 +95,12 @@ export function openMarketplace({
       const data = JSON.stringify(state);
       fs.writeFileSync(tmp, data, { mode: 0o600, flag: "wx", flush: true });
       fs.renameSync(tmp, file);
+      const directory = fs.openSync(dir, "r");
+      try {
+        fs.fsyncSync(directory);
+      } finally {
+        fs.closeSync(directory);
+      }
       committed = data;
     } catch (error) {
       state = JSON.parse(committed);
@@ -209,9 +215,13 @@ export function openMarketplace({
     },
     buy(offerId, quantity, soldAt = now()) {
       const offer = live(offerId);
-      if (!isMoney(offer.price) || quantity < 1 || quantity > offer.quantity)
+      if (!isMoney(offer.price) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > offer.quantity)
         refuse("OUT_OF_STOCK");
       setQuantity(offer, offer.quantity - quantity);
+      // Sibling offers share the stock pool. Invalidate their pending writes too.
+      for (const other of Object.values(state.offers))
+        if (other !== offer && other.sku === offer.sku && other.state !== "ENDED")
+          other.version = next("v");
       const id = next("sale");
       state.sales[id] = {
         id,

@@ -189,11 +189,11 @@ test("updates content and price, then ends the offer", async (t) => {
   await world.ready();
   const { listingId, offerId } = await world.published();
   world.operator.edit(listingId, { title: "Blue mug 300 ml", price: PLN(5200) });
-  world.operator.queue(listingId, "UPDATE_CONTENT", "content-1");
-  world.operator.queue(listingId, "UPDATE_PRICE", "price-1");
-  world.operator.queue(listingId, "END", "end-1");
   const states = [];
-  for (let i = 0; i < 3; i++) states.push(...(await world.connector.sync()).commands);
+  for (const operation of ["UPDATE_CONTENT", "UPDATE_PRICE", "END"]) {
+    world.operator.queue(listingId, operation, operation + "-1");
+    states.push(...(await world.connector.sync()).commands);
+  }
   assert.deepEqual(
     states.map((c) => [c.operation, c.state, c.outcome]),
     [
@@ -762,4 +762,56 @@ test("an empty report receipt cannot settle an applied command", async (t) => {
   await world.connector.sync();
   assert.equal(world.operator.command(commandId).status, "SUCCEEDED");
   assert.equal((await offers(world)).length, 1);
+});
+
+test("cannot queue work against a binding about to end", async (t) => {
+  const world = createWorld(t);
+  await world.ready();
+  const { listingId } = await world.published();
+  world.operator.queue(listingId, "END", "end");
+  assert.throws(() => world.operator.queue(listingId, "PUBLISH", "replace"), { code: "CONFLICT" });
+});
+
+test("stock is reserved for the sum of all lines of a SKU", async (t) => {
+  const world = createWorld(t);
+  await world.ready();
+  const { offerId } = await world.published();
+  world.operator.setOnHand("MUG-1", 3);
+  const document = saleDocument({
+    id: "pair", sku: "MUG-1", title: MUG.title, offerId, quantity: 2, taxRate: 0,
+    unitPrice: 10, currency: "PLN", soldAt: world.clock().toISOString(),
+  }, world.marketplace.identity());
+  document.lines.push({ ...document.lines[0], id: "second" });
+  document.totals.subtotal = document.totals.total = 40;
+  const result = await world.cmssy.sales.import({ document, stock: { mode: "LOCAL" } });
+  assert.equal(result.orderId, null);
+  assert.equal(world.operator.onHand("MUG-1"), 3);
+});
+
+test("a refused claim gets a turn even with a steady stream of new work", async (t) => {
+  const world = createWorld(t);
+  const { commandId } = await queued(world);
+  world.failOnce("cmssy.claimCommand:before", Object.assign(new Error("busy"), { code: "CONFLICT" }));
+  await world.connector.sync();
+  for (let n = 0; n < 2; n++) {
+    world.operator.queue(world.operator.createListing({ ...MUG, price: null }), "PUBLISH", "extra-" + n);
+    await world.connector.sync({ maxCommands: 1 });
+  }
+  assert.equal(world.operator.command(commandId).status, "SUCCEEDED");
+});
+
+test("the operator can settle UNKNOWN before a lost report response is retried", async (t) => {
+  const world = createWorld(t);
+  const { commandId } = await queued(world);
+  world.failOnce("marketplace.apply:before");
+  world.failOnce("cmssy.reportCommand:after");
+  await assert.rejects(world.connector.sync(), /connection reset/);
+  const receipt = world.operator.command(commandId);
+  assert.equal(receipt.status, "UNKNOWN");
+  world.restart();
+  world.cmssy.listings.reportCommand = async () => ({ ...receipt, status: "REJECTED" });
+  const result = await world.connector.sync();
+  assert.equal(result.commands[0].outcome, "REJECTED");
+  assert.deepEqual(result.needsOperator, []);
+  assert.deepEqual(await offers(world), []);
 });

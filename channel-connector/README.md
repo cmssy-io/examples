@@ -96,7 +96,7 @@ The connector calls the SDK as `cmssy.listings.<operation>({ ...arguments })` wi
 
 - `doctor()` returns `{ ok, checks: [{ name, status, detail }] }`. `ok` is false on any `FAIL`.
 - `sync()` returns `{ announced, categories, schemas, commands: [{ commandId, operation, state, outcome?, reason? }], needsOperator: [commandId] }`.
-- `observeStock()` returns `{ quantity, sourceVersion, observedAt, reconciled }`. `reconciled` is true when every sale of the offer is imported and no sale landed during the read. Only then it sends `salesReconciledThrough`.
+- `observeStock()` returns `{ quantity, sourceVersion, observedAt, reconciled }`. `reconciled` is true when every sale on the account through the first read is imported and the offer version stayed stable. Only then it sends `salesReconciledThrough`.
 - `importOffers()` returns `{ pass, pages, offers }`, `importSale()` returns `{ saleId, status, orderId, offers }`.
 - A journal entry of a command moves `CLAIMING → CLAIMED → APPLYING → APPLIED → REPORTING → DONE`, or ends in `UNKNOWN` with a `reason` and `applied` (`true`, `false` or `null` when nobody knows). `REFUSED` is a claim that did not happen, and may be claimed again. Keys are `<workspace>/<account>/command/<id>`, `.../import/<session>/<pass>/<page>`, `.../sale/<id>` and `.../categories`.
 
