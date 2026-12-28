@@ -465,12 +465,14 @@ export function createConnector({
     const fresh = [];
     scan: for await (const page of walk("openCommands", PAGE))
       for (const item of page.items) {
-        if (fresh.length >= budget() && retries.length) break scan;
+        if (budget() <= 0) break scan;
         const previous = journal.get(commandKey(item.commandId));
         const waits = item.retryAfter && Date.parse(item.retryAfter) > clock().getTime();
         if (item.status !== "PENDING" || waits) continue;
         if (!previous) fresh.push(item);
         else if (previous.state === "REFUSED") retries.push(item);
+        // Closing the iterator early keeps its cursor before unprocessed work.
+        if (fresh.length >= budget()) break scan;
       }
     // Alternate queues, including across single-command scans.
     const lastAttempt = (item) => journal.get(commandKey(item.commandId)).attemptedAt ?? 0;

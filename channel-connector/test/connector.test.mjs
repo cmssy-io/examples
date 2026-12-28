@@ -826,3 +826,20 @@ test("rejects excess import pages before submitting any part", async (t) => {
   await assert.rejects(world.connector.importOffers({ session, pass: 1, pageSize: 1 }), /500 pages/);
   assert.equal(count(world, "submitImportPage"), 0);
 });
+
+test("the scan never saves a cursor past work it could not afford", async (t) => {
+  const world = createWorld(t);
+  await world.ready();
+  const first = world.operator.queue(world.operator.createListing(MUG), "PUBLISH", "head");
+  const second = world.operator.queue(world.operator.createListing(MUG), "PUBLISH", "next");
+  const afters = [];
+  world.cmssy.listings.openCommands = async ({ after }) => {
+    afters.push(after);
+    const items = after ? [] : [first, second].map((c) => world.operator.command(c.commandId));
+    return { items, nextCursor: String(Number(after ?? 0) + 1) };
+  };
+  await world.connector.sync({ maxCommands: 1 });
+  await world.connector.sync({ maxCommands: 1 });
+  assert.equal(world.operator.command(second.commandId).status, "SUCCEEDED");
+  assert.deepEqual(afters, [undefined, undefined]);
+});
