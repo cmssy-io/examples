@@ -4,11 +4,18 @@ How a marketplace connector works with Cmssy listings: who does what, which scop
 what every step sends and how to recover when an answer is lost. [README](./README.md) describes the
 example code. Polish: [GUIDE.pl.md](./GUIDE.pl.md).
 
-> **Preview.** The public API does not expose `listing` yet. The demo runs offline.
-> For `doctor` and `sync` use a compatible server, such as a local build. An operator can check
-> `query { listing { commandsEnabled } }`. If it returns `false`, command calls return `UNAVAILABLE`.
+> **Preview.** The hosted `listing` API is a gated preview. Only permitted workspaces gain access.
+> If the field is absent, the API is incompatible. A present field does not imply access.
+> The demo still runs offline.
 >
-> Use an isolated, empty workspace and a new test account. The marketplace runs on disk, but
+> An operator with `integrations:view` and `models:view` can check `query { listing { commandsEnabled } }`. A denied
+> answer can also mean the rollout is not enabled for the workspace. `false` means commands are
+> disabled and command calls return `UNAVAILABLE`.
+>
+> `doctor` needs a permitted workspace, the account assigned to the integration for sales and
+> for listings, and the scopes on both the connection and the key.
+>
+> Use a separate empty test workspace enabled for listings and a new test account. The marketplace runs on disk, but
 > `sync` writes to Cmssy. It can replace the account's entire capability declaration and category
 > tree and mark real commands as executed against the simulator.
 
@@ -123,6 +130,7 @@ contract versions 1, 2 and 3. Repeating `sync` immediately with no changes shoul
 | Send one pass of an offer import | `npm run sync -- import "$SESSION_JSON" PASS` | Section 7 |
 | Import one sale | `npm run sync -- sale SALE_ID` | Section 8 |
 | `PAUSE`, `RESUME`, variant offers | Not declared by the example | GraphQL contract only |
+| A declaration of contract 1 alone | Not declared by the example | [Contract 1 only adapter](#contract-1-only-adapter) |
 | Signals (`listing.command`, `listing.changed`) | Not used, `sync` polls | Section 9 |
 | Every operator step | Never | Cmssy panel or a session |
 
@@ -137,10 +145,13 @@ or claiming `PUBLISH` or `UPDATE_CONTENT`.
 | --- | --- | --- |
 | Configuration refused | A non-loopback URL lacks HTTPS, does not end in `/graphql` or carries credentials | Correct `CMSSY_API_URL` |
 | Missing SDK or `This @cmssy/core lacks listings` | `npm ci` ran after the SDK was installed | Install the tarball again |
-| `FORBIDDEN` "Listing access denied" | Wrong `CMSSY_ACCOUNT_ID`, account not assigned to this integration, scope missing on the connection **or** on the key, connection disabled. One answer for all of them | Operator checks `listingIntegrationId` and both scope lists |
+| `Cannot query field "listing"` | Server lacks the listing API | Check the address and API version |
+| `UNAUTHORIZED` "Invalid integration token" | Invalid key or disabled connection | Operator checks connection status and key validity |
+| `FORBIDDEN` "Operation outside integration scope" | Operation or field outside the grant | Check the query and scopes on both the connection and the key |
+| `FORBIDDEN` "Listing access denied" | Listings disabled for the workspace, wrong account or insufficient access | Operator checks workspace access, `CMSSY_ACCOUNT_ID`, `listingIntegrationId` and both scope lists |
 | Status `MISSING` | Nothing announced under this assignment yet | `npm run sync` |
 | Status `WITHDRAWN` | The last declaration was empty | Announce again |
-| `UNAVAILABLE` on `openCommands` | Listing commands are off on this server | Use a preview server |
+| `UNAVAILABLE` on `openCommands` | Listing commands are disabled | Stop. The operator checks `commandsEnabled`. The connector cannot enable them |
 | `STALE_ASSIGNMENT` | The operator reassigned the account | Read `effectiveCapabilities` again and use the new `assignmentRevision` |
 | `FORBIDDEN` on claiming `PUBLISH` or `UPDATE_CONTENT` only | No `catalog:content` on the connection or the key | Operator grants it |
 | Operator gets `UNSUPPORTED_CAPABILITY` | The operation and kind are not declared, or the price or stock contract is missing | Announce them |
@@ -185,7 +196,7 @@ may do elsewhere in the API:
 | `catalog:content` | `models:view`, `media:view` |
 | `sales:import` | `orders:view`, `orders:manage` |
 
-**Operator only:** `salesImport.createAccount`, `assignAccount`, `assignListingIntegration`,
+**Operator only:** `listing.commandsEnabled`, `salesImport.createAccount`, `assignAccount`, `assignListingIntegration`,
 `listing.approveContentMapping`, `requestSchema`, `ensureDraft`, `saveDraft`, `validate`,
 `setPricePolicy`, `setStockPolicy`, `publish`, `update`, `updatePrice`, `updateStock`, `pause`,
 `resume`, `end`, `startImport`, `reviewImport`, `freezeImport`, `activateImport`, `cancelImport`,
@@ -712,6 +723,63 @@ is shown once. A signal names what changed and nothing else:
 ```
 
 Read the command with the key. A signal can be late, doubled or lost, so scan `openCommands` as well.
+
+## Contract 1 only adapter
+
+Use this for an adapter whose price and quantity are managed outside Cmssy. The reference connector
+above declares contracts 2 and 3 and its instructions stay as written. The example CLI always
+announces 2 and 3, so apply these steps in your own adapter.
+
+1. **Connector** announces contract 1 with `PUBLISH` and `END`. `PUBLISH` requires `END` for the
+   same kind. Leave out `priceContractVersion`, `stockContractVersion`, `UPDATE_PRICE` and
+   `UPDATE_STOCK`. `expectedRevision` is the current `declarationRevision`.
+
+```json
+{
+  "input": {
+    "accountId": "665f1c2ab7e4d90012ab34cd",
+    "contractVersion": 1,
+    "assignmentRevision": 1,
+    "expectedRevision": 0,
+    "operations": [
+      { "operation": "PUBLISH", "kinds": ["SIMPLE"] },
+      { "operation": "END", "kinds": ["SIMPLE"] }
+    ]
+  }
+}
+```
+
+2. **Operator** reads `priceState` and passes the current `priceRevision` as `revision` to the
+   mutation below. Use an operator session with `integrations:view`, `models:view`, `models:edit`
+   and `models:publish`. Publication also requires `media:view`. Leave the stock
+   policy at its default `EXTERNAL`. Omit `expectedPriceRevision` on `publish`. This declaration
+   does not support `updatePrice` or `updateStock`.
+
+```graphql
+query ReadPrice($accountId: ID!, $listingId: ID!) {
+  listing {
+    priceState(accountId: $accountId, listingId: $listingId) { mode priceRevision conflict }
+  }
+}
+
+mutation ExternalPrice($accountId: ID!, $listingId: ID!, $revision: String!, $resolve: Boolean) {
+  listing {
+    setPricePolicy(
+      accountId: $accountId, listingId: $listingId,
+      mode: "EXTERNAL", expectedPriceRevision: $revision, resolveConflict: $resolve
+    ) { mode priceRevision conflict }
+  }
+}
+```
+
+   Omit `resolve` when `conflict` is false. If it is true, check the channel price. Only if you
+   accept it, pass `resolve: true` with the current revision. Choosing `EXTERNAL` alone leaves
+   the conflict in place. Confirm `conflict: false` before publishing.
+
+3. **Connector** claims `PUBLISH` with `contractVersion` 1. Expect no `price` in the payload. Report
+   `SUCCEEDED` with `namespace` and `externalOfferId` only. Send no `observedPrice` or
+   `observedStock` and do not call `observeStock`.
+4. `END` and sale import work as in sections 6 and 8.
 
 ## Pitfalls and recovery
 

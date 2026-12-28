@@ -4,12 +4,18 @@ Jak konektor marketplace'u współpracuje z ofertami w Cmssy: kto co robi, jakie
 wywołanie, co wysyła każdy krok i jak wrócić do pracy po utraconej odpowiedzi. [README](./README.md)
 opisuje kod przykładu. Wersja angielska: [GUIDE.md](./GUIDE.md).
 
-> **Wersja zapoznawcza.** Publiczne API nie obsługuje jeszcze pola `listing`.
-> Demo działa lokalnie. Do `doctor` i `sync` potrzebujesz wersji serwera z tym polem, np. lokalnej.
-> Operator może sprawdzić `query { listing { commandsEnabled } }`. Przy `false` operacje na
-> poleceniach zwracają `UNAVAILABLE`.
+> **Wersja zapoznawcza.** API ofert działa tylko w wybranych workspace’ach.
+> Brak pola `listing` oznacza niezgodną wersję API. Samo pole w schemacie nie gwarantuje dostępu.
+> Demo działa lokalnie.
 >
-> Użyj osobnego, pustego workspace’u i nowego konta testowego. Marketplace w przykładzie jest
+> Operator z uprawnieniami `integrations:view` i `models:view` może sprawdzić `query { listing { commandsEnabled } }`.
+> Odmowa może też oznaczać, że funkcja nie została włączona dla workspace’u. `false` oznacza
+> wyłączone polecenia, a operacje na poleceniach zwracają wtedy `UNAVAILABLE`.
+>
+> `doctor` wymaga dopuszczonego workspace’u, konta przypisanego do integracji dla sprzedaży
+> i dla ofert oraz zakresów na połączeniu i na kluczu.
+>
+> Użyj osobnego, pustego workspace’u testowego z włączonymi ofertami i nowego konta testowego. Marketplace w przykładzie jest
 > symulatorem na dysku, ale `sync` zapisuje dane w Cmssy. Może zastąpić całą deklarację możliwości
 > i drzewo kategorii konta oraz potwierdzić wykonanie prawdziwych poleceń w symulatorze.
 
@@ -23,7 +29,7 @@ opisuje kod przykładu. Wersja angielska: [GUIDE.md](./GUIDE.md).
 
 Konektor nigdy nie przechowuje poświadczeń operatora. Kroku oznaczonego niżej jako **operator** nie da
 się wykonać kluczem, niezależnie od jego zakresów. Gdy konektorowi brakuje uprawnienia, nadaje je
-operator.
+operator. Konektor nie omija tego ograniczenia.
 
 ## Przebieg
 
@@ -124,6 +130,7 @@ kontraktów 1, 2 i 3. Powtórzenie `sync` od razu bez zmian nie powinno skutkowa
 | Wysłanie jednego przebiegu importu ofert | `npm run sync -- import "$SESSION_JSON" PASS` | Sekcja 7 |
 | Import jednej sprzedaży | `npm run sync -- sale SALE_ID` | Sekcja 8 |
 | `PAUSE`, `RESUME`, oferty z wariantami | Przykład ich nie deklaruje | Tylko kontrakt GraphQL |
+| Deklaracja samego kontraktu 1 | Przykład jej nie wysyła | [Adapter tylko z kontraktem 1](#adapter-tylko-z-kontraktem-1) |
 | Sygnały (`listing.command`, `listing.changed`) | Nieużywane, `sync` odpytuje | Sekcja 9 |
 | Każdy krok operatora | Nigdy | Panel Cmssy albo sesja |
 
@@ -138,10 +145,13 @@ mapowaniem lub przejęcie `PUBLISH` albo `UPDATE_CONTENT`.
 | --- | --- | --- |
 | Konfiguracja odrzucona | Adres poza lokalnym komputerem nie używa HTTPS, nie kończy się na `/graphql` albo zawiera poświadczenia | Popraw `CMSSY_API_URL` |
 | Brak SDK lub `This @cmssy/core lacks listings` | `npm ci` uruchomiono po instalacji SDK | Zainstaluj archiwum ponownie |
-| `FORBIDDEN` "Listing access denied" | Złe `CMSSY_ACCOUNT_ID`, konto nieprzypisane do tej integracji, brak zakresu na połączeniu **albo** na kluczu, połączenie wyłączone. Jedna odpowiedź na wszystkie przypadki | Operator sprawdza `listingIntegrationId` i obie listy zakresów |
+| `Cannot query field "listing"` | Serwer nie obsługuje ofert | Sprawdź adres i wersję API |
+| `UNAUTHORIZED` "Invalid integration token" | Klucz jest nieważny lub połączenie wyłączone | Operator sprawdza połączenie i ważność klucza |
+| `FORBIDDEN` "Operation outside integration scope" | Niedozwolona operacja lub pole | Sprawdź zapytanie i zakresy na połączeniu oraz kluczu |
+| `FORBIDDEN` "Listing access denied" | Oferty wyłączone w workspace, niewłaściwe konto lub brak uprawnień | Operator sprawdza dostęp do ofert, `CMSSY_ACCOUNT_ID`, `listingIntegrationId` i oba zestawy zakresów |
 | Status `MISSING` | W tym przypisaniu nic jeszcze nie ogłoszono | `npm run sync` |
 | Status `WITHDRAWN` | Ostatnia deklaracja była pusta | Ogłoś ponownie |
-| `UNAVAILABLE` przy `openCommands` | Polecenia ofert są na tym serwerze wyłączone | Użyj serwera zapoznawczego |
+| `UNAVAILABLE` przy `openCommands` | Polecenia ofert są wyłączone | Przestań. Operator sprawdza `commandsEnabled`. Konektor ich nie włączy |
 | `STALE_ASSIGNMENT` | Operator zmienił przypisanie konta | Odczytaj `effectiveCapabilities` ponownie i użyj nowego `assignmentRevision` |
 | `FORBIDDEN` tylko przy przejmowaniu `PUBLISH` lub `UPDATE_CONTENT` | Brak `catalog:content` na połączeniu albo kluczu | Operator go nadaje |
 | Operator dostaje `UNSUPPORTED_CAPABILITY` | Operacja i rodzaj nie są zadeklarowane albo brakuje kontraktu ceny lub stanu | Ogłoś je |
@@ -186,7 +196,7 @@ klucz może zrobić w pozostałej części API:
 | `catalog:content` | `models:view`, `media:view` |
 | `sales:import` | `orders:view`, `orders:manage` |
 
-**Tylko operator:** `salesImport.createAccount`, `assignAccount`, `assignListingIntegration`,
+**Tylko operator:** `listing.commandsEnabled`, `salesImport.createAccount`, `assignAccount`, `assignListingIntegration`,
 `listing.approveContentMapping`, `requestSchema`, `ensureDraft`, `saveDraft`, `validate`,
 `setPricePolicy`, `setStockPolicy`, `publish`, `update`, `updatePrice`, `updateStock`, `pause`,
 `resume`, `end`, `startImport`, `reviewImport`, `freezeImport`, `activateImport`, `cancelImport`,
@@ -718,6 +728,63 @@ pokazywany raz. Sygnał nazywa to, co się zmieniło, i nic więcej:
 
 Polecenie odczytaj kluczem. Sygnał może się spóźnić, zdublować albo zginąć, więc skanuj także
 `openCommands`.
+
+## Adapter tylko z kontraktem 1
+
+Dla adaptera, w którym ceną i ilością zarządza się poza Cmssy. Konektor referencyjny opisany wyżej
+deklaruje kontrakty 2 i 3 i jego instrukcje pozostają bez zmian. CLI z przykładu zawsze ogłasza
+kontrakty 2 i 3, więc wykonaj te kroki we własnym adapterze.
+
+1. **Konektor** ogłasza kontrakt 1 z `PUBLISH` i `END`. `PUBLISH` wymaga `END` dla tego samego
+   rodzaju. Pomiń `priceContractVersion`, `stockContractVersion`, `UPDATE_PRICE` i `UPDATE_STOCK`.
+   `expectedRevision` to bieżące `declarationRevision`.
+
+```json
+{
+  "input": {
+    "accountId": "665f1c2ab7e4d90012ab34cd",
+    "contractVersion": 1,
+    "assignmentRevision": 1,
+    "expectedRevision": 0,
+    "operations": [
+      { "operation": "PUBLISH", "kinds": ["SIMPLE"] },
+      { "operation": "END", "kinds": ["SIMPLE"] }
+    ]
+  }
+}
+```
+
+2. **Operator** odczytuje `priceState` i przekazuje aktualne `priceRevision` jako `revision`
+   do mutacji poniżej. Potrzebuje sesji z uprawnieniami `integrations:view`, `models:view`,
+   `models:edit` i `models:publish`. Sama publikacja wymaga dodatkowo `media:view`.
+   Domyślna polityka stanu pozostaje `EXTERNAL`. Przy `publish` pomija `expectedPriceRevision`.
+   Ta deklaracja nie obsługuje `updatePrice` ani `updateStock`.
+
+```graphql
+query ReadPrice($accountId: ID!, $listingId: ID!) {
+  listing {
+    priceState(accountId: $accountId, listingId: $listingId) { mode priceRevision conflict }
+  }
+}
+
+mutation ExternalPrice($accountId: ID!, $listingId: ID!, $revision: String!, $resolve: Boolean) {
+  listing {
+    setPricePolicy(
+      accountId: $accountId, listingId: $listingId,
+      mode: "EXTERNAL", expectedPriceRevision: $revision, resolveConflict: $resolve
+    ) { mode priceRevision conflict }
+  }
+}
+```
+
+   Pomiń zmienną `resolve`, gdy `conflict` ma wartość `false`. Przy `true` sprawdź cenę w kanale.
+   Tylko jeśli akceptujesz tę cenę, przekaż `resolve: true` i bieżącą rewizję. Sam wybór
+   `EXTERNAL` nie usuwa konfliktu. Przed publikacją potwierdź `conflict: false`.
+
+3. **Konektor** przejmuje `PUBLISH` z `contractVersion` 1. Ładunek nie zawiera `price`. Zgłoś
+   `SUCCEEDED` tylko z `namespace` i `externalOfferId`. Nie wysyłaj `observedPrice` ani
+   `observedStock` i nie wywołuj `observeStock`.
+4. `END` i import sprzedaży działają jak w sekcjach 6 i 8.
 
 ## Pułapki i odzyskiwanie
 
