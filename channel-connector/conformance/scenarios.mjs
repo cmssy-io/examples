@@ -50,17 +50,17 @@ export function defineConformance(adapter) {
   describe("channel connector conformance", () => {
     it("deduplicates an accepted create key at the provider", async (t) => {
       const shop = openWorld(adapter, t).tenant();
-      const action = {
-        type: "CREATE",
-        offer: { ...adapter.category, sku: "REPEAT", title: "Repeated create", price: PRICE },
-      };
-      const key = "conformance-repeat";
-      const first = await shop.provider.apply(key, structuredClone(action));
-      const repeated = await shop.provider.apply(key, structuredClone(action));
-      assert.ok(first.externalOfferId);
-      assert.equal(repeated.externalOfferId, first.externalOfferId);
-      assert.equal((await shop.provider.result(key)).externalOfferId, first.externalOfferId);
-      assert.deepEqual((await shop.offers()).map((o) => o.id), [first.externalOfferId]);
+      let create;
+      const run = shop.start({
+        "marketplace.apply:before": (action) => { create = structuredClone(action); },
+      });
+      const { offerId } = await publish(shop, run, "REPEAT");
+      const [{ key }] = shop.sent("marketplace.apply");
+      assert.equal(create.type, "CREATE");
+      const repeated = await shop.provider.apply(key, create);
+      assert.equal(repeated.externalOfferId, offerId);
+      assert.equal((await shop.provider.result(key)).externalOfferId, offerId);
+      assert.deepEqual((await shop.offers()).map((o) => o.id), [offerId]);
     });
 
     it("requires a fresh quantity reading after ending and republishing", async (t) => {
