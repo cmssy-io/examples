@@ -10,7 +10,8 @@
     "astro-storefront",
     "remix-storefront",
     "vite-spa",
-    "catalog-import"
+    "catalog-import",
+    "channel-connector"
   ],
   "excludeFolders": [
     "node_modules",
