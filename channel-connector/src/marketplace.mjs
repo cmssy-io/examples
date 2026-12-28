@@ -95,17 +95,25 @@ export function openMarketplace({
       const data = JSON.stringify(state);
       fs.writeFileSync(tmp, data, { mode: 0o600, flag: "wx", flush: true });
       fs.renameSync(tmp, file);
-      const directory = fs.openSync(dir, "r");
-      try {
-        fs.fsyncSync(directory);
-      } finally {
-        fs.closeSync(directory);
-      }
       committed = data;
+      pendingSync = true;
+      syncDirectory();
     } catch (error) {
       state = JSON.parse(committed);
       if (!readOnly) fs.rmSync(tmp, { force: true });
       throw error;
+    }
+  }
+
+  let pendingSync = false;
+  function syncDirectory() {
+    if (!pendingSync) return;
+    const directory = fs.openSync(dir, "r");
+    try {
+      fs.fsyncSync(directory);
+      pendingSync = false;
+    } finally {
+      fs.closeSync(directory);
     }
   }
   const next = (prefix) => prefix + "-" + ++state.sequence;
@@ -178,7 +186,10 @@ export function openMarketplace({
     categories: read("categories", () => CATEGORIES),
     schema: read("schema", (categoryId) => SCHEMAS[categoryId]),
     offer: read("offer", (offerId) => state.offers[offerId]),
-    result: read("result", (key) => state.requests[key]),
+    result: read("result", (key) => {
+      syncDirectory();
+      return state.requests[key];
+    }),
     sale: read("sale", (saleId) => state.sales[saleId]),
     sales: read("sales", (offerId) =>
       Object.values(state.sales).filter((sale) => offerId === undefined || sale.offerId === offerId),
@@ -205,6 +216,7 @@ export function openMarketplace({
         };
         save();
       }
+      syncDirectory();
       await faults?.("marketplace.apply:after", action);
       return copy(state.requests[key]);
     },

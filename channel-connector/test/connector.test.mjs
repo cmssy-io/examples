@@ -815,3 +815,14 @@ test("the operator can settle UNKNOWN before a lost report response is retried",
   assert.deepEqual(result.needsOperator, []);
   assert.deepEqual(await offers(world), []);
 });
+
+test("rejects excess import pages before submitting any part", async (t) => {
+  const { world, session } = await importable(t);
+  world.marketplace.offers = async () => ({
+    items: Array.from({ length: 501 }, (_, i) => ({ id: String(i), state: "ACTIVE" })),
+    next: null,
+  });
+  world.failOnce("cmssy.submitImportPage:before");
+  await assert.rejects(world.connector.importOffers({ session, pass: 1, pageSize: 1 }), /500 pages/);
+  assert.equal(count(world, "submitImportPage"), 0);
+});

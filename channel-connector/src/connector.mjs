@@ -545,6 +545,7 @@ export function createConnector({
     }));
     const checkpoint = digest(stable);
     const pages = chunk(stable, pageSize);
+    if (pages.length > 500) throw new Error("Imports support at most 500 pages");
     for (const [page, rows] of pages.entries()) {
       const final = page === pages.length - 1;
       const key = keyOf("import", sessionId, pass, page);

@@ -189,3 +189,19 @@ test("persists the rename to the marketplace directory before returning", async 
   await market.apply("create", create);
   assert.equal(durable, true);
 });
+
+test("failed directory sync never rolls back a visible rename", async (t) => {
+  const dir = tmp(t);
+  const market = openMarketplace({ dir, scope: "s1" });
+  const sync = fs.fsyncSync;
+  const fault = t.mock.method(fs, "fsyncSync", (fd) => {
+    if (fs.fstatSync(fd).isDirectory()) throw new Error("sync failed");
+    return sync(fd);
+  });
+  await assert.rejects(market.apply("original", create), /sync failed/);
+  fault.mock.restore();
+  await market.apply("next", create);
+  const reopened = openMarketplace({ dir, scope: "s1" });
+  assert.equal((await reopened.result("original"))?.externalOfferId, "offer-1");
+  assert.equal((await reopened.result("next"))?.externalOfferId, "offer-2");
+});
