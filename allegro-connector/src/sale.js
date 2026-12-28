@@ -103,3 +103,53 @@ export function sale(form, account, settings = {}) {
     totals,
   };
 }
+
+const PRECISIONS = [
+  ["MILLISECOND", /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/],
+  ["SECOND", /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/],
+];
+
+function soldAtPrecision(form, soldAt) {
+  for (const { boughtAt } of form.lineItems) {
+    required(
+      typeof boughtAt === "string" && Number.isFinite(Date.parse(boughtAt)),
+      "Invalid purchase date",
+    );
+    if (PRECISIONS.some(([, pattern]) => pattern.test(boughtAt)))
+      required(
+        new Date(boughtAt).toISOString() ===
+          boughtAt.replace(/(\d\d:\d\d:\d\d)Z$/, "$1.000Z"),
+        "Invalid purchase date",
+      );
+  }
+  const earliest = form.lineItems
+    .map((item) => item.boughtAt)
+    .filter((at) => new Date(at).toISOString() === soldAt)
+    .map((at) => PRECISIONS.findIndex(([, format]) => format.test(at)));
+  const coarsest = earliest.includes(-1) ? -1 : Math.max(...earliest);
+  return PRECISIONS[coarsest]?.[0] ?? "UNKNOWN";
+}
+
+export function channelSale(form, account, settings, links, namespace) {
+  required(
+    typeof namespace === "string" && namespace.trim(),
+    "Missing offer namespace",
+  );
+  const byOffer = new Map(links.map((link) => [link.offerId, link]));
+  required(byOffer.size === links.length, "Ambiguous offer link");
+  const doc = sale(form, account, settings);
+  doc.lines.forEach((line, index) => {
+    const { id, external } = form.lineItems[index].offer;
+    const link = required(byOffer.get(id), "Unmapped offer");
+    required(
+      typeof link.sku === "string" &&
+        link.sku &&
+        link.externalId !== link.sku &&
+        external?.id === (link.externalId ?? link.sku),
+      "Offer does not match its link",
+    );
+    line.sku = link.sku;
+    line.offer = { namespace, externalOfferId: id };
+  });
+  return { ...doc, soldAtPrecision: soldAtPrecision(form, doc.soldAt) };
+}

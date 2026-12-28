@@ -176,6 +176,8 @@ function client(token, endpoint, headers, write) {
       throw Object.assign(new Error("Payment predates workspace"), {
         code: "PAYMENT_BEFORE_WORKSPACE",
       });
+    if (problem?.extensions?.code === "CONFLICT")
+      throw Object.assign(Error("Cmssy conflict"), { code: "CONFLICT" });
     if (!res.ok || !data?.data || data.errors?.length)
       throw Error(
         "Cmssy " +
@@ -187,6 +189,10 @@ function client(token, endpoint, headers, write) {
   }
   const fields =
     "id saleId status blocked orderId account channelId lines{lineId quantity recordId variantId sku problem}";
+  const fieldsFor = (channel) =>
+    channel
+      ? fields.replace("problem}", "problem offerSource{status}}")
+      : fields;
   return {
     reportSync: async (variables) => {
       const data = await call(
@@ -195,11 +201,11 @@ function client(token, endpoint, headers, write) {
       );
       required(data.integration?.reportSync === true, "Report rejected");
     },
-    result: async (account, id) =>
+    result: async (account, id, channel = false) =>
       (
         await call(
           "query($source:SaleSourceInput!,$id:String!){salesImport{result(source:$source,saleId:$id){" +
-            fields +
+            fieldsFor(channel) +
             "}}}",
           { source: { marketplace: "allegro", account }, id },
         )
@@ -211,11 +217,11 @@ function client(token, endpoint, headers, write) {
           { d },
         )
       ).salesImport.check,
-    import: async (d) =>
+    import: async (d, channel = false) =>
       (
         await call(
           "mutation($d:SaleDocumentInput!){salesImport{import(document:$d,stock:{mode:LOCAL}){" +
-            fields +
+            fieldsFor(channel) +
             "}}}",
           { d },
         )

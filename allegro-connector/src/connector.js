@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import { inventory, stockLinks } from "./inventory.js";
-import { sale, required, minor } from "./sale.js";
+import { channelLinks, inventory, stockLinks } from "./inventory.js";
+import { channelSale, sale, required, minor } from "./sale.js";
 
 function valid(id) {
   required(typeof id === "string" && /^[A-Za-z0-9_-]+$/.test(id), "Invalid ID");
@@ -9,6 +9,7 @@ function valid(id) {
 }
 
 export async function connect(api, cms, store, settings) {
+  const channel = channelLinks(settings);
   const account = valid((await api("/me")).id);
   required(
     account === settings.ALLEGRO_SELLER_ID,
@@ -80,7 +81,11 @@ export async function connect(api, cms, store, settings) {
   async function snapshot(f, receipt) {
     const lines = [];
     const seen = new Set();
-    if (!receipt.blocked && f.lineItems?.length === receipt.lines?.length) {
+    if (
+      !channel &&
+      !receipt.blocked &&
+      f.lineItems?.length === receipt.lines?.length
+    ) {
       for (const line of f.lineItems) {
         const { id, quantity } = line;
         const sku = line.offer?.external?.id;
@@ -115,6 +120,12 @@ export async function connect(api, cms, store, settings) {
   }
   async function restore(key, journal, f, receipt) {
     if (!journal || journal.orderId !== receipt.orderId) return "REVIEW";
+    if (channel) {
+      journal.status = "REVIEW";
+      store.set(key, journal);
+      review(f.id, receipt.orderId, "STOCK_REVIEW");
+      return "REVIEW";
+    }
     if (journal.status) return journal.status;
     for (const entry of journal.lines) {
       if (entry.status) continue;
@@ -235,13 +246,71 @@ export async function connect(api, cms, store, settings) {
     }
     if (["BOUGHT", "FILLED_IN"].includes(f.status))
       return { status: "WAITING" };
-    const doc = sale(f, account, settings);
-    if (!write) return cms.check(doc);
-    const result = await cms.import(doc);
+    const doc = channel
+      ? channelSale(f, account, settings, channel.links, channel.namespace)
+      : sale(f, account, settings);
+    const check = async () => {
+      try {
+        return await cms.check(doc);
+      } catch (error) {
+        if (!channel || error?.code !== "CONFLICT") throw error;
+        legacy = true;
+        return cms.check(sale(f, account, settings));
+      }
+    };
+    if (!write) return check();
+    let previous,
+      legacy = false;
+    if (channel) {
+      previous = await cms.result(account, id, true);
+      if (previous) {
+        // Keep the original document hash across a legacy-to-channel cutover.
+        const checked = await check();
+        required(checked?.imported, "Sale replay mismatch");
+      } else {
+        const used = new Set(
+          doc.lines.map((line) => line.offer.externalOfferId),
+        );
+        const records = new Map(
+          channel.links
+            .filter((link) => used.has(link.offerId))
+            .map((link) => [link.recordId, link.sku]),
+        );
+        for (const [recordId, sku] of records) {
+          const product = await cms.product(recordId);
+          required(
+            product?.id === recordId &&
+              product.sku === sku &&
+              product.hasVariants === false,
+            "Product link changed",
+          );
+        }
+      }
+    }
+    const result = previous ?? (await cms.import(doc, Boolean(channel)));
     required(
       result.account === account && result.saleId === id,
       "Incorrect import receipt",
     );
+    if (channel) {
+      required(
+        result.status === "IMPORTED" && result.orderId && !result.blocked,
+        "Sale awaits mapping",
+      );
+      const links = new Map(channel.links.map((link) => [link.offerId, link]));
+      const mapped = new Map(result.lines.map((line) => [line.lineId, line]));
+      for (const line of doc.lines) {
+        const hit = mapped.get(line.id);
+        required(
+          hit?.recordId === links.get(line.offer.externalOfferId).recordId &&
+            !hit.variantId &&
+            hit.quantity === line.quantity &&
+            hit.sku === line.sku &&
+            (legacy || hit.offerSource?.status === "MATCHED"),
+          "Sale mapping changed",
+        );
+      }
+    }
     store.set(prefix + "order/" + id, result);
     return { ...result, payment: await settle(f, result, doc) };
   }
@@ -596,6 +665,10 @@ export async function connect(api, cms, store, settings) {
     };
   }
   async function stock(id, lineId, write = false) {
+    required(
+      !channel || !write,
+      "Legacy stock writes are disabled in channel mode",
+    );
     const f = await form(id);
     const receipt = await cms.result(account, id);
     const plan = await inspect(f, lineId, receipt);
