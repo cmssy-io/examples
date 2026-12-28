@@ -1,36 +1,103 @@
 import { createHash, randomUUID } from "node:crypto";
 import { required } from "./sale.js";
 
+const CHANNEL_FIELDS = ["offerId", "recordId", "sku", "externalId"];
+
+function parse(text, name) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw Error("Invalid " + name + " JSON");
+  }
+}
+
+function linked(link) {
+  return (
+    typeof link?.offerId === "string" &&
+    /^\d+$/.test(link.offerId) &&
+    typeof link.recordId === "string" &&
+    /^[a-f0-9]{24}$/.test(link.recordId) &&
+    typeof link.sku === "string" &&
+    link.sku.trim()
+  );
+}
+
 export function stockLinks(settings) {
   if (!settings.CMSSY_STOCK_LINKS) return [];
   required(
     settings.CMSSY_ALLOW_WRITES === "on" && settings.CMSSY_WORKSPACE,
     "Stock sync requires a workspace and enabled writes",
   );
-  let links;
-  try {
-    links = JSON.parse(settings.CMSSY_STOCK_LINKS);
-  } catch {
-    throw Error("Invalid CMSSY_STOCK_LINKS JSON");
-  }
+  const links = parse(settings.CMSSY_STOCK_LINKS, "CMSSY_STOCK_LINKS");
   required(Array.isArray(links), "Expected an array of stock links");
-  for (const link of links) {
-    required(
-      typeof link?.offerId === "string" &&
-        /^\d+$/.test(link.offerId) &&
-        typeof link.recordId === "string" &&
-        /^[a-f0-9]{24}$/.test(link.recordId) &&
-        typeof link.sku === "string" &&
-        link.sku.trim(),
-      "Invalid stock link",
-    );
-  }
+  for (const link of links)
+    required(linked(link) && !("externalId" in link), "Invalid stock link");
   for (const field of ["offerId", "recordId", "sku"])
     required(
       new Set(links.map((l) => l[field])).size === links.length,
       "Duplicate stock link",
     );
   return links;
+}
+
+export function validateChannelLinks(links) {
+  required(Array.isArray(links), "Expected an array of channel links");
+  const offers = new Set(),
+    records = new Map(),
+    skus = new Map(),
+    markers = new Map();
+  for (const link of links) {
+    required(
+      linked(link) &&
+        link.sku === link.sku.normalize("NFC").trim() &&
+        Object.keys(link).every((key) => CHANNEL_FIELDS.includes(key)),
+      "Invalid channel link",
+    );
+    const { offerId, recordId, sku, externalId } = link;
+    const marked = externalId !== undefined;
+    required(
+      !marked ||
+        (typeof externalId === "string" &&
+          externalId.trim() &&
+          externalId !== sku),
+      "Invalid channel link",
+    );
+    required(!offers.has(offerId), "Duplicate channel offer");
+    required(
+      (records.get(recordId) ?? sku) === sku &&
+        (skus.get(sku) ?? recordId) === recordId &&
+        (!marked || (markers.get(externalId) ?? recordId) === recordId),
+      "Conflicting channel link",
+    );
+    offers.add(offerId);
+    records.set(recordId, sku);
+    skus.set(sku, recordId);
+    if (marked) markers.set(externalId, recordId);
+  }
+  for (const marker of markers.keys())
+    required(!skus.has(marker), "Ambiguous channel link");
+  return links;
+}
+
+export function channelLinks(settings) {
+  if (!settings.CMSSY_CHANNEL_LINKS) return null;
+  required(
+    !settings.CMSSY_STOCK_LINKS,
+    "Channel links cannot be combined with legacy stock links",
+  );
+  const namespace = settings.CMSSY_CHANNEL_NAMESPACE;
+  required(
+    typeof namespace === "string" &&
+      namespace.trim() &&
+      namespace === namespace.normalize("NFC").trim(),
+    "Channel links require CMSSY_CHANNEL_NAMESPACE",
+  );
+  return {
+    namespace,
+    links: validateChannelLinks(
+      parse(settings.CMSSY_CHANNEL_LINKS, "CMSSY_CHANNEL_LINKS"),
+    ),
+  };
 }
 
 // Read each checkout page once per batch. A moving or incomplete snapshot cannot authorize a write.

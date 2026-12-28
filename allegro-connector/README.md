@@ -98,3 +98,23 @@ Local files, a single worker, a small refund history and simple PLN orders only.
 ## Maintenance
 
 `npm ci` installs the optional formatter. The separate `npm run staging` acceptance test **writes** a simulated sale twice and cancels it. It requires a different disposable staging workspace with seller 123456789, QA-MUG at 50 units and its own CMSSY_STAGING_TOKEN. It does not use Allegro. Do not run that test against your Sandbox-linked workspace.
+
+## Channel sales preview
+
+Requires a Cmssy API with SaleLineInput.offer and SaleDocumentInput.soldAtPrecision.
+Use a dedicated seller and workspace. Stop the old inventory worker before switching.
+Set CMSSY_CHANNEL_NAMESPACE to the namespace used for listing bindings, and
+CMSSY_CHANNEL_LINKS to a JSON array, for example
+
+```json
+[
+  {"offerId":"4001","recordId":"aaaaaaaaaaaaaaaaaaaaaaaa","sku":"QA-MUG"},
+  {"offerId":"4002","recordId":"aaaaaaaaaaaaaaaaaaaaaaaa","sku":"QA-MUG","externalId":"qa-publication-2"}
+]
+```
+
+Omit externalId when the offer reference is the SKU. Never reuse an SKU while sales are in flight.
+The product check requires products:read and cannot lock a concurrent catalog edit.
+A mismatched receipt stops processing for manual review. Unmapped orders stop the event cursor.
+Remove both legacy stock link settings. Only the channel worker should reconcile shared stock,
+including after a cancellation. A stock review entry requires checking that reconciliation.
