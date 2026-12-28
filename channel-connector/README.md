@@ -4,6 +4,8 @@ A marketplace connector that publishes, updates and ends offers on command, repo
 
 Node.js 22.12+, plain npm, no runtime dependency besides the Cmssy SDK in real mode.
 
+[English setup guide](./GUIDE.md) · [Konfiguracja po polsku](./GUIDE.pl.md)
+
 ## Try it offline
 
 ```sh
