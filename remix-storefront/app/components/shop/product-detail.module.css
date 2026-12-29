@@ -383,3 +383,49 @@
     justify-self: center;
   }
 }
+
+/* Only a verified parent message opts this product into the compact demo. */
+:global(.shop-scope):has(.title[data-demo-copy]) > :not(:global(.shop-main)),
+:global(.shop-main):has(.title[data-demo-copy]) :is(.crumbs, .details, .thumbs, .zoom, .brand),
+.layout:has(.title[data-demo-copy]) .buyBox > :not(.priceRow) {
+  display: none;
+}
+
+:global(.shop-main):has(.title[data-demo-copy]) {
+  flex: none;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.layout:has(.title[data-demo-copy]) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.layout:has(.title[data-demo-copy]) .gallery {
+  position: static;
+}
+
+.layout:has(.title[data-demo-copy]) .galleryMain {
+  height: 140px;
+  aspect-ratio: auto;
+  border-radius: 12px;
+}
+
+.layout:has(.title[data-demo-copy]) .heroImg {
+  object-fit: contain;
+}
+
+.title[data-demo-copy] {
+  font-size: 24px;
+  line-height: 1.15;
+  margin: 6px 0 12px;
+}
+
+.previewText {
+  margin-bottom: 16px;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  color: var(--muted-foreground);
+}
