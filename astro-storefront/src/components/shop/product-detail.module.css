@@ -387,7 +387,7 @@
 /* Only a verified parent message opts this product into the compact demo. */
 :global(.shop-scope):has(.title[data-demo-copy]) > :not(:global(.shop-main)),
 :global(.shop-main):has(.title[data-demo-copy]) :is(.crumbs, .details, .thumbs, .zoom, .brand),
-.layout:has(.title[data-demo-copy]) .buyBox > :not(.priceRow) {
+.layout:has(.title[data-demo-copy]) .buyBox > :not(:has(> .priceRow)) {
   display: none;
 }
 
