@@ -363,7 +363,7 @@ test("an expired lease is never written on, and a refused report goes to the ope
   const { commandId } = await queued(world);
   world.stopAt("connector.claimed");
   await assert.rejects(world.connector.sync());
-  tick(world, 95);
+  tick(world, 275);
   world.restart();
   const summary = await world.connector.sync();
   assert.deepEqual(summary.commands, [
@@ -379,7 +379,7 @@ test("an expired lease is never written on, and a refused report goes to the ope
   const second = await queued(late);
   late.stopAt("connector.applied");
   await assert.rejects(late.connector.sync());
-  tick(late, 130);
+  tick(late, 310);
   late.restart();
   assert.deepEqual((await late.connector.sync()).commands, [
     { commandId: second.commandId, operation: "PUBLISH", state: "UNKNOWN", reason: "REPORT_REFUSED" },

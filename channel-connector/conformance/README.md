@@ -15,7 +15,7 @@ Six additional [process recovery cases](recovery.test.mjs) fork the connector wi
 
 The connector under test is `createConnector` with its real journal on disk. Around it:
 
-- **Cmssy** is `cmssy-model.mjs`, a model of the listing and sale rules an integration meets: assignment and scopes, the 120-second lease, one report per claim, idempotent replays, offer bindings in time, sale attribution by offer key and sale time. It answers the way `@cmssy/core/commerce` does. A claim returns the decoded payload `{ usable, operation, contractVersion, fields, offer, price, stock }`, never the raw JSON. `announceCapabilities` takes the input itself. A sale line carries `offerSource` only when the call asks with `offerSource: true`.
+- **Cmssy** is `cmssy-model.mjs`, a model of the listing and sale rules an integration meets: assignment and scopes, the 300-second lease, one report per claim, idempotent replays, offer bindings in time, sale attribution by offer key and sale time. It answers the way `@cmssy/core/commerce` does. A claim returns the decoded payload `{ usable, operation, contractVersion, fields, offer, price, stock }`, never the raw JSON. `announceCapabilities` takes the input itself. A sale line carries `offerSource` only when the call asks with `offerSource: true`.
 - **The marketplace** is the provider you pass in. The scenarios never look inside it. They read it the way the connector does: `offers`, `offer` and `result(key)`.
 
 Every scenario compares `effects()` with a literal:

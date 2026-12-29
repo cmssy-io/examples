@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const LEASE_MS = 120_000;
+export const LEASE_MS = 300_000;
 const UNSETTLED = new Set(["PENDING", "CLAIMED", "UNKNOWN"]);
 const ERROR_CODES = new Set([
   "INVALID_FIELD",
@@ -178,8 +178,12 @@ export function createCmssyModel({ clock }) {
       if (c.operation === "PUBLISH") {
         if (bound || !report.namespace || !report.externalOfferId)
           refuse(bound ? "CONFLICT" : "INVALID_INPUT");
+        let reused = false;
         for (const other of ws.listings.values()) {
           if (other.accountId !== listing.accountId) continue;
+          if (other.bindings.some((b) =>
+            b.namespace === report.namespace && b.externalOfferId === report.externalOfferId))
+            reused = true;
           const linked = binding(other);
           if (
             linked?.namespace === report.namespace &&
@@ -190,7 +194,7 @@ export function createCmssyModel({ clock }) {
         listing.bindings.push({
           namespace: report.namespace,
           externalOfferId: report.externalOfferId,
-          validFrom: at,
+          validFrom: reused ? at : c.claimedAt,
           validTo: null,
         });
       } else {

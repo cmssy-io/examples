@@ -53,7 +53,7 @@ sequenceDiagram
   O->>C: publish with the approved revisions
   K->>C: openCommands
   K->>C: claimCommand
-  C-->>K: leaseToken for 120 s, payload
+  C-->>K: leaseToken for 300 s, payload
   K->>M: create the offer under a request key
   K->>M: read the offer back
   K->>C: reportCommand SUCCEEDED with the offer key and observedPrice
@@ -801,7 +801,7 @@ mutation ExternalPrice($accountId: ID!, $listingId: ID!, $revision: String!, $re
 | `observeStock` | Wyślij ten sam odczyt ponownie |
 | `salesImport.import` | Najpierw zapytaj `salesImport.result` |
 
-**Dzierżawa trwa 120 sekund i nie da się jej przedłużyć.** Przejęte polecenie, którego dzierżawa
+**Dzierżawa trwa 300 sekund i nie da się jej przedłużyć.** Przejęte polecenie, którego dzierżawa
 wygasła, widać jako `UNKNOWN`, a jego ofertę jako `REVIEW`. Konektor nie może go już rozliczyć,
 a pierwszy raport po terminie to `CONFLICT`. Jeśli wynik na marketplace'ie nie jest znany przed
 terminem, zgłoś `outcome: "UNKNOWN"` i przestań.

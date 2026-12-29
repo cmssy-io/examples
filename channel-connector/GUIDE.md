@@ -53,7 +53,7 @@ sequenceDiagram
   O->>C: publish with the approved revisions
   K->>C: openCommands
   K->>C: claimCommand
-  C-->>K: leaseToken for 120 s, payload
+  C-->>K: leaseToken for 300 s, payload
   K->>M: create the offer under a request key
   K->>M: read the offer back
   K->>C: reportCommand SUCCEEDED with the offer key and observedPrice
@@ -796,7 +796,7 @@ mutation ExternalPrice($accountId: ID!, $listingId: ID!, $revision: String!, $re
 | `observeStock` | Send the same reading again |
 | `salesImport.import` | Ask `salesImport.result` first |
 
-**The lease is 120 seconds and cannot be extended.** A claimed command whose lease ran out shows as
+**The lease is 300 seconds and cannot be extended.** A claimed command whose lease ran out shows as
 `UNKNOWN` and its listing as `REVIEW`. The connector can no longer settle it, and a first report after
 the deadline is a `CONFLICT`. If the outcome on the marketplace is not known before the deadline,
 report `outcome: "UNKNOWN"` and stop.

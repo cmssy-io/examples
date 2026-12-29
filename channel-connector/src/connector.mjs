@@ -131,6 +131,10 @@ export function saleDocument(sale, { marketplace, account, namespace }) {
   };
 }
 
+// Keep scan, readback and reporting in one turn, even across instances
+// sharing this journal. File journals already exclude a second process.
+const syncs = new WeakMap();
+
 export function createConnector({
   cmssy,
   marketplace,
@@ -258,9 +262,23 @@ export function createConnector({
     return remote.status;
   }
 
+  // Only a confirmed asynchronous receipt can postpone a decision. A
+  // transport failure alone is never permission to repeat the write.
+  const canWait = (entry, at) =>
+    Number.isSafeInteger(at) && at > clock().getTime() && at < budgetFor(entry).deadlineMs;
+
   async function reconcileWrite(key, entry) {
-    const result = await marketplace.result(key, budgetFor(entry));
+    const budget = budgetFor(entry);
+    if (!(clock().getTime() < budget.deadlineMs))
+      return reporting(key, entry, { outcome: "UNKNOWN" }, "WRITE_OUTCOME_UNKNOWN");
+    const result = await marketplace.result(key, budget);
     if (result) return record(key, { ...entry, state: "APPLIED", result });
+    const retryAt = await marketplace.pendingUntil?.(key);
+    // A due receipt (including Retry-After: 0) may have exhausted this
+    // pass's read budget. Resume on the next sync, never spin in this one.
+    if (Number.isSafeInteger(retryAt) && retryAt >= 0 &&
+        Math.max(retryAt, clock().getTime()) < budget.deadlineMs)
+      return record(key, { ...entry, retryAt });
     return reporting(key, entry, { outcome: "UNKNOWN" }, "WRITE_OUTCOME_UNKNOWN");
   }
 
@@ -467,7 +485,13 @@ export function createConnector({
   const commandEntries = () =>
     journal.entries().filter(([key]) => key.startsWith(keyOf("command", "")));
 
-  async function sync({ maxCommands = 20 } = {}) {
+  function sync(options) {
+    const run = (syncs.get(journal) ?? Promise.resolve()).then(() => scanCommands(options));
+    syncs.set(journal, run.then(() => {}, () => {}));
+    return run;
+  }
+
+  async function scanCommands({ maxCommands = 20 } = {}) {
     const summary = {
       announced: false,
       categories: false,
@@ -476,7 +500,8 @@ export function createConnector({
       needsOperator: [],
     };
     for (const [, entry] of commandEntries())
-      if (!["DONE", "UNKNOWN", "REFUSED"].includes(entry.state))
+      if (!["DONE", "UNKNOWN", "REFUSED"].includes(entry.state) &&
+          !(entry.state === "APPLYING" && canWait(entry, entry.retryAt)))
         summary.commands.push(await settle(entry.command));
     await reportSchemas(await announce(summary), summary);
     const budget = () => maxCommands - summary.commands.length;

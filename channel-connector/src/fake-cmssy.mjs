@@ -14,7 +14,7 @@ export function tickingClock(start = "2026-01-05T09:00:00.000Z", stepMs = 1000) 
   return () => new Date((at += stepMs));
 }
 
-const LEASE_MS = 120_000;
+const LEASE_MS = 300_000;
 const FRESH_MS = 15 * 60_000;
 const OPERATIONS = [
   "PUBLISH",
@@ -336,7 +336,10 @@ export function createFakeCmssy({
     if (c.operation === "PUBLISH") {
       if (!namespace || !externalOfferId) refuse("INVALID_INPUT");
       if (binding) refuse("CONFLICT");
-      listing.bindings.push({ namespace, externalOfferId, validFrom: now(), validTo: null });
+      const reused = [...listings.values()].some((other) =>
+        other.bindings.some((b) => b.namespace === namespace && b.externalOfferId === externalOfferId));
+      const validFrom = reused ? now() : c.claimedAt;
+      listing.bindings.push({ namespace, externalOfferId, validFrom, validTo: null });
     } else {
       if (
         !binding ||
