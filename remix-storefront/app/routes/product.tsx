@@ -4,6 +4,7 @@ import { BuyBox } from "../components/shop/buy-box";
 import styles from "../components/shop/product-detail.module.css";
 import { ProductDocuments } from "../components/shop/product-documents";
 import { ProductGallery } from "../components/shop/product-gallery";
+import { ProductHeading } from "../components/shop/product-heading";
 import { ShopErrorBoundary } from "../components/shop/shop-error";
 import { skuCode } from "../components/shop/ui/image-placeholder";
 import { localePath } from "../lib/locale-path";
@@ -90,7 +91,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
 
         <div>
           <span className={styles.sku}>{product.sku}</span>
-          <h1 className={styles.title}>{product.title}</h1>
+          <ProductHeading key={product.sku} sku={product.sku} title={product.title} />
           {product.brand ? (
             <p className={styles.brand}>
               {copy.by} {product.brand.name}

@@ -14,6 +14,7 @@ import { categoryChain } from "@/lib/category-tree";
 import { BuyBox } from "@/components/shop/buy-box";
 import { ProductDocuments } from "@/components/shop/product-documents";
 import { ProductGallery } from "@/components/shop/product-gallery";
+import { ProductHeading } from "@/components/shop/product-heading";
 import { skuCode } from "@/components/shop/ui/image-placeholder";
 import { localePath, shopLocale } from "@/lib/locale";
 import { productOutOfStock } from "@/lib/variants";
@@ -99,7 +100,7 @@ export async function ProductView({
 
         <div>
           <span className={styles.sku}>{product.sku}</span>
-          <h1 className={styles.title}>{product.title}</h1>
+          <ProductHeading key={product.sku} sku={product.sku} title={product.title} />
           {product.brand ? (
             <p className={styles.brand}>
               {copy.by}{" "}

@@ -4,6 +4,7 @@ import NotFound from "../../components/shop/not-found.astro";
 import styles from "../../components/shop/product-detail.module.css";
 import { ProductDocuments } from "../../components/shop/product-documents";
 import { ProductGallery } from "../../components/shop/product-gallery";
+import { ProductHeading } from "../../components/shop/product-heading";
 import { skuCode } from "../../components/shop/ui/image-placeholder";
 import ShopLayout from "../../layouts/shop-layout.astro";
 import { BuyBoxIsland } from "../../islands/buy-box";
@@ -76,7 +77,7 @@ const title = product
 
         <div>
           <span class={styles.sku}>{product.sku}</span>
-          <h1 class={styles.title}>{product.title}</h1>
+          <ProductHeading client:load sku={product.sku} title={product.title} />
           {product.brand ? (
             <p class={styles.brand}>{copy.by} {product.brand.name}</p>
           ) : null}
