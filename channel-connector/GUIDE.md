@@ -148,7 +148,7 @@ or claiming `PUBLISH` or `UPDATE_CONTENT`.
 | `Cannot query field "listing"` | Server lacks the listing API | Check the address and API version |
 | `UNAUTHORIZED` "Invalid integration token" | Invalid key or disabled connection | Operator checks connection status and key validity |
 | `FORBIDDEN` "Operation outside integration scope" | Operation or field outside the grant | Check the query and scopes on both the connection and the key |
-| `FORBIDDEN` "Listing access denied" | Listings disabled for the workspace, wrong account or insufficient access | Operator checks workspace access, `CMSSY_ACCOUNT_ID`, `listingIntegrationId` and both scope lists |
+| `FORBIDDEN` "Listing access denied" | Wrong workspace or account, or insufficient access | Operator checks workspace access, `CMSSY_ACCOUNT_ID`, `listingIntegrationId` and both scope lists |
 | Status `MISSING` | Nothing announced under this assignment yet | `npm run sync` |
 | Status `WITHDRAWN` | The last declaration was empty | Announce again |
 | `UNAVAILABLE` on `openCommands` | Listing commands are disabled | Stop. The operator checks `commandsEnabled`. The connector cannot enable them |

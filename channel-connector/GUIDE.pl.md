@@ -148,7 +148,7 @@ mapowaniem lub przejęcie `PUBLISH` albo `UPDATE_CONTENT`.
 | `Cannot query field "listing"` | Serwer nie obsługuje ofert | Sprawdź adres i wersję API |
 | `UNAUTHORIZED` "Invalid integration token" | Klucz jest nieważny lub połączenie wyłączone | Operator sprawdza połączenie i ważność klucza |
 | `FORBIDDEN` "Operation outside integration scope" | Niedozwolona operacja lub pole | Sprawdź zapytanie i zakresy na połączeniu oraz kluczu |
-| `FORBIDDEN` "Listing access denied" | Oferty wyłączone w workspace, niewłaściwe konto lub brak uprawnień | Operator sprawdza dostęp do ofert, `CMSSY_ACCOUNT_ID`, `listingIntegrationId` i oba zestawy zakresów |
+| `FORBIDDEN` "Listing access denied" | Niewłaściwy workspace lub konto albo brak uprawnień | Operator sprawdza dostęp do ofert, `CMSSY_ACCOUNT_ID`, `listingIntegrationId` i oba zestawy zakresów |
 | Status `MISSING` | W tym przypisaniu nic jeszcze nie ogłoszono | `npm run sync` |
 | Status `WITHDRAWN` | Ostatnia deklaracja była pusta | Ogłoś ponownie |
 | `UNAVAILABLE` przy `openCommands` | Polecenia ofert są wyłączone | Przestań. Operator sprawdza `commandsEnabled`. Konektor ich nie włączy |
