@@ -1067,8 +1067,9 @@ test("a refreshed token hitting the seller rate limit refuses only a fresh write
 });
 
 test("a failed seller check cannot refuse or change an earlier write", async () => {
-  for (const mode of ["lost", "garbled", "sync"]) {
+  for (const mode of ["lost", "garbled", "accepted", "sync"]) {
     const world = sandbox();
+    if (mode === "accepted") world.retryAfter = 120;
     world.write = mode;
     const first = world.open().apply("prior", create());
     if (mode === "sync") await first;
