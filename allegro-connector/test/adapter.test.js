@@ -985,6 +985,122 @@ test("a PATCH is confirmed only after Allegro acknowledged it, never resent", as
   );
 });
 
+test("seller lookup distinguishes HTTP errors, invalid identity and account mismatch before dispatch", async () => {
+  for (const [status, id, message] of [
+    [429, SELLER, "Allegro GET /me failed (HTTP 429)"],
+    [503, undefined, "Allegro GET /me failed (HTTP 503)"],
+    [403, "43", "Allegro GET /me failed (HTTP 403)"],
+    [200, undefined, "Allegro GET /me returned no valid seller ID"],
+    [200, 42, "Allegro GET /me returned no valid seller ID"],
+    [200, "42 ", "Allegro GET /me returned no valid seller ID"],
+    [200, "042", "Wrong seller"],
+    ["private response", SELLER, "Allegro GET /me failed (HTTP unknown)"],
+    [200, "43", "Wrong seller"],
+  ]) {
+    const world = sandbox();
+    const calls = [];
+    const market = world.open({
+      request: async (method, path) => {
+        calls.push([method, path]);
+        return { status, data: { id, message: "private response" } };
+      },
+    });
+    await assert.rejects(market.apply("check", create()), (error) => {
+      assert.equal(error.message, message);
+      assert.equal(error.cause, undefined);
+      assert.equal(error.data, undefined);
+      return refused(status === 429 ? "RATE_LIMITED" : "SELLER_UNVERIFIED")(
+        error,
+      );
+    });
+    assert.deepEqual(
+      calls,
+      [["GET", "/me"]],
+      "An unverified seller must never receive a write",
+    );
+    assert.equal(
+      world.journal.size,
+      0,
+      "A failed lookup cannot bind the journal",
+    );
+  }
+});
+
+test("a refreshed token hitting the seller rate limit refuses only a fresh write", async (t) => {
+  const calls = [];
+  const { request } = seller(
+    { ALLEGRO_CLIENT_ID: "client", ALLEGRO_CLIENT_SECRET: "hidden" },
+    new Map([
+      [
+        "auth-client",
+        { access: "old", refresh: "refresh", until: Date.now() + 3600000 },
+      ],
+    ]),
+  );
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    calls.push([opts.method, new URL(url).pathname]);
+    if (url.endsWith("/token"))
+      return Response.json({
+        access_token: "fresh",
+        refresh_token: "new",
+        expires_in: 3600,
+      });
+    if (opts.headers.authorization === "Bearer old")
+      return Response.json({}, { status: 401 });
+    return Response.json({}, { status: 429, headers: { "retry-after": "19" } });
+  });
+  const world = sandbox();
+  await assert.rejects(
+    world.open({ request }).apply("key", create()),
+    (error) => {
+      assert.equal(error.retryAfterSeconds, 19);
+      assert.equal(error.message, "Allegro GET /me failed (HTTP 429)");
+      return refused("RATE_LIMITED")(error);
+    },
+  );
+  assert.deepEqual(calls, [
+    ["GET", "/me"],
+    ["POST", "/auth/oauth/token"],
+    ["GET", "/me"],
+  ]);
+  assert.equal(world.journal.size, 0);
+});
+
+test("a failed seller check cannot refuse or change an earlier write", async () => {
+  for (const mode of ["lost", "garbled", "accepted", "sync"]) {
+    const world = sandbox();
+    if (mode === "accepted") world.retryAfter = 120;
+    world.write = mode;
+    const first = world.open().apply("prior", create());
+    if (mode === "sync") await first;
+    else await assert.rejects(first, unknown);
+    const before = structuredClone(world.journal);
+    const calls = [];
+    const market = world.open({
+      request: async (method, path) => {
+        calls.push([method, path]);
+        return { status: 429, retryAfter: 20 };
+      },
+    });
+    const verify = (error) => {
+      assert.equal(
+        error instanceof MarketplaceError,
+        false,
+        "A replay must not turn a previous write into a refusal",
+      );
+      assert.equal(error.message, "Allegro GET /me failed (HTTP 429)");
+      return true;
+    };
+    await assert.rejects(market.apply("prior", create()), verify);
+    await assert.rejects(market.result("prior"), verify);
+    assert.deepEqual(calls, [
+      ["GET", "/me"],
+      ["GET", "/me"],
+    ]);
+    assert.deepEqual(world.journal, before);
+  }
+});
+
 test("another seller cannot read, write or replay", async () => {
   const world = sandbox();
   const market = world.open();
@@ -1133,7 +1249,7 @@ test("sales pass the whole pool of the callback through", async () => {
   );
 });
 
-test("the engine publishes, reprices and ends through the adapter", async () => {
+async function engineListing() {
   const world = sandbox();
   const clock = tickingClock();
   const cmssy = createFakeCmssy({
@@ -1149,7 +1265,11 @@ test("the engine publishes, reprices and ends through the adapter", async () => 
   };
   const connector = createConnector({
     cmssy,
-    marketplace: world.open({ journal, clock }),
+    marketplace: world.open({
+      journal,
+      clock,
+      request: (...args) => world.request(...args),
+    }),
     journal,
     config: { workspaceId: WORKSPACE, accountId: ACCOUNT },
     clock,
@@ -1164,6 +1284,33 @@ test("the engine publishes, reprices and ends through the adapter", async () => 
     values: [],
     price: pln(4900),
   });
+  return { world, cmssy, connector, listingId };
+}
+
+test("a rate limit on the first seller lookup rejects publication without manual reconciliation", async () => {
+  const { world, cmssy, connector, listingId } = await engineListing();
+  const request = world.request;
+  let limited = true;
+  world.request = async (method, path, ...args) => {
+    if (path === "/me" && limited) {
+      limited = false;
+      return { status: 429, retryAfter: 19 };
+    }
+    return request(method, path, ...args);
+  };
+  cmssy.operator.queue(listingId, "PUBLISH", "limited");
+  const { commands, needsOperator } = await connector.sync();
+  assert.equal(commands.length, 1);
+  assert.equal(commands[0].outcome, "REJECTED");
+  const rejected = cmssy.operator.command(commands[0].commandId);
+  assert.equal(rejected.error.code, "RATE_LIMITED");
+  assert.ok(rejected.retryAfter);
+  assert.deepEqual(needsOperator, []);
+  assert.equal(world.count("POST"), 0);
+});
+
+test("the engine publishes, reprices and ends through the adapter", async () => {
+  const { world, cmssy, connector, listingId } = await engineListing();
   world.write = "lost";
   cmssy.operator.queue(listingId, "PUBLISH", "publish");
   const published = await connector.sync();

@@ -292,14 +292,39 @@ export function createAllegroMarketplace({
     return list;
   }
 
-  async function verifySeller() {
+  async function verifySeller(applyKey) {
     const bound = journal.get(sellerKey);
     need(
       !bound || bound.sellerId === sellerId,
       "The journal belongs to another Allegro seller",
     );
     const me = await request("GET", "/me");
-    need(me.status === 200 && me.data?.id === sellerId, "Wrong seller");
+    const id = offerId(me.data?.id);
+    if (me.status !== 200 || id !== sellerId) {
+      const status = Number.isInteger(me.status) ? me.status : "unknown";
+      const message =
+        me.status !== 200
+          ? `Allegro GET /me failed (HTTP ${status})`
+          : id
+            ? "Wrong seller"
+            : "Allegro GET /me returned no valid seller ID";
+      // We can rule out a write for this attempt only. Never reject a prior
+      // dispatch just because its replay could not verify the seller.
+      if (applyKey) {
+        const previous = journal.get(applyKey);
+        if (previous == null || previous.state === "REFUSED") {
+          const error =
+            status === 429
+              ? new MarketplaceError("RATE_LIMITED", {
+                  retryAfterSeconds: me.retryAfter ?? undefined,
+                })
+              : new MarketplaceError("SELLER_UNVERIFIED");
+          error.message = message;
+          throw error;
+        }
+      }
+      throw new Error(message);
+    }
     need(
       !bound?.sku || (bound.sku === sku && bound.productId === productId),
       "The journal belongs to another SKU or product",
@@ -567,8 +592,8 @@ export function createAllegroMarketplace({
 
   async function apply(key, action, { deadlineMs } = {}) {
     const deadline = until(deadlineMs);
-    await verifySeller();
     const at = keyOf("apply", key);
+    await verifySeller(at);
     const sent = digest(action);
     const known = journal.get(at);
     if (known && known.state !== "REFUSED") {
