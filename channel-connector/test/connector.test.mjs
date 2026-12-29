@@ -933,3 +933,13 @@ test("an unmatched mapped checkout keeps stock reconciliation pending until attr
   await w.connector.importSale(sale.id);
   assert.equal((await w.connector.observeStock(input)).reconciled, true);
 });
+
+test("an invalid creation timestamp cannot break a confirmed publication", async (t) => {
+  const world = createWorld(t);
+  const { listingId } = await queued(world);
+  const offer = world.marketplace.offer;
+  world.marketplace.offer = async (id) => ({ ...await offer(id), createdAt: 1798761600000 });
+  const result = await world.connector.sync();
+  assert.equal(result.commands[0].outcome, "SUCCEEDED");
+  assert.equal(world.operator.listing(listingId).bindings.length, 1);
+});

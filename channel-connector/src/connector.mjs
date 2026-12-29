@@ -1,5 +1,5 @@
 import { describeError, digest, isOutcomeUnknown } from "./config.mjs";
-import { MarketplaceError } from "./marketplace.mjs";
+import { creationTime, MarketplaceError } from "./marketplace.mjs";
 
 // SDK 20.11 accepts custom operations. Its built-in report does not yet
 // forward creation evidence. Keep that path unchanged for ordinary reports.
@@ -307,7 +307,7 @@ export function createConnector({
       return reporting(key, entry, { outcome: "REJECTED", errorCode: "UNSUPPORTED" });
     const planned = plan(command, payload, identity.namespace);
     if (planned.reject) return reporting(key, entry, planned.reject);
-    const applying = await record(key, { ...entry, state: "APPLYING" });
+    const applying = await record(key, { ...entry, state: "APPLYING", startedAt: clock().getTime() });
     // A restart or fsync can outlive the assignment, permission or lease.
     let current;
     try {
@@ -336,6 +336,9 @@ export function createConnector({
     const { command, result } = entry;
     const seen = await marketplace.offer(result.externalOfferId);
     const observedAt = clock().toISOString();
+    const created = creationTime(seen?.createdAt);
+    const verified = command.operation === "PUBLISH" && created &&
+      created.start <= Date.parse(observedAt) && created.end > entry.startedAt;
     const priced = command.contractVersion === PRICE_CONTRACT;
     if (!seen || (priced && !isMoney(seen.price)))
       return reporting(key, entry, { outcome: "UNKNOWN" }, "READBACK_MISSING");
@@ -343,7 +346,7 @@ export function createConnector({
       outcome: "SUCCEEDED",
       namespace: result.namespace,
       externalOfferId: result.externalOfferId,
-      ...(command.operation === "PUBLISH" && seen.createdAt && { offerCreatedAt: seen.createdAt }),
+      ...(verified && { offerCreatedAt: seen.createdAt }),
       ...(priced && {
         observedPrice: {
           amountMinor: seen.price.amountMinor,

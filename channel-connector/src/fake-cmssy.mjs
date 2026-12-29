@@ -1,3 +1,4 @@
+import { creationTime } from "./marketplace.mjs";
 import { randomBytes } from "node:crypto";
 import { digest } from "./config.mjs";
 
@@ -340,11 +341,11 @@ export function createFakeCmssy({
       if (binding) refuse("CONFLICT");
       const raw = args.offerCreatedAt;
       const at = now();
-      const created = raw == null ? at : Date.parse(raw);
-      const precision = 10 ** (3 - Math.min(3, raw?.match(/\.(\d+)/)?.[1]?.length ?? 0));
-      if (!Number.isFinite(created) || created + precision <= c.claimedAt ||
-          created > at || (raw != null && observedPrice && created > seenAt)) refuse("INVALID_INPUT");
-      const validFrom = Math.max(created, c.claimedAt);
+      const time = creationTime(raw);
+      const witnessed = observedPrice ? seenAt : at;
+      if (raw != null && (!time || time.end <= c.claimedAt || time.start > witnessed))
+        refuse("INVALID_INPUT");
+      const validFrom = !time ? at : time.exact ? time.start : Math.min(time.end, witnessed);
       for (const other of listings.values())
         if (other.bindings.some((b) => b.namespace === namespace && b.externalOfferId === externalOfferId &&
             (b.validTo === null || b.validTo > validFrom))) refuse("CONFLICT");

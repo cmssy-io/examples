@@ -133,3 +133,5 @@ The connector takes any error from a marketplace write that is not a `Marketplac
 If acquisition is interrupted, confirm no writer is running before removing an abandoned `journal.lock.guard` directory. Protect the journal like the key. It includes leases and offer data.
 
 One process per account, local files, simple offers only. `PAUSE` and `RESUME` are not declared. The fake marketplace stands in for a real adapter: replace `src/marketplace.mjs` and keep its request keys and its conditional quantity write.
+
+For a new offer an adapter can include `createdAt` from the verified offer in its readback. Supply UTC ISO 8601 with seconds and up to three fractional digits. Keep the actual precision. Omit unknown times. The connector ignores invalid values, future observations and times before its write attempt. For a time truncated to seconds, Cmssy uses the end of that second or an earlier verified observation. Ambiguous sales require review.

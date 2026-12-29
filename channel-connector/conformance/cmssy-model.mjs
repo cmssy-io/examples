@@ -1,3 +1,4 @@
+import { creationTime } from "../src/marketplace.mjs";
 import { createHash } from "node:crypto";
 
 export const LEASE_MS = 300_000;
@@ -180,12 +181,11 @@ export function createCmssyModel({ clock }) {
         if (bound || !report.namespace || !report.externalOfferId)
           refuse(bound ? "CONFLICT" : "INVALID_INPUT");
         const raw = report.offerCreatedAt;
-        const created = raw == null ? at : Date.parse(raw);
-        const precision = 10 ** (3 - Math.min(3, raw?.match(/\.(\d+)/)?.[1]?.length ?? 0));
-        if (!Number.isFinite(created) || created + precision <= c.claimedAt || created > at ||
-            (raw != null && report.observedPrice && created > Date.parse(report.observedPrice.observedAt)))
+        const time = creationTime(raw);
+        const witnessed = report.observedPrice ? Date.parse(report.observedPrice.observedAt) : at;
+        if (raw != null && (!time || time.end <= c.claimedAt || time.start > witnessed))
           refuse("INVALID_INPUT");
-        const validFrom = Math.max(created, c.claimedAt);
+        const validFrom = !time ? at : time.exact ? time.start : Math.min(time.end, witnessed);
         for (const other of ws.listings.values()) {
           if (other.accountId !== listing.accountId) continue;
           if (other.bindings.some((b) =>

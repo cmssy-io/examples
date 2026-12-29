@@ -1,6 +1,9 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { digest } from "../../channel-connector/src/config.mjs";
-import { MarketplaceError } from "../../channel-connector/src/marketplace.mjs";
+import {
+  creationTime,
+  MarketplaceError,
+} from "../../channel-connector/src/marketplace.mjs";
 import { channelSale, minor } from "./sale.js";
 
 const NAMESPACE = "offers";
@@ -74,11 +77,9 @@ function facts(data) {
         ? (data.productSet[0].product?.id ?? null)
         : null,
     // The Sandbox serializes whole seconds with a zero millisecond suffix.
-    createdAt:
-      typeof data.createdAt === "string" &&
-      Number.isFinite(Date.parse(data.createdAt))
-        ? data.createdAt.replace(/\.000Z$/, "Z")
-        : null,
+    createdAt: creationTime(data.createdAt)
+      ? data.createdAt.replace(/\.000Z$/, "Z")
+      : null,
     updatedAt: data.updatedAt ?? null,
   };
 }

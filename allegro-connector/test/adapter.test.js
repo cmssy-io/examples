@@ -1333,7 +1333,7 @@ test("accepted writes survive a restart and two 120s waits without a second POST
   );
   assert.equal(
     cmssy.operator.listing(listingId).bindings[0].validFrom,
-    Date.parse(world.createdAt),
+    Date.parse(world.createdAt) + 1000,
   );
   assert.ok(
     cmssy.operator.listing(listingId).bindings[0].validFrom <= soldBeforeReport,
@@ -1643,4 +1643,13 @@ test("a restart after only the adapter saved the receipt respects the deadline",
   assert.equal(last.commands[0].state, "UNKNOWN");
   assert.equal(last.needsOperator.length, 1);
   assert.equal(world.count("POST"), 1);
+});
+
+test("an imprecise date is omitted from the offer creation evidence", async () => {
+  const { world, cmssy, connector, listingId } = await engineListing();
+  world.createdAt = "2026-12-01";
+  cmssy.operator.queue(listingId, "PUBLISH", "bad-date");
+  const result = await connector.sync();
+  assert.equal(result.commands[0].outcome, "SUCCEEDED");
+  assert.equal(cmssy.operator.listing(listingId).bindings.length, 1);
 });
