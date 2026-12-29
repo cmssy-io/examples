@@ -73,6 +73,12 @@ function facts(data) {
       data.productSet?.length === 1
         ? (data.productSet[0].product?.id ?? null)
         : null,
+    // The Sandbox serializes whole seconds with a zero millisecond suffix.
+    createdAt:
+      typeof data.createdAt === "string" &&
+      Number.isFinite(Date.parse(data.createdAt))
+        ? data.createdAt.replace(/\.000Z$/, "Z")
+        : null,
     updatedAt: data.updatedAt ?? null,
   };
 }
@@ -378,6 +384,7 @@ export function createAllegroMarketplace({
         state: seen.status,
         price: { amountMinor: seen.price, currency: "PLN" },
         quantity: seen.quantity,
+        ...(seen.createdAt && { createdAt: seen.createdAt }),
         version: digest([id, seen.quantity, seen.status, seen.updatedAt]),
       }
     );

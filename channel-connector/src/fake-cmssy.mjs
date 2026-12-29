@@ -292,7 +292,9 @@ export function createFakeCmssy({
       refuse("INVALID_INPUT");
     const c = forWrite(args);
     if (c.leaseToken !== args.leaseToken) refuse("FORBIDDEN");
+    if (args.offerCreatedAt != null && (!done || c.operation !== "PUBLISH")) refuse("INVALID_INPUT");
     const reportHash = digest({
+      ...(args.offerCreatedAt != null && { offerCreatedAt: args.offerCreatedAt }),
       outcome,
       namespace,
       externalOfferId,
@@ -336,9 +338,16 @@ export function createFakeCmssy({
     if (c.operation === "PUBLISH") {
       if (!namespace || !externalOfferId) refuse("INVALID_INPUT");
       if (binding) refuse("CONFLICT");
-      const reused = [...listings.values()].some((other) =>
-        other.bindings.some((b) => b.namespace === namespace && b.externalOfferId === externalOfferId));
-      const validFrom = reused ? now() : c.claimedAt;
+      const raw = args.offerCreatedAt;
+      const at = now();
+      const created = raw == null ? at : Date.parse(raw);
+      const precision = 10 ** (3 - Math.min(3, raw?.match(/\.(\d+)/)?.[1]?.length ?? 0));
+      if (!Number.isFinite(created) || created + precision <= c.claimedAt ||
+          created > at || (raw != null && observedPrice && created > seenAt)) refuse("INVALID_INPUT");
+      const validFrom = Math.max(created, c.claimedAt);
+      for (const other of listings.values())
+        if (other.bindings.some((b) => b.namespace === namespace && b.externalOfferId === externalOfferId &&
+            (b.validTo === null || b.validTo > validFrom))) refuse("CONFLICT");
       listing.bindings.push({ namespace, externalOfferId, validFrom, validTo: null });
     } else {
       if (

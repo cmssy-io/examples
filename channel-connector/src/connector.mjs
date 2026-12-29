@@ -1,6 +1,23 @@
 import { describeError, digest, isOutcomeUnknown } from "./config.mjs";
 import { MarketplaceError } from "./marketplace.mjs";
 
+// SDK 20.11 accepts custom operations. Its built-in report does not yet
+// forward creation evidence. Keep that path unchanged for ordinary reports.
+const CREATED_OFFER_REPORT = `
+  mutation ReportCreatedOffer($accountId: ID!, $commandId: ID!, $assignmentRevision: Int!,
+    $listingRevision: Int!, $contractVersion: Int!, $leaseToken: String!, $outcome: String!,
+    $namespace: String!, $externalOfferId: String!, $offerCreatedAt: String!,
+    $observedPrice: ListingImportPriceInput) {
+    listing {
+      reportCommand(accountId: $accountId, commandId: $commandId, assignmentRevision: $assignmentRevision,
+        listingRevision: $listingRevision, contractVersion: $contractVersion, leaseToken: $leaseToken,
+        outcome: $outcome, namespace: $namespace, externalOfferId: $externalOfferId,
+        offerCreatedAt: $offerCreatedAt, observedPrice: $observedPrice) {
+        commandId accountId listingId status
+      }
+    }
+  }`;
+
 const CONTRACT = 1;
 const PRICE_CONTRACT = 2;
 const STOCK_CONTRACT = 3;
@@ -326,6 +343,7 @@ export function createConnector({
       outcome: "SUCCEEDED",
       namespace: result.namespace,
       externalOfferId: result.externalOfferId,
+      ...(command.operation === "PUBLISH" && seen.createdAt && { offerCreatedAt: seen.createdAt }),
       ...(priced && {
         observedPrice: {
           amountMinor: seen.price.amountMinor,
@@ -346,7 +364,7 @@ export function createConnector({
   async function send(key, entry) {
     const { command, report, reason } = entry;
     try {
-      const receipt = await listings.reportCommand({
+      const input = {
         accountId,
         commandId: command.commandId,
         assignmentRevision: command.assignmentRevision,
@@ -354,7 +372,10 @@ export function createConnector({
         contractVersion: command.contractVersion,
         leaseToken: entry.leaseToken,
         ...report,
-      });
+      };
+      const receipt = report.offerCreatedAt && cmssy.execute
+        ? (await cmssy.execute(CREATED_OFFER_REPORT, input)).listing.reportCommand
+        : await listings.reportCommand(input);
       if (receipt?.commandId !== command.commandId || receipt.accountId !== accountId ||
           receipt.listingId !== command.listingId)
         throw new Error("Missing or inconsistent command receipt");

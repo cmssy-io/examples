@@ -137,7 +137,12 @@ function sandbox() {
     world.write = "sync";
     if (typeof mode === "number") return reply(mode, null, null, 7);
     if (mode === "dropped") throw new Error("socket hang up");
-    const run = () => put(id, structuredClone(body));
+    const run = () =>
+      put(id, {
+        ...structuredClone(body),
+        ...(method === "POST" &&
+          world.createdAt && { createdAt: world.createdAt }),
+      });
     if (method === "POST") world.next++;
     if (mode === "accepted" || mode === "garbled") {
       const location = "/sale/product-offers/" + id + OPERATION.slice(25);
@@ -1295,6 +1300,14 @@ test("accepted writes survive a restart and two 120s waits without a second POST
   world.write = "accepted";
   world.retryAfter = 120;
   world.pending = 1;
+  world.createdAt = new Date(world.now + 40000).toISOString();
+  const wire = [];
+  cmssy.execute = async (document, variables) => {
+    wire.push({ document, variables });
+    return {
+      listing: { reportCommand: await cmssy.listings.reportCommand(variables) },
+    };
+  };
   cmssy.operator.queue(listingId, "PUBLISH", "slow");
   const first = await connector.sync();
   assert.equal(first.commands[0].state, "APPLYING");
@@ -1312,6 +1325,16 @@ test("accepted writes survive a restart and two 120s waits without a second POST
   assert.equal(last.commands[0].outcome, "SUCCEEDED");
   assert.equal(last.commands[0].commandId, first.commands[0].commandId);
   assert.equal(polls(), 2);
+  assert.equal(wire.length, 1);
+  assert.match(wire[0].document, /offerCreatedAt:\s*\$offerCreatedAt/);
+  assert.equal(
+    Date.parse(wire[0].variables.offerCreatedAt),
+    Date.parse(world.createdAt),
+  );
+  assert.equal(
+    cmssy.operator.listing(listingId).bindings[0].validFrom,
+    Date.parse(world.createdAt),
+  );
   assert.ok(
     cmssy.operator.listing(listingId).bindings[0].validFrom <= soldBeforeReport,
   );

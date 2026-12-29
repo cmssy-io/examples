@@ -63,6 +63,7 @@ function reportHash(report) {
     report.outcome,
     report.namespace ?? null,
     report.externalOfferId ?? null,
+    report.offerCreatedAt ?? null,
     report.errorCode ?? null,
     report.field ?? null,
     report.retryAfterSeconds ?? null,
@@ -178,23 +179,23 @@ export function createCmssyModel({ clock }) {
       if (c.operation === "PUBLISH") {
         if (bound || !report.namespace || !report.externalOfferId)
           refuse(bound ? "CONFLICT" : "INVALID_INPUT");
-        let reused = false;
+        const raw = report.offerCreatedAt;
+        const created = raw == null ? at : Date.parse(raw);
+        const precision = 10 ** (3 - Math.min(3, raw?.match(/\.(\d+)/)?.[1]?.length ?? 0));
+        if (!Number.isFinite(created) || created + precision <= c.claimedAt || created > at ||
+            (raw != null && report.observedPrice && created > Date.parse(report.observedPrice.observedAt)))
+          refuse("INVALID_INPUT");
+        const validFrom = Math.max(created, c.claimedAt);
         for (const other of ws.listings.values()) {
           if (other.accountId !== listing.accountId) continue;
           if (other.bindings.some((b) =>
-            b.namespace === report.namespace && b.externalOfferId === report.externalOfferId))
-            reused = true;
-          const linked = binding(other);
-          if (
-            linked?.namespace === report.namespace &&
-            linked.externalOfferId === report.externalOfferId
-          )
-            refuse("CONFLICT");
+            b.namespace === report.namespace && b.externalOfferId === report.externalOfferId &&
+            (b.validTo === null || b.validTo > validFrom))) refuse("CONFLICT");
         }
         listing.bindings.push({
           namespace: report.namespace,
           externalOfferId: report.externalOfferId,
-          validFrom: reused ? at : c.claimedAt,
+          validFrom,
           validTo: null,
         });
       } else {
@@ -375,6 +376,7 @@ export function createCmssyModel({ clock }) {
         if (c.leaseHash !== digest(input.leaseToken)) refuse("FORBIDDEN");
         const { outcome } = input;
         const succeeded = outcome === "SUCCEEDED";
+        if (input.offerCreatedAt != null && (!succeeded || c.operation !== "PUBLISH")) refuse("INVALID_INPUT");
         const rejected = outcome === "REJECTED";
         if (
           !["SUCCEEDED", "REJECTED", "UNKNOWN"].includes(outcome) ||
