@@ -21,7 +21,7 @@ See [Conformance](./conformance/README.md) to test another marketplace adapter.
 
 ## Connect a workspace
 
-The hosted listing API is a gated preview and only permitted workspaces gain access. If the `listing` field is absent, the API is incompatible. A present field does not imply access. Use a separate empty test workspace enabled for listings. Create a new sales account for `demo-market` / `seller-1` and grant the same integration sales import and listing access. Sync replaces its declaration and full category catalog. Keep real accounts separate.
+The hosted `listing` API is available across workspaces. Each integration needs explicit permissions. If the `listing` field is absent, the API is incompatible. A present field does not imply access. Use a separate empty test workspace. Create a new sales account for `demo-market` / `seller-1` and grant the same integration sales import and listing access. Sync replaces its declaration and full category catalog. Keep real accounts separate.
 
 Grant `listings:schema`, `listings:commands`, `catalog:content`, `listings:import`, `listings:sync` and `sales:import`. A seller check must resolve to the configured account before the CLI writes. Use the environment or a private `.env` file (mode 600).
 
@@ -56,7 +56,7 @@ npm run sync -- import "$SESSION_JSON" PASS
 npm run sync -- sale SALE_ID
 ```
 
-`doctor` never writes. It needs a permitted workspace, the account assigned to the integration for sales and for listings, and the scopes on both the connection and the key. It reports `PASS`, `WARN`, `FAIL` or `UNVERIFIED` per check. `listings:import` and `catalog:content` stay `UNVERIFIED`: the example does not probe content without an approved listing or start an import.
+`doctor` never writes. It needs the account assigned to the integration for sales and for listings, and the scopes on both the connection and the key. It reports `PASS`, `WARN`, `FAIL` or `UNVERIFIED` per check. `listings:import` and `catalog:content` stay `UNVERIFIED`: the example does not probe content without an approved listing or start an import.
 
 `sync` announces capabilities when they differ, reports categories and requested schemas, then claims at most 20 open commands. Offer import, sale import and a stock reading are explicit actions and never run in the scan.
 
