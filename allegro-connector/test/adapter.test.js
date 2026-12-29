@@ -985,6 +985,37 @@ test("a PATCH is confirmed only after Allegro acknowledged it, never resent", as
   );
 });
 
+test("seller lookup distinguishes HTTP errors, invalid identity and account mismatch before dispatch", async () => {
+  for (const [status, id, message] of [
+    [429, SELLER, "Allegro GET /me failed (HTTP 429)"],
+    [503, undefined, "Allegro GET /me failed (HTTP 503)"],
+    [403, "43", "Allegro GET /me failed (HTTP 403)"],
+    [200, undefined, "Allegro GET /me returned no valid seller ID"],
+    [200, 42, "Allegro GET /me returned no valid seller ID"],
+    [200, "43", "Wrong seller"],
+  ]) {
+    const world = sandbox();
+    const calls = [];
+    const market = world.open({
+      request: async (method, path) => {
+        calls.push([method, path]);
+        return { status, data: { id, message: "private response" } };
+      },
+    });
+    await assert.rejects(market.apply("check", create()), { message });
+    assert.deepEqual(
+      calls,
+      [["GET", "/me"]],
+      "An unverified seller must never receive a write",
+    );
+    assert.equal(
+      world.journal.size,
+      0,
+      "A failed lookup cannot bind the journal",
+    );
+  }
+});
+
 test("another seller cannot read, write or replay", async () => {
   const world = sandbox();
   const market = world.open();

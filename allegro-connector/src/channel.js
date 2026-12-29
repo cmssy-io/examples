@@ -299,7 +299,13 @@ export function createAllegroMarketplace({
       "The journal belongs to another Allegro seller",
     );
     const me = await request("GET", "/me");
-    need(me.status === 200 && me.data?.id === sellerId, "Wrong seller");
+    need(
+      me.status === 200,
+      `Allegro GET /me failed (HTTP ${Number.isInteger(me.status) ? me.status : "unknown"})`,
+    );
+    const id = offerId(me.data?.id);
+    need(id, "Allegro GET /me returned no valid seller ID");
+    need(id === sellerId, "Wrong seller");
     need(
       !bound?.sku || (bound.sku === sku && bound.productId === productId),
       "The journal belongs to another SKU or product",
