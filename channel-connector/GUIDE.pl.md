@@ -4,18 +4,18 @@ Jak konektor marketplace'u współpracuje z ofertami w Cmssy: kto co robi, jakie
 wywołanie, co wysyła każdy krok i jak wrócić do pracy po utraconej odpowiedzi. [README](./README.md)
 opisuje kod przykładu. Wersja angielska: [GUIDE.md](./GUIDE.md).
 
-> **Wersja zapoznawcza.** API ofert działa tylko w wybranych workspace’ach.
+> API ofert (`listing`) jest dostępne we wszystkich workspace’ach. Każda integracja wymaga nadania uprawnień.
 > Brak pola `listing` oznacza niezgodną wersję API. Samo pole w schemacie nie gwarantuje dostępu.
 > Demo działa lokalnie.
 >
-> Operator z uprawnieniami `integrations:view` i `models:view` może sprawdzić `query { listing { commandsEnabled } }`.
-> Odmowa może też oznaczać, że funkcja nie została włączona dla workspace’u. `false` oznacza
-> wyłączone polecenia, a operacje na poleceniach zwracają wtedy `UNAVAILABLE`.
+> Operator z uprawnieniami `integrations:view` i `models:view` może wykonać `query { listing { commandsEnabled } }`.
+> W razie odmowy sprawdź wybrany workspace i uprawnienia operatora. `false` oznacza
+> wyłączenie poleceń. Próba wykonania polecenia zwróci wtedy `UNAVAILABLE`.
 >
-> `doctor` wymaga dopuszczonego workspace’u, konta przypisanego do integracji dla sprzedaży
+> `doctor` wymaga konta przypisanego do integracji dla sprzedaży
 > i dla ofert oraz zakresów na połączeniu i na kluczu.
 >
-> Użyj osobnego, pustego workspace’u testowego z włączonymi ofertami i nowego konta testowego. Marketplace w przykładzie jest
+> Użyj osobnego, pustego workspace’u testowego i nowego konta testowego. Marketplace w przykładzie jest
 > symulatorem na dysku, ale `sync` zapisuje dane w Cmssy. Może zastąpić całą deklarację możliwości
 > i drzewo kategorii konta oraz potwierdzić wykonanie prawdziwych poleceń w symulatorze.
 
@@ -148,7 +148,7 @@ mapowaniem lub przejęcie `PUBLISH` albo `UPDATE_CONTENT`.
 | `Cannot query field "listing"` | Serwer nie obsługuje ofert | Sprawdź adres i wersję API |
 | `UNAUTHORIZED` "Invalid integration token" | Klucz jest nieważny lub połączenie wyłączone | Operator sprawdza połączenie i ważność klucza |
 | `FORBIDDEN` "Operation outside integration scope" | Niedozwolona operacja lub pole | Sprawdź zapytanie i zakresy na połączeniu oraz kluczu |
-| `FORBIDDEN` "Listing access denied" | Oferty wyłączone w workspace, niewłaściwe konto lub brak uprawnień | Operator sprawdza dostęp do ofert, `CMSSY_ACCOUNT_ID`, `listingIntegrationId` i oba zestawy zakresów |
+| `FORBIDDEN` "Listing access denied" | Niewłaściwy workspace lub konto albo brak uprawnień | Operator sprawdza dostęp do ofert, `CMSSY_ACCOUNT_ID`, `listingIntegrationId` i oba zestawy zakresów |
 | Status `MISSING` | W tym przypisaniu nic jeszcze nie ogłoszono | `npm run sync` |
 | Status `WITHDRAWN` | Ostatnia deklaracja była pusta | Ogłoś ponownie |
 | `UNAVAILABLE` przy `openCommands` | Polecenia ofert są wyłączone | Przestań. Operator sprawdza `commandsEnabled`. Konektor ich nie włączy |

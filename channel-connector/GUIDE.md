@@ -4,18 +4,18 @@ How a marketplace connector works with Cmssy listings: who does what, which scop
 what every step sends and how to recover when an answer is lost. [README](./README.md) describes the
 example code. Polish: [GUIDE.pl.md](./GUIDE.pl.md).
 
-> **Preview.** The hosted `listing` API is a gated preview. Only permitted workspaces gain access.
+> The hosted `listing` API is available across workspaces. Each integration needs explicit permissions.
 > If the field is absent, the API is incompatible. A present field does not imply access.
 > The demo still runs offline.
 >
-> An operator with `integrations:view` and `models:view` can check `query { listing { commandsEnabled } }`. A denied
-> answer can also mean the rollout is not enabled for the workspace. `false` means commands are
-> disabled and command calls return `UNAVAILABLE`.
+> An operator with `integrations:view` and `models:view` can check `query { listing { commandsEnabled } }`. If access is denied,
+> verify the workspace and operator permissions. `false` means commands are disabled and command
+> calls return `UNAVAILABLE`.
 >
-> `doctor` needs a permitted workspace, the account assigned to the integration for sales and
+> `doctor` needs the account assigned to the integration for sales and
 > for listings, and the scopes on both the connection and the key.
 >
-> Use a separate empty test workspace enabled for listings and a new test account. The marketplace runs on disk, but
+> Use a separate empty test workspace and a new test account. The marketplace runs on disk, but
 > `sync` writes to Cmssy. It can replace the account's entire capability declaration and category
 > tree and mark real commands as executed against the simulator.
 
@@ -148,7 +148,7 @@ or claiming `PUBLISH` or `UPDATE_CONTENT`.
 | `Cannot query field "listing"` | Server lacks the listing API | Check the address and API version |
 | `UNAUTHORIZED` "Invalid integration token" | Invalid key or disabled connection | Operator checks connection status and key validity |
 | `FORBIDDEN` "Operation outside integration scope" | Operation or field outside the grant | Check the query and scopes on both the connection and the key |
-| `FORBIDDEN` "Listing access denied" | Listings disabled for the workspace, wrong account or insufficient access | Operator checks workspace access, `CMSSY_ACCOUNT_ID`, `listingIntegrationId` and both scope lists |
+| `FORBIDDEN` "Listing access denied" | Wrong workspace or account, or insufficient access | Operator checks workspace access, `CMSSY_ACCOUNT_ID`, `listingIntegrationId` and both scope lists |
 | Status `MISSING` | Nothing announced under this assignment yet | `npm run sync` |
 | Status `WITHDRAWN` | The last declaration was empty | Announce again |
 | `UNAVAILABLE` on `openCommands` | Listing commands are disabled | Stop. The operator checks `commandsEnabled`. The connector cannot enable them |
