@@ -65,6 +65,7 @@ npm run sync -- sale SALE_ID
 - Every write has one key: workspace, account, then the command, page or sale. State lives in `.state/<hash of address, workspace and account>/` and a journal opened under another scope is refused.
 - A step is written to the journal and synced before it is sent. A torn last line is dropped on the next start.
 - No write is repeated on a guess. After a lost answer the connector reads: the marketplace by request key, Cmssy by sale ID. Only what the API defines as an identical replay is sent again: the same command report, the same import page, the same category page.
+- Run sync every 10-15 seconds. An adapter with an accepted asynchronous receipt can implement `pendingUntil(key)` returning the earliest follow-up read (Unix milliseconds) or null. After a null result the engine can keep APPLYING until that time if it precedes the server lease deadline minus 30 seconds. Sync resumes with reads only. Use the actual leaseUntil even on older servers.
 - `UNKNOWN` is final for the connector. It reports the outcome to Cmssy when the lease allows, lists the command under `needsOperator` and never touches it again. An operator settles it in Cmssy.
 - A price (contract 2) and a quantity (contract 3) are reported from a read made after the write, never from the request. A quantity write is conditional on the version Cmssy last saw.
 

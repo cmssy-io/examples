@@ -200,8 +200,8 @@ function readProfile(profile) {
  *
  * An unanswered CREATE is found again by its unique marker. A PATCH that
  * Allegro did not acknowledge for this offer stays unknown: a matching read
- * would not prove who wrote it. A 202 whose Retry-After exceeds the budget
- * stays unknown too, and result(key) follows the stored operation later.
+ * would not prove who wrote it. For a validated 202 receipt pendingUntil(key)
+ * exposes the next read time, even across restarts.
  *
  * `sku` in the views is the profile SKU. The marker in `external.id` only
  * proves which offers belong here. At most 50 distinct create keys per journal, including unresolved attempts.
@@ -709,5 +709,11 @@ export function createAllegroMarketplace({
     documentForSale: queued(documentForSale),
     apply: queued(apply),
     result: queued(result),
+    pendingUntil: queued(async (key) => {
+      const entry = journal.get(keyOf("apply", key));
+      if (entry?.state !== "SENT" || !entry.offerId) return null;
+      const receipt = OPERATION.exec(entry.operation ?? "");
+      return receipt?.[1] === entry.offerId ? entry.retryAt : null;
+    }),
   };
 }

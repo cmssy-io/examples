@@ -1251,7 +1251,8 @@ test("sales pass the whole pool of the callback through", async () => {
 
 async function engineListing() {
   const world = sandbox();
-  const clock = tickingClock();
+  const tick = tickingClock(new Date(0).toISOString());
+  const clock = () => new Date(tick().getTime() + world.now);
   const cmssy = createFakeCmssy({
     workspaceId: WORKSPACE,
     accountId: ACCOUNT,
@@ -1263,17 +1264,19 @@ async function engineListing() {
     put: (key, entry) => entries.set(key, entry),
     entries: () => [...entries],
   };
-  const connector = createConnector({
-    cmssy,
-    marketplace: world.open({
+  const restart = () =>
+    createConnector({
+      cmssy,
+      marketplace: world.open({
+        journal,
+        clock,
+        request: (...args) => world.request(...args),
+      }),
       journal,
+      config: { workspaceId: WORKSPACE, accountId: ACCOUNT },
       clock,
-      request: (...args) => world.request(...args),
-    }),
-    journal,
-    config: { workspaceId: WORKSPACE, accountId: ACCOUNT },
-    clock,
-  });
+    });
+  const connector = restart();
   await connector.sync();
   cmssy.operator.requestSchema("257933");
   await connector.sync();
@@ -1284,8 +1287,48 @@ async function engineListing() {
     values: [],
     price: pln(4900),
   });
-  return { world, cmssy, connector, listingId };
+  return { world, cmssy, connector, listingId, restart };
 }
+
+test("accepted writes survive a restart and two 120s waits without a second POST", async () => {
+  const { world, cmssy, connector, listingId, restart } = await engineListing();
+  world.write = "accepted";
+  world.retryAfter = 120;
+  world.pending = 1;
+  cmssy.operator.queue(listingId, "PUBLISH", "slow");
+  const first = await connector.sync();
+  assert.equal(first.commands[0].state, "APPLYING");
+  assert.deepEqual(first.needsOperator, []);
+  const resumed = restart();
+  const soldBeforeReport = world.now + 60000;
+  const polls = () => world.count("GET /sale/product-offers/9001/operations");
+  assert.deepEqual((await resumed.sync()).commands, []);
+  assert.equal(polls(), 0);
+  world.now += 120000;
+  assert.equal((await resumed.sync()).commands[0].state, "APPLYING");
+  assert.equal(polls(), 1);
+  world.now += 120000;
+  const last = await resumed.sync();
+  assert.equal(last.commands[0].outcome, "SUCCEEDED");
+  assert.equal(last.commands[0].commandId, first.commands[0].commandId);
+  assert.equal(polls(), 2);
+  assert.ok(
+    cmssy.operator.listing(listingId).bindings[0].validFrom <= soldBeforeReport,
+  );
+  assert.equal(world.count("POST"), 1);
+});
+
+test("an accepted write beyond the lease margin needs an operator", async () => {
+  const { world, cmssy, connector, listingId } = await engineListing();
+  world.write = "accepted";
+  world.retryAfter = 290;
+  cmssy.operator.queue(listingId, "PUBLISH", "too-slow");
+  const first = await connector.sync();
+  assert.equal(first.commands[0].state, "UNKNOWN");
+  assert.equal(first.needsOperator.length, 1);
+  assert.equal(world.count("POST"), 1);
+  assert.equal(world.count("GET /sale/product-offers/9001/operations"), 0);
+});
 
 test("a rate limit on the first seller lookup rejects publication without manual reconciliation", async () => {
   const { world, cmssy, connector, listingId } = await engineListing();
@@ -1516,4 +1559,35 @@ test("a definitive rejection releases its reserved slot", async () => {
     (await w.open().apply("fixed", create())).externalOfferId,
     "9050",
   );
+});
+
+test("late receipt processing stops at the deadline even when seller lookup is down", async () => {
+  const { world, cmssy, connector, listingId } = await engineListing();
+  world.write = "accepted";
+  cmssy.operator.queue(listingId, "PUBLISH", "expired");
+  assert.equal((await connector.sync()).commands[0].state, "APPLYING");
+  world.now += 320000;
+  world.request = async () => {
+    throw Error("offline");
+  };
+  const last = await connector.sync();
+  assert.equal(last.commands[0].state, "UNKNOWN");
+  assert.equal(last.needsOperator.length, 1);
+  assert.equal(world.count("POST"), 1);
+});
+
+test("overlapping syncs sharing the journal report the async result only once", async () => {
+  const { world, cmssy, connector, listingId, restart } = await engineListing();
+  world.write = "accepted";
+  world.pending = 0;
+  cmssy.operator.queue(listingId, "PUBLISH", "overlap");
+  assert.equal((await connector.sync()).commands[0].state, "APPLYING");
+  world.now += 120000;
+  const runs = await Promise.all([connector.sync(), restart().sync()]);
+  assert.deepEqual(
+    runs.flatMap((r) => r.commands.map((c) => c.outcome)),
+    ["SUCCEEDED"],
+  );
+  assert.deepEqual((await connector.sync()).needsOperator, []);
+  assert.equal(world.count("POST"), 1);
 });
