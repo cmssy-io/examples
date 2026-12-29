@@ -1,3 +1,4 @@
+import { creationTime } from "./marketplace.mjs";
 import { randomBytes } from "node:crypto";
 import { digest } from "./config.mjs";
 
@@ -292,7 +293,9 @@ export function createFakeCmssy({
       refuse("INVALID_INPUT");
     const c = forWrite(args);
     if (c.leaseToken !== args.leaseToken) refuse("FORBIDDEN");
+    if (args.offerCreatedAt != null && (!done || c.operation !== "PUBLISH")) refuse("INVALID_INPUT");
     const reportHash = digest({
+      ...(args.offerCreatedAt != null && { offerCreatedAt: args.offerCreatedAt }),
       outcome,
       namespace,
       externalOfferId,
@@ -336,9 +339,16 @@ export function createFakeCmssy({
     if (c.operation === "PUBLISH") {
       if (!namespace || !externalOfferId) refuse("INVALID_INPUT");
       if (binding) refuse("CONFLICT");
-      const reused = [...listings.values()].some((other) =>
-        other.bindings.some((b) => b.namespace === namespace && b.externalOfferId === externalOfferId));
-      const validFrom = reused ? now() : c.claimedAt;
+      const raw = args.offerCreatedAt;
+      const at = now();
+      const time = creationTime(raw);
+      const witnessed = observedPrice ? seenAt : at;
+      if (raw != null && (!time || time.end <= c.claimedAt || time.start > witnessed))
+        refuse("INVALID_INPUT");
+      const validFrom = !time ? at : time.exact ? time.start : Math.min(time.end, witnessed);
+      for (const other of listings.values())
+        if (other.bindings.some((b) => b.namespace === namespace && b.externalOfferId === externalOfferId &&
+            (b.validTo === null || b.validTo > validFrom))) refuse("CONFLICT");
       listing.bindings.push({ namespace, externalOfferId, validFrom, validTo: null });
     } else {
       if (

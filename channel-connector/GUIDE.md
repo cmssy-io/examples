@@ -796,6 +796,8 @@ mutation ExternalPrice($accountId: ID!, $listingId: ID!, $revision: String!, $re
 | `observeStock` | Send the same reading again |
 | `salesImport.import` | Ask `salesImport.result` first |
 
+Use the marketplace creation timestamp from the verified offer readback as `offerCreatedAt` on a successful PUBLISH. This covers sales that arrive while the publication receipt is pending. Omit it when the marketplace provides no reliable time. Cmssy then starts the binding at confirmation. Never substitute the time of claim.
+
 **The lease is 300 seconds and cannot be extended.** A claimed command whose lease ran out shows as
 `UNKNOWN` and its listing as `REVIEW`. The connector can no longer settle it, and a first report after
 the deadline is a `CONFLICT`. If the outcome on the marketplace is not known before the deadline,

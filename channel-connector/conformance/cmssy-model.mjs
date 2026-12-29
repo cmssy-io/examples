@@ -1,3 +1,4 @@
+import { creationTime } from "../src/marketplace.mjs";
 import { createHash } from "node:crypto";
 
 export const LEASE_MS = 300_000;
@@ -63,6 +64,7 @@ function reportHash(report) {
     report.outcome,
     report.namespace ?? null,
     report.externalOfferId ?? null,
+    report.offerCreatedAt ?? null,
     report.errorCode ?? null,
     report.field ?? null,
     report.retryAfterSeconds ?? null,
@@ -178,23 +180,22 @@ export function createCmssyModel({ clock }) {
       if (c.operation === "PUBLISH") {
         if (bound || !report.namespace || !report.externalOfferId)
           refuse(bound ? "CONFLICT" : "INVALID_INPUT");
-        let reused = false;
+        const raw = report.offerCreatedAt;
+        const time = creationTime(raw);
+        const witnessed = report.observedPrice ? Date.parse(report.observedPrice.observedAt) : at;
+        if (raw != null && (!time || time.end <= c.claimedAt || time.start > witnessed))
+          refuse("INVALID_INPUT");
+        const validFrom = !time ? at : time.exact ? time.start : Math.min(time.end, witnessed);
         for (const other of ws.listings.values()) {
           if (other.accountId !== listing.accountId) continue;
           if (other.bindings.some((b) =>
-            b.namespace === report.namespace && b.externalOfferId === report.externalOfferId))
-            reused = true;
-          const linked = binding(other);
-          if (
-            linked?.namespace === report.namespace &&
-            linked.externalOfferId === report.externalOfferId
-          )
-            refuse("CONFLICT");
+            b.namespace === report.namespace && b.externalOfferId === report.externalOfferId &&
+            (b.validTo === null || b.validTo > validFrom))) refuse("CONFLICT");
         }
         listing.bindings.push({
           namespace: report.namespace,
           externalOfferId: report.externalOfferId,
-          validFrom: reused ? at : c.claimedAt,
+          validFrom,
           validTo: null,
         });
       } else {
@@ -375,6 +376,7 @@ export function createCmssyModel({ clock }) {
         if (c.leaseHash !== digest(input.leaseToken)) refuse("FORBIDDEN");
         const { outcome } = input;
         const succeeded = outcome === "SUCCEEDED";
+        if (input.offerCreatedAt != null && (!succeeded || c.operation !== "PUBLISH")) refuse("INVALID_INPUT");
         const rejected = outcome === "REJECTED";
         if (
           !["SUCCEEDED", "REJECTED", "UNKNOWN"].includes(outcome) ||

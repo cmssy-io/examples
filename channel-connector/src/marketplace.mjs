@@ -2,6 +2,19 @@ import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
+// Evidence must be a complete UTC instant with the original precision.
+// The calendar round trip rejects dates JS silently rolls into another month.
+export function creationTime(value) {
+  if (typeof value !== "string") return null;
+  const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,3}))?Z$/.exec(value);
+  if (!match) return null;
+  const fraction = match[2] ?? "";
+  const start = Date.parse(value);
+  if (!Number.isFinite(start) || new Date(start).toISOString() !==
+      match[1] + "." + fraction.padEnd(3, "0") + "Z") return null;
+  return { start, end: start + 10 ** (3 - fraction.length), exact: fraction.length === 3 };
+}
+
 export class MarketplaceError extends Error {
   name = "MarketplaceError";
   constructor(code, { field, retryAfterSeconds } = {}) {

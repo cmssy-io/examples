@@ -1,6 +1,9 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { digest } from "../../channel-connector/src/config.mjs";
-import { MarketplaceError } from "../../channel-connector/src/marketplace.mjs";
+import {
+  creationTime,
+  MarketplaceError,
+} from "../../channel-connector/src/marketplace.mjs";
 import { channelSale, minor } from "./sale.js";
 
 const NAMESPACE = "offers";
@@ -73,6 +76,10 @@ function facts(data) {
       data.productSet?.length === 1
         ? (data.productSet[0].product?.id ?? null)
         : null,
+    // The Sandbox serializes whole seconds with a zero millisecond suffix.
+    createdAt: creationTime(data.createdAt)
+      ? data.createdAt.replace(/\.000Z$/, "Z")
+      : null,
     updatedAt: data.updatedAt ?? null,
   };
 }
@@ -378,6 +385,7 @@ export function createAllegroMarketplace({
         state: seen.status,
         price: { amountMinor: seen.price, currency: "PLN" },
         quantity: seen.quantity,
+        ...(seen.createdAt && { createdAt: seen.createdAt }),
         version: digest([id, seen.quantity, seen.status, seen.updatedAt]),
       }
     );
