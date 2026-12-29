@@ -550,7 +550,12 @@ export function createAllegroMarketplace({
           ...entry,
           retryAt: now() + (res.retryAfter ?? PAUSE_MS / 1000) * 1000,
         });
-      else return null;
+      else {
+        // Leave the path for manual readback, but no longer advertise a
+        // pending receipt after an invalid status or mismatched redirect.
+        save(at, { ...entry, retryAt: null });
+        return null;
+      }
     }
     let id = entry.offerId;
     for (let n = 0; !id; n++) {

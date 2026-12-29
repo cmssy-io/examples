@@ -1287,7 +1287,7 @@ async function engineListing() {
     values: [],
     price: pln(4900),
   });
-  return { world, cmssy, connector, listingId, restart };
+  return { world, cmssy, connector, listingId, restart, entries };
 }
 
 test("accepted writes survive a restart and two 120s waits without a second POST", async () => {
@@ -1589,5 +1589,35 @@ test("overlapping syncs sharing the journal report the async result only once", 
     ["SUCCEEDED"],
   );
   assert.deepEqual((await connector.sync()).needsOperator, []);
+  assert.equal(world.count("POST"), 1);
+});
+
+test("an already due accepted operation continues on the next sync", async () => {
+  const { world, cmssy, connector, listingId } = await engineListing();
+  world.write = "accepted";
+  world.pending = 6;
+  world.retryAfter = 0;
+  cmssy.operator.queue(listingId, "PUBLISH", "due");
+  assert.equal((await connector.sync()).commands[0].state, "APPLYING");
+  assert.equal((await connector.sync()).commands[0].outcome, "SUCCEEDED");
+  assert.equal(world.count("POST"), 1);
+});
+
+test("a restart after only the adapter saved the receipt respects the deadline", async () => {
+  const { world, cmssy, connector, listingId, entries, restart } =
+    await engineListing();
+  world.write = "accepted";
+  cmssy.operator.queue(listingId, "PUBLISH", "crash");
+  assert.equal((await connector.sync()).commands[0].state, "APPLYING");
+  const pending = [...entries.values()].find((e) => e.state === "APPLYING");
+  assert.ok(pending.retryAt);
+  delete pending.retryAt;
+  world.now += 275000;
+  world.request = async () => {
+    throw Error("offline");
+  };
+  const last = await restart().sync();
+  assert.equal(last.commands[0].state, "UNKNOWN");
+  assert.equal(last.needsOperator.length, 1);
   assert.equal(world.count("POST"), 1);
 });

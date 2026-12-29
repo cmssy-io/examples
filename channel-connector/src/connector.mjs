@@ -268,12 +268,17 @@ export function createConnector({
     Number.isSafeInteger(at) && at > clock().getTime() && at < budgetFor(entry).deadlineMs;
 
   async function reconcileWrite(key, entry) {
-    if (entry.retryAt && clock().getTime() >= budgetFor(entry).deadlineMs)
+    const budget = budgetFor(entry);
+    if (!(clock().getTime() < budget.deadlineMs))
       return reporting(key, entry, { outcome: "UNKNOWN" }, "WRITE_OUTCOME_UNKNOWN");
-    const result = await marketplace.result(key, budgetFor(entry));
+    const result = await marketplace.result(key, budget);
     if (result) return record(key, { ...entry, state: "APPLIED", result });
     const retryAt = await marketplace.pendingUntil?.(key);
-    if (canWait(entry, retryAt)) return record(key, { ...entry, retryAt });
+    // A due receipt (including Retry-After: 0) may have exhausted this
+    // pass's read budget. Resume on the next sync, never spin in this one.
+    if (Number.isSafeInteger(retryAt) && retryAt >= 0 &&
+        Math.max(retryAt, clock().getTime()) < budget.deadlineMs)
+      return record(key, { ...entry, retryAt });
     return reporting(key, entry, { outcome: "UNKNOWN" }, "WRITE_OUTCOME_UNKNOWN");
   }
 
