@@ -63,6 +63,59 @@ export function defineConformance(adapter) {
       assert.deepEqual((await shop.offers()).map((o) => o.id), [offerId]);
     });
 
+    it("refuses a stale PRICE without overwriting the seller's edit", async (t) => {
+      const shop = openWorld(adapter, t).tenant();
+      let update;
+      const run = shop.start({
+        "marketplace.apply:before": (action) => {
+          if (action.type === "PRICE") update = structuredClone(action);
+        },
+      });
+      const { listingId, offerId } = await publish(shop, run, "REPRICE");
+      const commandId = shop.submit(listingId, "UPDATE_PRICE", {
+        price: { amountMinor: 5200, currency: "PLN" },
+      });
+      await shop.provider.apply("seller-edit", {
+        type: "PRICE",
+        offerId,
+        price: { amountMinor: 5100, currency: "PLN" },
+      });
+
+      const result = await run.sync();
+      assert.deepEqual(
+        update,
+        {
+          type: "PRICE",
+          offerId,
+          observed: { amountMinor: 4900, currency: "PLN" },
+          price: { amountMinor: 5200, currency: "PLN" },
+        },
+        "The provider needs the observation from approval, even after the seller changed the price.",
+      );
+      assert.deepEqual(
+        (await shop.provider.offer(offerId)).price,
+        { amountMinor: 5100, currency: "PLN" },
+        "The seller's edit must survive a command approved against an older price.",
+      );
+      assert.deepEqual(
+        [result.commands, result.needsOperator],
+        [
+          [{ commandId, operation: "UPDATE_PRICE", state: "DONE", outcome: "REJECTED", reason: "PRICE_CONFLICT" }],
+          [],
+        ],
+        "A known conflict must settle as a rejection without operator reconciliation.",
+      );
+      assert.deepEqual(
+        await shop.effects(),
+        {
+          attempts: ["CREATE", "PRICE"],
+          marketplace: { CREATE: 1 },
+          cmssy: { claimed: 2, succeeded: 1, rejected: 1 },
+        },
+        "The provider must not record a successful price write for a stale command.",
+      );
+    });
+
     it("requires a fresh quantity reading after ending and republishing", async (t) => {
       const world = openWorld(adapter, t);
       const shop = world.tenant();

@@ -1,6 +1,6 @@
 # Conformance scenarios
 
-The 23 provider scenarios run the real connector between a strict model of Cmssy and a marketplace provider, break one thing at a time, and then count what actually happened on both sides. They are meant to be reused: keep the scenarios, swap the provider.
+The 24 provider scenarios run the real connector between a strict model of Cmssy and a marketplace provider, break one thing at a time, and then count what actually happened on both sides. They are meant to be reused: keep the scenarios, swap the provider.
 
 ```sh
 cd channel-connector
@@ -33,6 +33,7 @@ A pass does **not** mean the connector works against a Cmssy server. The model i
 | Scenario | Fault | Must hold |
 | --- | --- | --- |
 | Provider key replay | same CREATE sent twice directly | One offer and the original ID |
+| Seller changes the price after approval | Cmssy observed 49 PLN and approved 52 PLN, seller sets 51 PLN | `PRICE_CONFLICT`, no connector price write, seller keeps 51 PLN |
 | Republish after END | previous quantity still fresh | New binding requires its own reading |
 | Shared integration | another seller added after revocation | No restored access |
 | Suspended connector | restart during a pause before apply | Old connector cannot write |
