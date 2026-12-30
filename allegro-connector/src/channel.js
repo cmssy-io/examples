@@ -50,6 +50,11 @@ const isPrice = (price) =>
   price.amountMinor > 0 &&
   price.amountMinor <= 2147483647 &&
   price.currency === "PLN";
+const isMoney = (value) =>
+  Number.isSafeInteger(value?.amountMinor) &&
+  value.amountMinor > 0 &&
+  typeof value.currency === "string" &&
+  /^[A-Z]{3}$/.test(value.currency);
 const money = ({ amountMinor }) => ({
   amount:
     Math.floor(amountMinor / 100) +
@@ -204,6 +209,11 @@ function readProfile(profile) {
  * result() only reads. Both report success only after reading the offer back in
  * its final state. `deadlineMs` is an absolute epoch: no write starts and no
  * sleep ends after it.
+ *
+ * PRICE reads the offer first. A price already at the target is stored as done
+ * with no PATCH. With `observed` set, another live price or currency is refused
+ * as PRICE_CONFLICT. `observed: null` writes unguarded. The GET and the PATCH
+ * are separate calls, so a seller edit between them is overwritten.
  *
  * An unanswered CREATE is found again by its unique marker. A PATCH that
  * Allegro did not acknowledge for this offer stays unknown: a matching read
@@ -499,8 +509,8 @@ export function createAllegroMarketplace({
     if (!current) refuse("NOT_FOUND");
     if (current.state !== "ACTIVE")
       refuse(current.state === "ENDED" ? "ENDED" : "UNSUPPORTED");
-    const step = (body, expect) => ({
-      method: "PATCH",
+    const step = (body, expect, method = "PATCH") => ({
+      method,
       path: OFFERS + "/" + id,
       offerId: id,
       externalId: known.externalId,
@@ -508,11 +518,19 @@ export function createAllegroMarketplace({
       expect,
     });
     if (type === "PRICE") {
-      if (!isPrice(action.price)) refuse("INVALID_FIELD", { field: "price" });
-      return step(
-        { sellingMode: { price: money(action.price) } },
-        { price: action.price.amountMinor },
-      );
+      const { price, observed = null } = action;
+      if (!isPrice(price) || (observed !== null && !isMoney(observed)))
+        refuse("INVALID_FIELD", { field: "price" });
+      const expect = { price: price.amountMinor };
+      if (current.price.amountMinor === price.amountMinor)
+        return step(null, expect, null);
+      if (
+        observed !== null &&
+        (observed.amountMinor !== current.price.amountMinor ||
+          observed.currency !== current.price.currency)
+      )
+        refuse("PRICE_CONFLICT");
+      return step({ sellingMode: { price: money(price) } }, expect);
     }
     if (type === "CONTENT") {
       checkContent(action.content ?? {});
@@ -627,6 +645,18 @@ export function createAllegroMarketplace({
           )
         : await patchStep(action);
     const { method, path, body, ...intent } = step;
+    if (!method)
+      return save(at, {
+        state: "DONE",
+        type,
+        action: sent,
+        ...intent,
+        result: {
+          externalOfferId: intent.offerId,
+          namespace: NAMESPACE,
+          at: clock().toISOString(),
+        },
+      }).result;
     if (now() >= deadline) refuse("DEADLINE_EXCEEDED");
     let release;
     if (type === "CREATE") {

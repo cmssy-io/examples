@@ -79,6 +79,7 @@ export const category = { categoryId, schemaVersion, values };
 
 - `apply(key, action)` returns the first result for a repeated key and `result(key)` returns it later. Without that the first scenario fails.
 - A `QUANTITY` action carries `ifVersion` and must be refused when the offer has another version.
+- A `PRICE` action from a command carries `observed`, `{ amountMinor, currency }` or `null`. Skip the write when the offer already shows the target. Refuse with `PRICE_CONFLICT` when `observed` is set and the offer shows another price or currency. A seller edit made by the suite carries no `observed`.
 - A refusal is the connector's `MarketplaceError`. Any other error means the outcome is unknown.
 - `buy` is the only test hook. It sells units at the time `clock()` shows and returns a sale with `id`, `offerId`, `quantity`, `unitPrice`, `currency`, `taxRate`, `title`, `sku` and `soldAt`.
 - `clock` returns a `Date`. The suite moves it by hand, so a provider that takes time from anywhere else breaks the lease and sale scenarios.

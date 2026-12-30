@@ -143,6 +143,60 @@ test("a refused write leaves no trace and an ended offer takes no write", async 
   );
 });
 
+test("a price write is compared with the observation it carries", async (t) => {
+  const dir = tmp(t);
+  let now = Date.parse("2026-12-01T10:00:00Z");
+  const open = () => openMarketplace({ dir, scope: "s1", clock: () => new Date(now) });
+  const market = open();
+  const { externalOfferId: offerId } = await market.apply("k1", create);
+  const price = (amountMinor, observed) => ({ type: "PRICE", offerId, price: PLN(amountMinor), observed });
+  const live = async () => (await market.offer(offerId)).price;
+  await market.apply("first", price(5000, null));
+  assert.deepEqual(
+    await live(),
+    PLN(5000),
+    "A null observation is the first explicit update: nothing to compare with, the write must go through.",
+  );
+  const original = await market.apply("guarded", price(5100, PLN(5000)));
+  assert.deepEqual(await live(), PLN(5100));
+  for (const stale of [PLN(5000), { amountMinor: 5100, currency: "EUR" }]) {
+    await assert.rejects(
+      market.apply("stale-" + stale.currency, price(5200, stale)),
+      (error) => error instanceof MarketplaceError && error.code === "PRICE_CONFLICT",
+      `The offer shows 5100 PLN and the command last saw ${stale.amountMinor} ${stale.currency}: the write must be refused as a price conflict.`,
+    );
+    assert.equal(
+      await market.result("stale-" + stale.currency),
+      null,
+      "A refused price write left a result under its key, so recovery would report it as applied.",
+    );
+  }
+  assert.deepEqual(await live(), PLN(5100), "A refused price write changed the offer.");
+  const first = await market.apply("same", price(5100, PLN(4900)));
+  assert.equal(
+    first.externalOfferId,
+    offerId,
+    "The offer already shows the target, so a stale observation is no conflict.",
+  );
+  await market.apply("moved", price(5300, PLN(5100)));
+  now += 60_000;
+  const restarted = open();
+  assert.deepEqual(
+    await restarted.apply("guarded", price(5100, PLN(5000))),
+    original,
+    "A repeated key must return its first result. Comparing again would refuse a write that already happened.",
+  );
+  assert.deepEqual(await restarted.result("guarded"), original);
+  assert.deepEqual((await restarted.offer(offerId)).price, PLN(5300), "A repeated key wrote the price a second time.");
+  for (const malformed of [{}, { amountMinor: 0, currency: "PLN" }, "5300 PLN"])
+    await assert.rejects(
+      market.apply("bad-" + JSON.stringify(malformed), price(5400, malformed)),
+      (error) => error.code === "INVALID_FIELD" && error.field === "price",
+      `Observation ${JSON.stringify(malformed)} cannot be compared, so it must not count as a match.`,
+    );
+  assert.deepEqual(await live(), PLN(5300));
+});
+
 test("refuses the marketplace state of another scope", (t) => {
   const dir = tmp(t);
   openMarketplace({ dir, scope: "s1" }).seed({ ...MUG });

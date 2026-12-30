@@ -506,6 +506,21 @@ tylko `PENDING`. Trzy liczby z wylistowanego polecenia odeślij bez zmian. Ładu
 - `observedPrice` to `{ amountMinor, currency, observedAt }` odczytane z marketplace'u **po** zapisie,
   z `observedAt` nie wcześniejszym niż przejęcie. Nigdy nie odsyłaj wartości z żądania. Inna kwota
   jest zapisywana jako konflikt ceny i zapisy ceny stają, dopóki operator go nie rozwiąże.
+- `price.observed` w `UPDATE_PRICE` to `{ amountMinor, currency }`, czyli cena ostatnio odczytana
+  przez Cmssy, albo `null` przy pierwszej jawnej zmianie ceny ręcznej. Przed zapisem odczytaj cenę
+  z marketplace'u:
+  - Cena równa docelowej: nie wysyłaj zapisu, zgłoś `SUCCEEDED` z odczytem jako `observedPrice`.
+  - `observed` to `null`: zapisz. Nie ma z czym porównać.
+  - Cena równa `observed`: zapisz.
+  - Cokolwiek innego, także inna waluta: sprzedawca ją zmienił. Nic nie zapisuj i zgłoś `REJECTED`
+    z `errorCode` `REJECTED`. Przykład nazywa to lokalnie `PRICE_CONFLICT`.
+  - Brak `observed` albo błędny kształt to `REJECTED` bez odczytu.
+
+  Sprzedawca może zmienić cenę między odczytem a zapisem. Automat wymaga warunkowego zapisu
+  lub gwarancji, że tylko jeden system może zmieniać cenę. Po sukcesie adapter dla tego samego
+  klucza zwraca zapisane potwierdzenie. Przy odmowie porównania adapter nie zapisuje potwierdzenia.
+  Konektor utrwala odmowę i ponawia tylko raport. Skan nie zmienia cen. Publikacja v2 może
+  ustawić cenę początkową.
 - Pozostałe wyniki: `REJECTED` z `errorCode` `INVALID_FIELD` (i `field`, ID pola oferty),
   `UNSUPPORTED`, `RATE_LIMITED` (i `retryAfterSeconds`, od 1 do 86400), `REJECTED` albo `UNAVAILABLE`;
   albo `UNKNOWN`. Odrzucenie przywraca ofercie poprzedni zamiar, a polecenie czekające za odrzuconym
