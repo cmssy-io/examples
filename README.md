@@ -2,7 +2,7 @@
 
 Runnable example projects built with the [cmssy](https://www.cmssy.com) headless SDK.
 
-Each directory is a **standalone app**. There is no workspace and no root manifest, so a fork
+Each example below is a **standalone app**. There is no workspace and no root manifest, so a fork
 inherits nothing:
 
 ```bash
