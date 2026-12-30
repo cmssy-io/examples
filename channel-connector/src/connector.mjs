@@ -53,7 +53,8 @@ const declared = (capabilities) =>
 const isMoney = (price) =>
   Number.isSafeInteger(price?.amountMinor) &&
   price.amountMinor > 0 &&
-  typeof price.currency === "string";
+  typeof price.currency === "string" &&
+  /^[A-Z]{3}$/.test(price.currency);
 
 const chunk = (rows, size) =>
   Array.from({ length: Math.max(1, Math.ceil(rows.length / size)) }, (_, i) =>
@@ -85,6 +86,8 @@ export function plan(command, payload, namespace) {
     ? { amountMinor: payload.price?.amountMinor, currency: payload.price?.currency }
     : null;
   if (priced && !isMoney(price)) return reject("REJECTED");
+  const observed = operation === "UPDATE_PRICE" ? payload.price.observed : null;
+  if (observed !== null && !isMoney(observed)) return reject("REJECTED");
   if (operation === "PUBLISH")
     return payload.externalOfferId || !hasContent
       ? reject("REJECTED")
@@ -93,7 +96,15 @@ export function plan(command, payload, namespace) {
   if (payload.namespace !== namespace || typeof offerId !== "string")
     return reject("REJECTED");
   if (operation === "END") return { action: { type: "STATE", offerId, state: "ENDED" } };
-  if (operation === "UPDATE_PRICE") return { action: { type: "PRICE", offerId, price } };
+  if (operation === "UPDATE_PRICE")
+    return {
+      action: {
+        type: "PRICE",
+        offerId,
+        price,
+        observed: observed && { amountMinor: observed.amountMinor, currency: observed.currency },
+      },
+    };
   if (operation === "UPDATE_CONTENT")
     return hasContent
       ? { action: { type: "CONTENT", offerId, content: contentOf(payload) } }
@@ -326,7 +337,8 @@ export function createConnector({
       result = await marketplace.apply(key, planned.action, budgetFor(entry));
     } catch (error) {
       if (error instanceof MarketplaceError)
-        return reporting(key, applying, refusal(error, payload));
+        return reporting(key, applying, refusal(error, payload),
+          error.code === "PRICE_CONFLICT" ? error.code : undefined);
       return reconcileWrite(key, applying);
     }
     return record(key, { ...applying, state: "APPLIED", result });
@@ -399,7 +411,7 @@ export function createConnector({
     }
     return report.outcome === "UNKNOWN"
       ? record(key, { state: "UNKNOWN", command, reason, applied: null })
-      : record(key, { state: "DONE", command, outcome: report.outcome });
+      : record(key, { state: "DONE", command, outcome: report.outcome, ...(reason && { reason }) });
   }
 
   async function settle(item) {

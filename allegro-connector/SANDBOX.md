@@ -31,3 +31,15 @@ Run these from the repository root without credentials.
 ```
 
 See [Sandbox setup](CHANNEL.md) for a separate, opt-in live run.
+
+## Price updates under concurrent edits (CMS-2821)
+
+On 2026-12-30 a disposable Sandbox offer read 100 PLN without an ETag. A separate edit
+set 150 PLN. A PATCH for 95 PLN carrying a deliberately nonmatching If-Match returned
+HTTP 200 and a read confirmed 95 PLN. Keep unattended price updates disabled for this
+adapter. A read immediately before PATCH cannot protect an edit made between the calls.
+
+With the comparison guard, a stale observation of 100 PLN against the live 95 PLN
+produced PRICE_CONFLICT without a PATCH. An unchanged target also sent no PATCH.
+A confirmed update back to 100 PLN and a replay sent one PATCH in total.
+After ending the test offer the same 12 offer IDs were active as before.

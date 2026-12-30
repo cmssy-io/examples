@@ -990,6 +990,170 @@ test("a PATCH is confirmed only after Allegro acknowledged it, never resent", as
   );
 });
 
+test("PRICE compares the live price with the observation before any PATCH", async () => {
+  const world = sandbox();
+  const market = world.open();
+  const price = (amount, observed) => ({
+    type: "PRICE",
+    offerId: "7001",
+    price: pln(amount),
+    observed,
+  });
+  const live = () => world.offers.get("7001").sellingMode.price.amount;
+
+  await market.apply("first", price(3100, null));
+  assert.deepEqual(
+    [live(), world.count("PATCH")],
+    ["31.00", 1],
+    "A null observation is the first explicit update of a manual price and must be written",
+  );
+  const original = await market.apply("guarded", price(3200, pln(3100)));
+  assert.deepEqual([live(), world.count("PATCH")], ["32.00", 2]);
+
+  for (const stale of [pln(3100), { amountMinor: 3200, currency: "EUR" }]) {
+    const key = "stale-" + stale.currency;
+    await assert.rejects(
+      market.apply(key, price(3300, stale)),
+      refused("PRICE_CONFLICT"),
+      "Allegro shows 32.00 PLN, the command last saw " +
+        JSON.stringify(stale),
+    );
+    assert.equal(
+      await market.result(key),
+      null,
+      "A refused comparison must not look like a dispatched write",
+    );
+  }
+  assert.deepEqual(
+    [live(), world.count("PATCH")],
+    ["32.00", 2],
+    "The seller's price was patched although it differs from the observation",
+  );
+
+  const reads = world.count("GET /sale/product-offers/7001");
+  const same = await market.apply("same", price(3200, pln(3000)));
+  assert.deepEqual(
+    [same.externalOfferId, same.namespace, world.count("PATCH")],
+    ["7001", "offers", 2],
+    "The offer already shows the target: success comes from the read, with no PATCH",
+  );
+  assert.ok(
+    world.count("GET /sale/product-offers/7001") > reads,
+    "Skipping the PATCH is only allowed after reading the offer",
+  );
+  assert.deepEqual(await market.result("same"), same);
+
+  world.seed("7001", "QA-MUG", {
+    sellingMode: { price: { amount: "35.00", currency: "PLN" } },
+  });
+  assert.deepEqual(
+    await market.apply("same", price(3200, pln(3000))),
+    same,
+    "A replayed key returns its stored result instead of comparing again",
+  );
+  world.now += 60_000;
+  const restarted = world.open();
+  assert.deepEqual(
+    await restarted.apply("guarded", price(3200, pln(3100))),
+    original,
+  );
+  assert.deepEqual(await restarted.result("guarded"), original);
+  await assert.rejects(
+    market.apply("same", price(3200, pln(3100))),
+    refused("IDEMPOTENCY_CONFLICT"),
+    "The observation is part of the action a key stands for",
+  );
+  assert.deepEqual([live(), world.count("PATCH")], ["35.00", 2]);
+
+  for (const malformed of [
+    {},
+    "3500 PLN",
+    { amountMinor: 0, currency: "PLN" },
+    { amountMinor: 35.5, currency: "PLN" },
+    { amountMinor: 3500, currency: 985 },
+    { amountMinor: 3500, currency: "" },
+    { amountMinor: 3500, currency: "pln" },
+  ])
+    await assert.rejects(
+      market.apply("bad-" + JSON.stringify(malformed), price(3600, malformed)),
+      (error) => refused("INVALID_FIELD")(error) && error.field === "price",
+      "An observation that cannot be compared must not count as a match: " +
+        JSON.stringify(malformed),
+    );
+  assert.equal(world.count("PATCH"), 2);
+});
+
+test("a lost PRICE response stays unknown although the offer shows the target", async () => {
+  const world = sandbox();
+  const market = world.open();
+  const action = {
+    type: "PRICE",
+    offerId: "7001",
+    price: pln(3100),
+    observed: pln(3000),
+  };
+  world.write = "lost";
+  await assert.rejects(market.apply("p", action), unknown);
+  assert.equal(world.offers.get("7001").sellingMode.price.amount, "31.00");
+  await assert.rejects(
+    market.apply("p", action),
+    unknown,
+    "The replay now reads the target price and a stale observation. Neither proves who wrote it, so it is no success and no conflict",
+  );
+  assert.equal(await world.open().result("p"), null);
+  assert.equal(world.count("PATCH"), 1, "The lost PATCH was sent again");
+});
+
+test("the engine rejects a repricing over a seller edit and settles a matching price without a PATCH", async () => {
+  const { world, cmssy, connector, listingId } = await engineListing();
+  cmssy.operator.queue(listingId, "PUBLISH", "publish");
+  await connector.sync();
+  const set = (amount) =>
+    world.seed("9001", world.offers.get("9001").external.id, {
+      name: "QA blue mug",
+      sellingMode: { price: { amount, currency: "PLN" } },
+    });
+  set("51.00");
+  cmssy.operator.edit(listingId, { price: pln(5200) });
+  const { commandId } = cmssy.operator.queue(listingId, "UPDATE_PRICE", "p1");
+  const first = await connector.sync();
+  assert.deepEqual(
+    [first.commands, first.needsOperator],
+    [
+      [
+        {
+          commandId,
+          operation: "UPDATE_PRICE",
+          state: "DONE",
+          outcome: "REJECTED",
+          reason: "PRICE_CONFLICT",
+        },
+      ],
+      [],
+    ],
+    "Cmssy last saw 49.00 and Allegro shows 51.00: a definite rejection, no operator reconciliation",
+  );
+  assert.deepEqual(cmssy.operator.command(commandId).error, {
+    code: "REJECTED",
+    field: null,
+  });
+  assert.deepEqual(
+    [world.offers.get("9001").sellingMode.price.amount, world.count("PATCH")],
+    ["51.00", 0],
+  );
+
+  set("52.00");
+  cmssy.operator.queue(listingId, "UPDATE_PRICE", "p2");
+  const second = await connector.sync();
+  assert.equal(second.commands[0].outcome, "SUCCEEDED");
+  const { price } = cmssy.operator.listing(listingId);
+  assert.deepEqual(
+    [price.observed.amountMinor, price.conflict, world.count("PATCH")],
+    [5200, false, 0],
+    "The offer already shows the approved price: the readback settles the command and nothing is patched",
+  );
+});
+
 test("seller lookup distinguishes HTTP errors, invalid identity and account mismatch before dispatch", async () => {
   for (const [status, id, message] of [
     [429, SELLER, "Allegro GET /me failed (HTTP 429)"],

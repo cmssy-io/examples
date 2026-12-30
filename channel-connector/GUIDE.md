@@ -504,6 +504,20 @@ a priced publication:
 - `observedPrice` is `{ amountMinor, currency, observedAt }` read from the marketplace **after** the
   write, with `observedAt` at or after the claim. Never echo the request. Another amount is saved as a
   price conflict, and price writes stop until the operator resolves it.
+- `price.observed` on `UPDATE_PRICE` is `{ amountMinor, currency }`, the price Cmssy last read, or
+  `null` for the first explicit update of a manual price. Read the live price before writing:
+  - Live price equals the target: send no write, report `SUCCEEDED` with the read as `observedPrice`.
+  - `observed` is `null`: write. There is nothing to compare with.
+  - Live price equals `observed`: write.
+  - Anything else, another currency included: the seller changed it. Write nothing and report
+    `REJECTED` with `errorCode` `REJECTED`. The example names it `PRICE_CONFLICT` locally.
+  - A missing or malformed `observed` is `REJECTED` without a read.
+
+  A seller can still change the price between the read and the write. Only allow unattended
+  updates if the marketplace enforces a conditional write or guarantees one writer.
+  After success the adapter returns the saved receipt for the same key. A comparison refusal
+  has no adapter receipt. The connector journals the rejection and retries only its report.
+  A scan never writes prices. A v2 publication can set the initial price.
 - Other outcomes: `REJECTED` with `errorCode` `INVALID_FIELD` (and `field`, a field ID of the listing),
   `UNSUPPORTED`, `RATE_LIMITED` (and `retryAfterSeconds`, 1 to 86400), `REJECTED` or `UNAVAILABLE`; or
   `UNKNOWN`. A rejection returns the listing to its previous intent and fails a command that waited

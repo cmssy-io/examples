@@ -229,9 +229,9 @@ test("plans only the operations and contract versions it declared", () => {
     ["UPDATE_CONTENT", 1, { ...base, ...bound }, "CONTENT"],
     ["UPDATE_CONTENT", 1, base, "REJECTED"],
     ["UPDATE_CONTENT", 1, { ...base, ...bound, namespace: "other-market" }, "REJECTED"],
-    ["UPDATE_PRICE", 2, { ...bound, price: PLN(5200) }, "PRICE"],
-    ["UPDATE_PRICE", 1, { ...bound, price: PLN(5200) }, "UNSUPPORTED"],
-    ["UPDATE_PRICE", 2, { ...bound, price: { amountMinor: 52.5, currency: "PLN" } }, "REJECTED"],
+    ["UPDATE_PRICE", 2, { ...bound, price: { ...PLN(5200), observed: null } }, "PRICE"],
+    ["UPDATE_PRICE", 1, { ...bound, price: { ...PLN(5200), observed: null } }, "UNSUPPORTED"],
+    ["UPDATE_PRICE", 2, { ...bound, price: { amountMinor: 52.5, currency: "PLN", observed: null } }, "REJECTED"],
     ["UPDATE_STOCK", 3, { ...bound, stock }, "QUANTITY"],
     ["UPDATE_STOCK", 3, { ...bound, stock: { ...stock, quantity: -1 } }, "REJECTED"],
     ["UPDATE_STOCK", 3, { ...bound, stock: { quantity: 3 } }, "REJECTED"],
@@ -942,4 +942,112 @@ test("an invalid creation timestamp cannot break a confirmed publication", async
   const result = await world.connector.sync();
   assert.equal(result.commands[0].outcome, "SUCCEEDED");
   assert.equal(world.operator.listing(listingId).bindings.length, 1);
+});
+
+test("UPDATE_PRICE carries the last observation into the price action and rejects a malformed one", () => {
+  const bound = { namespace: "demo-offers", externalOfferId: "offer-1" };
+  const priced = (observed) =>
+    plan(
+      { operation: "UPDATE_PRICE", contractVersion: 2 },
+      { ...bound, price: { ...PLN(5200), taxRate: 23, ...(observed !== undefined && { observed }) } },
+      "demo-offers",
+    );
+  assert.deepEqual(
+    priced(null),
+    { action: { type: "PRICE", offerId: "offer-1", price: PLN(5200), observed: null } },
+    "A null observation is the first explicit update of a manual price: it must reach the marketplace as an unguarded write, not a rejection.",
+  );
+  assert.deepEqual(
+    priced({ amountMinor: 4900, currency: "PLN", observedAt: "2026-12-28T10:00:00.000Z" }),
+    { action: { type: "PRICE", offerId: "offer-1", price: PLN(5200), observed: { amountMinor: 4900, currency: "PLN" } } },
+    "The planner dropped or reshaped the observation, so the marketplace cannot tell a seller edit from the price Cmssy last saw.",
+  );
+  for (const malformed of [
+    undefined,
+    {},
+    false,
+    0,
+    "4900 PLN",
+    [4900, "PLN"],
+    { amountMinor: 0, currency: "PLN" },
+    { amountMinor: 49.5, currency: "PLN" },
+    { amountMinor: "4900", currency: "PLN" },
+    { amountMinor: 4900 },
+    { amountMinor: 4900, currency: 985 },
+    { amountMinor: 4900, currency: "" },
+    { amountMinor: 4900, currency: "pln" },
+  ])
+    assert.deepEqual(
+      priced(malformed),
+      { reject: { outcome: "REJECTED", errorCode: "REJECTED" } },
+      `Observation ${JSON.stringify(malformed)} was planned as a write. An unreadable observation disables the comparison, so the write would overwrite whatever the seller set.`,
+    );
+});
+
+test("a price the seller changed is refused, not overwritten", async (t) => {
+  const world = createWorld(t);
+  await world.ready();
+  const { listingId, offerId } = await world.published();
+  world.operator.edit(listingId, { price: PLN(5200) });
+  for (const live of [PLN(5100), { amountMinor: 4900, currency: "EUR" }]) {
+    await world.marketplace.apply("seller-" + live.currency, { type: "PRICE", offerId, price: live });
+    const { commandId } = world.operator.queue(listingId, "UPDATE_PRICE", "price-" + live.currency);
+    const { commands, needsOperator } = await world.connector.sync();
+    assert.deepEqual(
+      [commands, needsOperator],
+      [[{ commandId, operation: "UPDATE_PRICE", state: "DONE", outcome: "REJECTED", reason: "PRICE_CONFLICT" }], []],
+      `Cmssy last saw 4900 PLN, the marketplace shows ${live.amountMinor} ${live.currency}: the command must settle as a rejection naming the conflict.`,
+    );
+    assert.deepEqual(
+      (await world.marketplace.offer(offerId)).price,
+      live,
+      "The seller's price was overwritten although it differs from the observation the command carried.",
+    );
+    assert.deepEqual(
+      world.operator.command(commandId).error,
+      { code: "REJECTED", field: null },
+      "A price conflict maps to the plain REJECTED code of the report set, with no field.",
+    );
+  }
+});
+
+test("a price already at the target succeeds from the readback, whoever set it", async (t) => {
+  const world = createWorld(t);
+  await world.ready();
+  const { listingId, offerId } = await world.published();
+  await world.marketplace.apply("seller-edit", { type: "PRICE", offerId, price: PLN(5200) });
+  world.operator.edit(listingId, { price: PLN(5200) });
+  const { commandId } = world.operator.queue(listingId, "UPDATE_PRICE", "price-1");
+  assert.deepEqual((await world.connector.sync()).commands, [
+    { commandId, operation: "UPDATE_PRICE", state: "DONE", outcome: "SUCCEEDED" },
+  ]);
+  const { price } = world.operator.listing(listingId);
+  assert.deepEqual(
+    [price.observed.amountMinor, price.observed.currency, price.conflict],
+    [5200, "PLN", false],
+    "The live price equals the target, so it is no conflict even though it differs from the 4900 Cmssy last saw.",
+  );
+});
+
+test("a price write whose answer was lost is settled by its key, not judged again", async (t) => {
+  const world = createWorld(t);
+  await world.ready();
+  const { listingId, offerId } = await world.published();
+  world.operator.edit(listingId, { price: PLN(5200) });
+  const { commandId } = world.operator.queue(listingId, "UPDATE_PRICE", "price-1");
+  const result = world.marketplace.result;
+  world.marketplace.result = async (key) => {
+    await world.marketplace.apply("seller-edit", { type: "PRICE", offerId, price: PLN(5300) });
+    return result(key);
+  };
+  world.failOnce("marketplace.apply:after");
+  assert.deepEqual((await world.connector.sync()).commands, [
+    { commandId, operation: "UPDATE_PRICE", state: "DONE", outcome: "SUCCEEDED" },
+  ]);
+  const { price } = world.operator.listing(listingId);
+  assert.deepEqual(
+    [price.observed.amountMinor, price.conflict],
+    [5300, true],
+    "The write landed before the seller moved the price. Recovery must report the applied write with the price read back, never a rejection from comparing again.",
+  );
 });

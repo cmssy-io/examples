@@ -1,6 +1,6 @@
 # Conformance scenarios
 
-The 23 provider scenarios run the real connector between a strict model of Cmssy and a marketplace provider, break one thing at a time, and then count what actually happened on both sides. They are meant to be reused: keep the scenarios, swap the provider.
+The 24 provider scenarios run the real connector between a strict model of Cmssy and a marketplace provider, break one thing at a time, and then count what actually happened on both sides. They are meant to be reused: keep the scenarios, swap the provider.
 
 ```sh
 cd channel-connector
@@ -33,6 +33,7 @@ A pass does **not** mean the connector works against a Cmssy server. The model i
 | Scenario | Fault | Must hold |
 | --- | --- | --- |
 | Provider key replay | same CREATE sent twice directly | One offer and the original ID |
+| Seller changes the price after approval | Cmssy observed 49 PLN and approved 52 PLN, seller sets 51 PLN | `PRICE_CONFLICT`, no connector price write, seller keeps 51 PLN |
 | Republish after END | previous quantity still fresh | New binding requires its own reading |
 | Shared integration | another seller added after revocation | No restored access |
 | Suspended connector | restart during a pause before apply | Old connector cannot write |
@@ -79,6 +80,7 @@ export const category = { categoryId, schemaVersion, values };
 
 - `apply(key, action)` returns the first result for a repeated key and `result(key)` returns it later. Without that the first scenario fails.
 - A `QUANTITY` action carries `ifVersion` and must be refused when the offer has another version.
+- A `PRICE` action from a command carries `observed`, `{ amountMinor, currency }` or `null`. Skip the write when the offer already shows the target. Refuse with `PRICE_CONFLICT` when `observed` is set and the offer shows another price or currency. A seller edit made by the suite carries no `observed`.
 - A refusal is the connector's `MarketplaceError`. Any other error means the outcome is unknown.
 - `buy` is the only test hook. It sells units at the time `clock()` shows and returns a sale with `id`, `offerId`, `quantity`, `unitPrice`, `currency`, `taxRate`, `title`, `sku` and `soldAt`.
 - `clock` returns a `Date`. The suite moves it by hand, so a provider that takes time from anywhere else breaks the lease and sale scenarios.

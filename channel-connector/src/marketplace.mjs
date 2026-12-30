@@ -71,6 +71,8 @@ const isMoney = (price) =>
   Number.isSafeInteger(price?.amountMinor) &&
   price.amountMinor > 0 &&
   /^[A-Z]{3}$/.test(price.currency ?? "");
+const sameMoney = (a, b) =>
+  a?.amountMinor === b?.amountMinor && a?.currency === b?.currency;
 
 function checkContent(content) {
   if (typeof content?.title !== "string" || content.title.trim() === "")
@@ -168,10 +170,15 @@ export function openMarketplace({
         checkContent(action.content);
         Object.assign(offer, action.content);
         break;
-      case "PRICE":
-        if (!isMoney(action.price)) refuse("INVALID_FIELD", { field: "price" });
-        offer.price = action.price;
+      case "PRICE": {
+        const { price, observed = null } = action;
+        if (!isMoney(price) || (observed !== null && !isMoney(observed)))
+          refuse("INVALID_FIELD", { field: "price" });
+        if (sameMoney(offer.price, price)) break;
+        if (observed !== null && !sameMoney(offer.price, observed)) refuse("PRICE_CONFLICT");
+        offer.price = { amountMinor: price.amountMinor, currency: price.currency };
         break;
+      }
       case "QUANTITY":
         if (!Number.isSafeInteger(action.quantity) || action.quantity < 0)
           refuse("INVALID_FIELD", { field: "quantity" });
