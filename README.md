@@ -2,7 +2,7 @@
 
 Runnable example projects built with the [cmssy](https://www.cmssy.com) headless SDK.
 
-Each example below is a **standalone app**. There is no workspace and no root manifest, so a fork
+Each directory is a **standalone app**. There is no workspace and no root manifest, so a fork
 inherits nothing:
 
 ```bash
@@ -19,8 +19,6 @@ fresh clone renders real content without a cmssy account. Point one at your own 
 in `pnpm-workspace.yaml` (every example ships it), or `pnpm exec cmssy` fails with
 `ERR_PNPM_IGNORED_BUILDS`. `catalog-import` and `commerce-connector` are the exceptions: they write, so they
 need a workspace of your own.
-
-The [maintained Allegro connector](https://github.com/cmssy-io/connectors/tree/main/allegro-connector) includes an offline demo.
 
 ## Examples
 
