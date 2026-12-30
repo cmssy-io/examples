@@ -1,5 +1,7 @@
 # Allegro Sandbox connector for Cmssy
 
+> **Guide snapshot** - This directory preserves the runnable example from [0fd877d](https://github.com/cmssy-io/examples/tree/0fd877d37a1451a22a0ce1538a4ee6d4d9b4bf5d/allegro-connector). The original clone, demo and test commands still work. Use [cmssy-io/connectors](https://github.com/cmssy-io/connectors/tree/main/allegro-connector) for new installations and fixes. [Move an existing installation](https://github.com/cmssy-io/connectors/blob/main/allegro-connector/README.md#moving-an-existing-installation) with its private state. Stop the old worker first.
+
 One seller, one isolated test workspace in your Cmssy account, PLN and simple SKUs with stock managed by Cmssy. The connector runs as a standalone Node.js process. Allegro is pinned to Sandbox. Cmssy writes are real and disabled by default. No npm package or runtime dependencies are required.
 
 For the separate listing workflow, see [Test listings on Allegro Sandbox](CHANNEL.md). It uses the sibling channel engine and requires its SDK setup.
