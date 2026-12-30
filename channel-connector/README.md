@@ -110,7 +110,7 @@ The connector calls the SDK as `cmssy.listings.<operation>({ ...arguments })` wi
 
 ### Marketplace
 
-Adapters receive an optional `{ deadlineMs }` in `apply(key, action, options)` and `result(key, options)`. Reserve time for the receipt before the lease ends. An adapter may implement `documentForSale(sale)` to map a full checkout. The engine verifies the sale ID, source and namespace, then waits for MATCHED attribution on every line before treating that mapped sale as reconciled. See [the Sandbox adapter](../allegro-connector/CHANNEL.md).
+Adapters receive an optional `{ deadlineMs }` in `apply(key, action, options)` and `result(key, options)`. Reserve time for the receipt before the lease ends. An adapter may implement `documentForSale(sale)` to map a full checkout. The engine verifies the sale ID, source and namespace, then waits for MATCHED attribution on every line before treating that mapped sale as reconciled. See [the Sandbox adapter](https://github.com/cmssy-io/connectors/blob/main/allegro-connector/CHANNEL.md).
 
 `identity()` gives `{ marketplace, account, namespace }`. Reads: `categories()`, `schema(categoryId)`, `offer(id)`, `offers({ after, limit })`, `result(key)`, `sale(id)`, `sales()`. One write, `apply(key, action)`, returns the first result for a repeated key. Actions are `CREATE`, `CONTENT`, `PRICE`, `QUANTITY` (with `ifVersion`) and `STATE`. `seed(offer)` and `buy(offerId, quantity, soldAt?)` set up tests. A refusal is a `MarketplaceError` with a `code`. Anything else is an unknown outcome.
 

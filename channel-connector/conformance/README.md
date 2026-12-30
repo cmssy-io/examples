@@ -9,7 +9,7 @@ npm run conformance
 
 Node.js 22.12+, no dependencies, no network, no credentials. Each scenario works in its own temporary directory and removes it.
 
-Six additional [process recovery cases](recovery.test.mjs) fork the connector with a local marketplace and a shared Cmssy model. The real process and on-disk journal exercise locking and SIGKILL recovery. The seller, listing commands and delayed sale are simulated. See [the separate Sandbox run](../../allegro-connector/SANDBOX.md).
+Six additional [process recovery cases](recovery.test.mjs) fork the connector with a local marketplace and a shared Cmssy model. The real process and on-disk journal exercise locking and SIGKILL recovery. The seller, listing commands and delayed sale are simulated. See [the separate Sandbox run](https://github.com/cmssy-io/connectors/blob/main/allegro-connector/SANDBOX.md).
 
 ## What a pass means
 

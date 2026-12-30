@@ -1,3 +1,3 @@
-# Allegro Sandbox source
+# Allegro Sandbox source moved
 
-This directory keeps the original guide links working. Follow [the current source](https://github.com/cmssy-io/connectors/tree/main/allegro-connector/src) and [setup instructions](https://github.com/cmssy-io/connectors/tree/main/allegro-connector) for updates.
+See [the source code](https://github.com/cmssy-io/connectors/tree/main/allegro-connector/src) and [setup instructions](https://github.com/cmssy-io/connectors/tree/main/allegro-connector) in cmssy-io/connectors.

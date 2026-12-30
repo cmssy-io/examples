@@ -2,7 +2,7 @@
 
 Runnable example projects built with the [cmssy](https://www.cmssy.com) headless SDK.
 
-Each directory is a **standalone app**. There is no workspace and no root manifest, so a fork
+Each example below is a **standalone app**. There is no workspace and no root manifest, so a fork
 inherits nothing:
 
 ```bash
@@ -20,7 +20,7 @@ in `pnpm-workspace.yaml` (every example ships it), or `pnpm exec cmssy` fails wi
 `ERR_PNPM_IGNORED_BUILDS`. `catalog-import` and `commerce-connector` are the exceptions: they write, so they
 need a workspace of your own.
 
-The [maintained Allegro connector](https://github.com/cmssy-io/connectors/tree/main/allegro-connector) includes an offline demo. This repository keeps a runnable snapshot for readers of the original guide.
+The [maintained Allegro connector](https://github.com/cmssy-io/connectors/tree/main/allegro-connector) includes an offline demo.
 
 ## Examples
 
@@ -37,7 +37,6 @@ Forma, Pulse and Folio each have their own live Cmssy workspace. Run them locall
 | [remix-storefront](./remix-storefront) | React Router 8 | The framework integration on React Router (Remix): resource routes, middleware-held request context, locale prefix routing |
 | [vite-spa](./vite-spa) | React + Vite | No adapter package, no server, no proxy: the browser talks to the delivery API directly, so the block registry and `fields` work without a framework adapter |
 | [catalog-import](./catalog-import) | Node script | Writing: a wholesale catalog moved from SQL Server through the admin API, kept in step with patches |
-| [allegro-connector](./allegro-connector) | Node.js | Allegro Sandbox guide snapshot. [Current code and instructions](https://github.com/cmssy-io/connectors/tree/main/allegro-connector) |
 | [channel-connector](./channel-connector) | Node.js | Listing API preview with an offline marketplace, command recovery, stock and sales. [English guide](./channel-connector/GUIDE.md) · [Polski](./channel-connector/GUIDE.pl.md) |
 | [commerce-connector](./commerce-connector) | Node service | Stock owned by an ERP: a connector over raw GraphQL or the SDK, webhooks, an ERP simulator and an acceptance test. Not available to customers yet |
 
