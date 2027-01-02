@@ -31,6 +31,61 @@ export type CategoryOption = {
   image: string | null;
 };
 
+function PhoneChoices({
+  listing,
+  updateListing,
+  term,
+  setTerm,
+}: {
+  term: string;
+  setTerm: (term: string) => void;
+  listing: Listing;
+  updateListing: UpdateListing;
+}) {
+  const copy = useShopCopy();
+  const inputName = useId();
+  const search = term.trim().toLowerCase();
+  const matches = [...listing.devices].filter(([, name]) =>
+    name.toLowerCase().includes(search),
+  );
+  return (
+    <div className={styles.brands}>
+      <label className={styles.brandSearch}>
+        <SearchIcon />
+        <input
+          type="search"
+          placeholder={copy.searchPhones}
+          aria-label={copy.searchPhones}
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+        />
+      </label>
+      <div
+        className={styles.choices}
+        role={matches.length ? "radiogroup" : undefined}
+        aria-label={matches.length ? copy.phoneModel : undefined}
+      >
+        {!matches.length && (
+          <p className="shop-muted" role="status">
+            {copy.noPhones}
+          </p>
+        )}
+        {matches.map(([id, name]) => (
+          <label key={id}>
+            <input
+              type="radio"
+              name={inputName}
+              checked={listing.compatible === id}
+              onChange={() => updateListing({ compatible: id })}
+            />
+            {name}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PriceFilter({
   listing,
   updateListing,
@@ -181,7 +236,7 @@ export function CatalogFilters({
   const copy = useShopCopy();
   const { locale } = useShopLocale();
   const [open, setOpen] = useState<string | null>(null);
-  const [brandTerm, setBrandTerm] = useState("");
+  const [term, setTerm] = useState("");
   const ref = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -193,7 +248,7 @@ export function CatalogFilters({
   );
   const options = [...brands]
     .filter(([, name]) =>
-      name.toLowerCase().includes(brandTerm.trim().toLowerCase()),
+      name.toLowerCase().includes(term.trim().toLowerCase()),
     )
     .sort(
       ([a, first], [b, second]) =>
@@ -297,13 +352,32 @@ export function CatalogFilters({
       ),
     },
     {
+      key: "compatible",
+      name: copy.phoneModel,
+      icon: <TagIcon />,
+      count: Number(!!listing.compatible),
+      hidden: !listing.devices.size && !listing.compatible,
+      clear: () => {
+        setTerm("");
+        updateListing({ compatible: "" });
+      },
+      content: (
+        <PhoneChoices
+          listing={listing}
+          updateListing={updateListing}
+          term={term}
+          setTerm={setTerm}
+        />
+      ),
+    },
+    {
       key: "brand",
       name: copy.brand,
       icon: <TagIcon />,
       count: listing.brands.length,
       hidden: !brands.size,
       clear: () => {
-        setBrandTerm("");
+        setTerm("");
         updateListing({ brand: [] });
       },
       content: (
@@ -315,8 +389,8 @@ export function CatalogFilters({
                 type="search"
                 placeholder={copy.searchBrands}
                 aria-label={copy.searchBrands}
-                value={brandTerm}
-                onChange={(event) => setBrandTerm(event.target.value)}
+                value={term}
+                onChange={(event) => setTerm(event.target.value)}
               />
             </label>
           )}
@@ -402,7 +476,7 @@ export function CatalogFilters({
                 aria-controls={open === key ? panelId : undefined}
                 onClick={(event) => {
                   focusOnOpen.current = event.detail === 0;
-                  setBrandTerm("");
+                  setTerm("");
                   setOpen(open === key ? null : key);
                 }}
               >
@@ -420,7 +494,7 @@ export function CatalogFilters({
             data-active={active > 0}
             onClick={() => {
               setOpen("sheet");
-              setBrandTerm("");
+              setTerm("");
               sheet.current?.showModal();
             }}
           >
@@ -500,12 +574,12 @@ export function CatalogFilters({
           <button
             type="button"
             className={styles.clear}
-            disabled={!active && !listing.q}
+            disabled={!active && !listing.q && !term}
             onClick={() => {
               if (categorySlug && categorySlug !== "all")
                 sheet.current?.close();
               reset();
-              setBrandTerm("");
+              setTerm("");
             }}
           >
             {copy.reset}

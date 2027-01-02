@@ -23,6 +23,7 @@ vi.mock("@/services/site", () => ({
 }));
 
 vi.stubEnv("NEXT_PUBLIC_CMSSY_STARTER_MODEL", "products-2");
+vi.stubEnv("NEXT_PUBLIC_CMSSY_COMPATIBILITY_MODEL", "");
 afterAll(() => vi.unstubAllEnvs());
 const {
   loadProducts,
@@ -86,7 +87,7 @@ beforeEach(() => {
 it("uses the starter model across listing, sitemap, product and cart without demo dictionaries", async () => {
   const listing = await loadProducts({
     locale: "pl",
-    params: new URLSearchParams(),
+    params: new URLSearchParams("compatible=" + id),
     categoryId: "demo",
     categoryIds: ["demo", "child"],
     brandId: "acme",

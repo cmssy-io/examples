@@ -88,6 +88,16 @@ export function Catalog({
     ...(q
       ? [{ id: "q", label: `“${q}”`, remove: () => updateListing({ q: "" }) }]
       : []),
+    ...(listing.compatible
+      ? [
+          {
+            id: "compatible",
+            label:
+              listing.devices.get(listing.compatible) ?? copy.unavailablePhone,
+            remove: () => updateListing({ compatible: "" }),
+          },
+        ]
+      : []),
     ...brands.map((brand) => ({
       id: "brand-" + brand,
       label: names.get(brand) ?? brand,
@@ -233,6 +243,7 @@ export function Catalog({
       </div>
 
       {!summary.brandsAvailable && !brandSlug && <p>{copy.brandLimit}</p>}
+      {summary.devicesIncomplete && <p role="status">{copy.phoneLimit}</p>}
       {summary.limited && <p>{copy.narrowListing}</p>}
       {priceNotice && channelPrice(products) && (
         <p className={styles.priceChange}>{priceNotice}</p>
