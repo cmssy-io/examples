@@ -17,15 +17,26 @@ export interface PaymentSessionInput {
   locale: string;
 }
 
-async function openSessionFor(stripe: Stripe, orderId: string, email: string) {
-  const open = await stripe.checkout.sessions.list({
-    status: "open",
-    customer_details: { email },
-    limit: 100,
-  });
-  return open.data.find(
-    (session) => session.metadata?.cmssyOrderId === orderId,
-  );
+async function sessionFor(
+  stripe: Stripe,
+  { orderId, customerEmail }: PaymentSessionInput,
+  status: "open" | "expired",
+) {
+  let after: string | undefined;
+  do {
+    const page = await stripe.checkout.sessions.list({
+      status,
+      customer_details: { email: customerEmail },
+      limit: 100,
+      ...(after ? { starting_after: after } : {}),
+    });
+    const match = page.data.find(
+      (session) => session.metadata?.cmssyOrderId === orderId,
+    );
+    if (match) return match;
+    after = page.has_more ? page.data.at(-1)?.id : undefined;
+  } while (after);
+  return undefined;
 }
 
 async function expireQuietly(stripe: Stripe, sessionId: string) {
@@ -56,11 +67,7 @@ export async function createPaymentSession(
     if (payable === false) await stripe.checkout.sessions.expire(session.id);
     return null;
   };
-  const existing = await openSessionFor(
-    stripe,
-    input.orderId,
-    input.customerEmail,
-  );
+  const existing = await sessionFor(stripe, input, "open");
   let supersedes = "";
   if (existing) {
     if (samePrice(existing) && existing.url) {
@@ -105,17 +112,15 @@ export async function createPaymentSession(
     const first = await create(key + supersedes);
     let session = await stripe.checkout.sessions.retrieve(first.id);
     if (session.status === "expired" && (await input.stillPayable())) {
-      const replacement = await create(key + "-" + session.id);
+      // Jump past all expired predecessors without replaying each key.
+      const last = await sessionFor(stripe, input, "expired");
+      const replacement = await create(key + "-" + (last?.id ?? session.id));
       session = await stripe.checkout.sessions.retrieve(replacement.id);
     }
     return session.status === "open" ? checkedUrl(session) : null;
   } catch (error) {
     if (!(error instanceof Stripe.errors.StripeIdempotencyError)) throw error;
-    const raced = await openSessionFor(
-      stripe,
-      input.orderId,
-      input.customerEmail,
-    );
+    const raced = await sessionFor(stripe, input, "open");
     if (raced?.url && samePrice(raced)) return checkedUrl(raced);
     throw error;
   }

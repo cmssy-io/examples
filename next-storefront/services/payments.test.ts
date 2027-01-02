@@ -106,6 +106,42 @@ it("replaces a replayed expired session under its successor key", async () => {
     idempotencyKey: "cmssy-order-o1-6000-cs_old",
   });
 });
+it("uses the last expiry for this order after two sessions expire", async () => {
+  sessions.list
+    .mockResolvedValueOnce({ data: [] })
+    .mockResolvedValueOnce({
+      data: [{ id: "cs_other", metadata: { cmssyOrderId: "o2" } }],
+      has_more: true,
+    })
+    .mockResolvedValueOnce({
+      data: [
+        { id: "cs_B", metadata: { cmssyOrderId: "o1" } },
+        { id: "cs_A", metadata: { cmssyOrderId: "o1" } },
+      ],
+    });
+  sessions.create
+    .mockResolvedValueOnce({ id: "cs_A" })
+    .mockImplementationOnce(async (_params, options) => ({
+      id: options.idempotencyKey.endsWith("-cs_B") ? "cs_C" : "cs_B",
+    }));
+  sessions.retrieve
+    .mockResolvedValueOnce({ id: "cs_A", status: "expired" })
+    .mockImplementationOnce(async (id) =>
+      id === "cs_C"
+        ? { id, status: "open", url: "https://pay.example.com/current" }
+        : { id, status: "expired", url: null },
+    );
+  expect(await pay("PLN", 6000)).toBe("https://pay.example.com/current");
+  expect(sessions.list).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      status: "expired",
+      starting_after: "cs_other",
+      customer_details: { email: "buyer@example.com" },
+    }),
+  );
+  expect(sessions.create).toHaveBeenCalledTimes(2);
+});
+
 it("does not replace a completed session during a webhook delay", async () => {
   sessions.retrieve.mockResolvedValueOnce({
     id: "cs_new",
