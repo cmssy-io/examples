@@ -93,6 +93,7 @@ interface OrderForRefund {
     get?: {
       currency: string;
       refundedAmount: number;
+      refundReferences: string[];
       payments: OrderPayment[];
     } | null;
   };
@@ -105,6 +106,7 @@ const ORDER_FOR_REFUND = `
         id
         currency
         refundedAmount
+        refundReferences
         payments { provider reference }
       }
     }
@@ -229,6 +231,15 @@ export async function recordStripeRefund(
   const current = await deps.stripe.refunds.retrieve(refund.id);
   const tagged = alreadyInCmssy(current);
   if (tagged) return tagged;
+  if (
+    (current.status === "failed" || current.status === "canceled") &&
+    (order.refundReferences ?? []).includes(refund.id)
+  ) {
+    console.warn(
+      `stripe refund ${refund.id} is ${current.status} after cmssy recorded it - reconcile the order by hand`,
+    );
+    return { skipped: "refund already recorded in cmssy" };
+  }
   if (current.status !== "succeeded") return { skipped: "refund not settled" };
   const paymentIntent = refund.paymentIntent;
   const paid = (order.payments ?? []).some(
@@ -285,6 +296,7 @@ export async function refundOnStripe(
     return { skipped: "order was not paid through Stripe alone" };
   }
 
+  const recorded = new Set(order.refundReferences ?? []);
   const held = await Promise.all(
     order.payments.map(async (payment) => {
       const [intent, refunds] = await Promise.all([
@@ -292,7 +304,7 @@ export async function refundOnStripe(
         refundsOf(stripe, payment.reference),
       ]);
       const refunded = refunds
-        .filter(countsInCmssy)
+        .filter((r) => countsInCmssy(r) || recorded.has(r.id))
         .reduce((sum, r) => sum + r.amount, 0);
       return { payment, intent, refunded };
     }),

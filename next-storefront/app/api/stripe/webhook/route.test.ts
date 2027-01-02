@@ -225,8 +225,9 @@ it.each(["unpaid", "no_payment_required"])(
 
 const REFUND_MUTATION = /\brefund\s*\(\s*input:/;
 const ORDER_PAYMENTS_READ =
-  /get\s*\(\s*id:\s*\$id\s*\)\s*\{[^}]*\bcurrency\b[^}]*\bpayments\s*\{\s*provider\s+reference\s*\}/;
+  /get\s*\(\s*id:\s*\$id\s*\)\s*\{[^}]*\bcurrency\b[^}]*\brefundedAmount\s+refundReferences\s+payments\s*\{\s*provider\s+reference\s*\}/;
 const OWN_PAYMENT = { provider: "stripe", reference: "pi_1" };
+const OTHER_THEN_OWN = [{ provider: "stripe", reference: "pi_2" }, OWN_PAYMENT];
 const REFUND_15 = {
   id: "re_1",
   amount: 1500,
@@ -242,7 +243,13 @@ function orderHolds(payments: object[], refundAnswer: object) {
       : {
           data: {
             order: {
-              get: { id: "o1", currency: "EUR", refundedAmount: 0, payments },
+              get: {
+                id: "o1",
+                currency: "EUR",
+                refundedAmount: 0,
+                refundReferences: [],
+                payments,
+              },
             },
           },
           errors: [],
@@ -289,14 +296,14 @@ it.each([
       const response = await deliver(REFUND_15, "refund.updated");
       expect(
         response.status,
-        `${attempt}: a 2xx drops a refund whose payment the order does not hold.`,
+        `A 2xx on the ${attempt} delivery drops a refund whose payment the order does not hold.`,
       ).toBe(500);
       expect(await response.text()).toBe("Refund not recorded");
     }
     expect(retrieveIntent).toHaveBeenCalledWith("pi_1");
     expect(
       adminRequest,
-      "The order read must carry currency and payments { provider reference } to tie the refund to its payment.",
+      "The order read must carry currency, refundedAmount, refundReferences and payments { provider reference } to tie the refund to its payment.",
     ).toHaveBeenCalledWith(
       expect.stringMatching(ORDER_PAYMENTS_READ),
       { id: "o1" },
@@ -326,7 +333,7 @@ it.each(["refund.created", "refund.updated"])(
     orderHolds([], REFUNDED);
     expect((await deliver(REFUND_15, type)).status).toBe(500);
 
-    orderHolds([OWN_PAYMENT], REFUNDED);
+    orderHolds(OTHER_THEN_OWN, REFUNDED);
     const response = await deliver(REFUND_15, type);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
@@ -336,7 +343,7 @@ it.each(["refund.created", "refund.updated"])(
     });
     expect(
       retrieveRefund,
-      "The event snapshot can be stale; only a fresh read shows a refund that failed after it succeeded.",
+      "Only a fresh read shows a refund that failed after the event snapshot succeeded.",
     ).toHaveBeenLastCalledWith("re_1");
     expect(refundMutations()).toEqual([RECORD_RE_1]);
     expect(updateRefund).toHaveBeenCalledTimes(1);
@@ -376,7 +383,7 @@ it.each([
     const response = await deliver(REFUND_15, "refund.updated");
     expect(
       response.status,
-      "A stale event can never record; a non-2xx makes Stripe redeliver it for days.",
+      "A non-2xx makes Stripe redeliver for days a stale event that can never record.",
     ).toBe(200);
     expect(await response.json()).toEqual({
       received: true,
@@ -404,7 +411,7 @@ it("asks Stripe to retry when the current refund cannot be read", async () => {
   const response = await deliver(REFUND_15, "refund.updated");
   expect(
     response.status,
-    "A 2xx on an unread refund drops it; recording it unread trusts a stale snapshot.",
+    "A 2xx drops the unread refund, and recording it unread trusts a stale snapshot.",
   ).toBe(500);
   expect(await response.text()).toBe("Refund not recorded");
   expect(refundMutations()).toEqual([]);
@@ -413,7 +420,7 @@ it("asks Stripe to retry when the current refund cannot be read", async () => {
 
 it("asks Stripe to retry when the tag fails, then submits the same refund again", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  orderHolds([OWN_PAYMENT], REFUNDED);
+  orderHolds(OTHER_THEN_OWN, REFUNDED);
   updateRefund.mockRejectedValueOnce(new Error("stripe down"));
 
   const untagged = await deliver(REFUND_15, "refund.updated");
@@ -427,7 +434,7 @@ it("asks Stripe to retry when the tag fails, then submits the same refund again"
   expect(retried.status).toBe(200);
   expect(
     refundMutations(),
-    "The retry must carry the same reference; cmssy dedupes on it, a new one refunds twice.",
+    "cmssy dedupes on the reference, so a retry carrying a new one refunds twice.",
   ).toEqual([RECORD_RE_1, RECORD_RE_1]);
   expect(updateRefund).toHaveBeenCalledTimes(2);
   expect(updateRefund).toHaveBeenLastCalledWith("re_1", {

@@ -110,6 +110,7 @@ const EUR_ORDER: AdminResult<unknown> = {
         id: "o1",
         currency: "EUR",
         refundedAmount: 0,
+        refundReferences: [],
         payments: [{ provider: "stripe", reference: "pi_1" }],
       },
     },
@@ -215,6 +216,45 @@ describe("recordStripeRefund", () => {
     expect(d.request).not.toHaveBeenCalled();
   });
 
+  it("warns when a refund the order already references fails before it was tagged", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const stripe = fakeStripe();
+    stripe.refunds.retrieve.mockResolvedValueOnce({
+      id: "re_1",
+      amount: 1500,
+      status: "failed",
+      metadata: {},
+    });
+    const d = deps(stripe, [orderRead(1500, [PAID], ["re_1"])]);
+
+    const outcome = await recordStripeRefund(REFUND, d);
+
+    expect(
+      d.request,
+      "Only the order read may reach cmssy. A second call means a refund the order already counts was recorded again",
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      d.request,
+      "The order read does not select refundReferences, so an untagged refund cmssy recorded cannot be recognised",
+    ).toHaveBeenCalledWith(
+      expect.stringContaining("refundReferences"),
+      { id: "o1" },
+      "read the order to refund",
+    );
+    expect(
+      warn,
+      "re_1 is in the order's refundReferences and failed on Stripe with no tag. Nobody is told the order still counts money that never left",
+    ).toHaveBeenCalledWith(expect.stringContaining("re_1"));
+    expect(
+      stripe.refunds.update,
+      "A failed refund was tagged as recorded",
+    ).not.toHaveBeenCalled();
+    expect(
+      outcome,
+      "A refund the order references was not reported as already recorded",
+    ).toEqual({ skipped: "refund already recorded in cmssy" });
+  });
+
   it("does not tag a refund cmssy refused", async () => {
     const stripe = fakeStripe();
     const d = deps(stripe, [
@@ -298,10 +338,19 @@ describe("recordStripeRefund", () => {
 function orderRead(
   refundedAmount: number,
   payments: Array<{ provider: string | null; reference: string }>,
+  refundReferences: string[] = [],
 ): AdminResult<unknown> {
   return {
     data: {
-      order: { get: { id: "o1", currency: "EUR", refundedAmount, payments } },
+      order: {
+        get: {
+          id: "o1",
+          currency: "EUR",
+          refundedAmount,
+          refundReferences,
+          payments,
+        },
+      },
     },
     errors: [],
   };
@@ -356,6 +405,45 @@ describe("refundOnStripe", () => {
       skipped: "Stripe already holds this refund",
     });
     expect(stripe.refunds.create).not.toHaveBeenCalled();
+  });
+
+  it("counts an untagged failed refund the order references and sends only the rest", async () => {
+    const stripe = fakeStripe({
+      pi_1: [
+        { amount: 1500, status: "failed" },
+        { amount: 700, status: "failed" },
+      ],
+    });
+    const d = deps(stripe, [orderRead(2000, [PAID], ["re_0"])]);
+
+    const outcome = await refundOnStripe("o1", d);
+
+    expect(
+      d.request,
+      "The order read does not select refundReferences, so a recorded refund whose tag write failed looks unrecorded",
+    ).toHaveBeenCalledWith(
+      expect.stringContaining("refundReferences"),
+      { id: "o1" },
+      "read the order to refund",
+    );
+    expect(
+      stripe.refunds.create,
+      "One refund of 500 is owed. More calls or another amount means re_0 (1500, in refundReferences) was sent again or the unreferenced failed re_1 (700) was counted",
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      stripe.refunds.create,
+      "The refund must be 500 keyed on the 1500 cmssy already holds. 2000 with key -0 means re_0 was ignored for lack of a tag",
+    ).toHaveBeenCalledWith(
+      {
+        payment_intent: "pi_1",
+        amount: 500,
+        metadata: { cmssyOrderId: "o1", origin: "cmssy" },
+      },
+      { idempotencyKey: "cmssy-refund-o1-pi_1-1500" },
+    );
+    expect(outcome, "Reported amount differs from the 500 sent").toEqual({
+      refunded: 500,
+    });
   });
 
   it("counts the refunds on every page Stripe lists", async () => {
