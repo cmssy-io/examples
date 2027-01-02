@@ -38,7 +38,7 @@ function pagerLinks(html: string): string[] {
   );
 }
 
-it("shows a partial refund beside the paid progress", () => {
+it("shows a partial refund without claiming full payment", () => {
   const row: Rows[number] = {
     orderNumber: 1,
     poNumber: null,
@@ -52,7 +52,9 @@ it("shows a partial refund beside the paid progress", () => {
     deliveryStatus: "none",
     shipments: [],
   };
-  expect(render(1, 1, undefined, [row])).toContain("Paid · Partially refunded");
+  const html = render(1, 1, undefined, [row]);
+  expect(html).toContain("Partially refunded");
+  expect(html).not.toContain("Paid");
 });
 
 describe("OrderHistory pager", () => {

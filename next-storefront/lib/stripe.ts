@@ -22,25 +22,37 @@ export function payOnline(): boolean {
   );
 }
 
-// A refund may leave a balance, but Cmssy no longer accepts payments on it.
-export function acceptsPayment(status: string) {
-  return status === "unpaid" || status === "partially_paid";
+// External reservations require authorization and capture, not recordPayment.
+type PaymentOrder = Pick<
+  PublicOrder,
+  "state" | "balanceDue" | "paymentStatus" | "payment" | "reservation"
+>;
+export function acceptsPayment(order: PaymentOrder) {
+  return (
+    order.reservation === null &&
+    order.payment.allowed &&
+    (order.paymentStatus === "unpaid" ||
+      order.paymentStatus === "partially_paid")
+  );
 }
 
 // Returning from checkout can prompt a status check, never prove payment.
 export function paymentAction(
-  order: Pick<PublicOrder, "state" | "balanceDue" | "paymentStatus">,
+  order: PaymentOrder,
   online: boolean,
-  redirectFlag?: string,
+  redirectFlag?: string | string[],
 ): "pay" | "check" | null {
   if (
     !online ||
     order.balanceDue <= 0 ||
     order.state === "canceled" ||
-    !acceptsPayment(order.paymentStatus)
+    !acceptsPayment(order)
   )
     return null;
-  return redirectFlag === "1" ? "check" : "pay";
+  const returned = Array.isArray(redirectFlag)
+    ? redirectFlag.includes("1")
+    : redirectFlag === "1";
+  return returned ? "check" : "pay";
 }
 
 const HUNDREDTHS_ONLY_ON_STRIPE = new Set(["ISK", "UGX"]);

@@ -28,10 +28,7 @@ export function paymentLabel(
 
 export function showsPayment(order: CmssyOrderProgressInput): boolean {
   const progress = orderProgress(order);
-  return (
-    order.paymentStatus === "partially_refunded" ||
-    (progress !== "paid" && progress !== "refunded")
-  );
+  return progress !== "paid" && progress !== "refunded";
 }
 
 export function progressLabel(
@@ -40,7 +37,10 @@ export function progressLabel(
 ): string {
   const labels: Record<CmssyOrderProgress, string> = {
     placed: copy.progressPlaced,
-    paid: copy.progressPaid,
+    paid:
+      order.paymentStatus === "partially_refunded"
+        ? copy.partiallyRefunded
+        : copy.progressPaid,
     shipped: copy.progressShipped,
     out_for_delivery: copy.progressOutForDelivery,
     delivered: copy.progressDelivered,

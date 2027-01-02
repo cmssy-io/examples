@@ -3,19 +3,27 @@ import { describe, expect, it, vi } from "vitest";
 import OrderPage from "@/app/(shop)/order/[id]/page";
 import { copyFor } from "@/lib/shop-copy";
 import { paymentAction } from "@/lib/stripe";
-import { paymentLabel, showsPayment } from "./order-receipt";
+import { paymentLabel, progressLabel } from "./order-receipt";
 
 vi.mock("@/lib/cmssy/session", () => ({
   currentUser: async () => ({ id: "buyer" }),
 }));
-vi.mock("./account-order", () => ({
-  AccountOrder: ({ action }: { action: string }) => <span>{action}</span>,
-}));
+vi.mock("next/navigation", () => ({ usePathname: () => "/order/one" }));
+vi.mock("./reorder-button", () => ({ ReorderButton: () => null }));
 const guest = vi.hoisted(() => vi.fn());
 vi.mock("@/services/orders", () => ({
   fetchOrderByToken: guest,
   getMyOrder: async () => ({
+    id: "one",
+    currency: "PLN",
+    total: 1100,
+    subtotal: 1100,
+    shipments: [],
+    items: [],
+    fulfillmentStatus: "unfulfilled",
     state: "open",
+    payment: { allowed: true },
+    reservation: null,
     paymentStatus: "unpaid",
     balanceDue: 1100,
   }),
@@ -42,7 +50,9 @@ it("checks payment for a returning member instead of offering a second payment",
     params: Promise.resolve({ id: "one" }),
     searchParams: Promise.resolve({ paid: "1" }),
   });
-  expect(renderToStaticMarkup(page)).toContain(">check<");
+  const html = renderToStaticMarkup(page);
+  expect(html).toContain("Check the order status");
+  expect(html).not.toContain("<button>Pay</button>");
 });
 
 async function confirmation(state: "open" | "canceled") {
@@ -50,6 +60,8 @@ async function confirmation(state: "open" | "canceled") {
     id: "one",
     orderNumber: 1,
     state,
+    payment: { allowed: true },
+    reservation: null,
     paymentStatus: "unpaid",
     balanceDue: 1100,
     customerEmail: "guest@example.test",
@@ -107,23 +119,39 @@ describe("order payment", () => {
       fulfillmentStatus: "unfulfilled",
       deliveryStatus: "none",
     };
-    expect(showsPayment({ ...order, paymentStatus: "paid" })).toBe(false);
+    const copy = copyFor("en");
+    expect(progressLabel({ ...order, paymentStatus: "paid" }, copy)).toBe(
+      "Paid",
+    );
     expect(
-      showsPayment({ ...order, paymentStatus: "partially_refunded" }),
-    ).toBe(true);
+      progressLabel({ ...order, paymentStatus: "partially_refunded" }, copy),
+    ).toBe("Partially refunded");
   });
 
   it("only offers a status check after the online checkout redirect", () => {
     const order = {
       state: "open",
       balanceDue: 1100,
+      payment: { allowed: true },
+      reservation: null,
       paymentStatus: "unpaid",
     } as const;
     expect(paymentAction(order, false, "1")).toBeNull();
     expect(paymentAction(order, true, "0")).toBe("pay");
     expect(paymentAction(order, true)).toBe("pay");
     expect(paymentAction(order, true, "1")).toBe("check");
+    expect(paymentAction(order, true, ["1", "1"])).toBe("check");
     for (const flag of [undefined, "1"]) {
+      expect(
+        paymentAction({ ...order, payment: { allowed: false } }, true, flag),
+      ).toBeNull();
+      expect(
+        paymentAction(
+          { ...order, reservation: { status: "HELD" } },
+          true,
+          flag,
+        ),
+      ).toBeNull();
       for (const paymentStatus of ["refunded", "partially_refunded", "paid"]) {
         expect(
           paymentAction({ ...order, paymentStatus }, true, flag),

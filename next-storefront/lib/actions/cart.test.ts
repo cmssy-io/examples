@@ -122,9 +122,36 @@ describe("storefront preview", () => {
     expect(state.locales).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { payment: { allowed: false }, reservation: null },
+    { payment: { allowed: true }, reservation: { status: "HELD" } },
+  ])(
+    "does not start standard checkout for a blocked or external order %o",
+    async (facts) => {
+      state.preview = false;
+      state.order.mockResolvedValue({
+        id: "order",
+        state: "open",
+        balanceDue: 1100,
+        paymentStatus: "unpaid",
+        ...facts,
+      });
+      const error = copyFor("pl").onlinePaymentUnavailable;
+      expect(await payMyOrderAction("order")).toEqual({ error });
+      expect(await payOrderAction("order", "token")).toEqual({ error });
+      expect(state.payment).not.toHaveBeenCalled();
+    },
+  );
+
   it("refuses a second charge after a refund even with a positive balance", async () => {
     state.preview = false;
-    const order = { id: "order", state: "open", balanceDue: 6000 };
+    const order = {
+      id: "order",
+      state: "open",
+      balanceDue: 6000,
+      payment: { allowed: true },
+      reservation: null,
+    };
     state.order.mockResolvedValue({
       ...order,
       paymentStatus: "partially_refunded",

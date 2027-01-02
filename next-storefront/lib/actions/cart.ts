@@ -2,7 +2,13 @@
 
 import { draftMode } from "next/headers";
 import type { ShippingAddressInput } from "@/graphql/generated/graphql";
-import type { Cart, CheckoutOrder, SkuMatch } from "@/graphql/types";
+import type {
+  Cart,
+  CheckoutOrder,
+  Order,
+  PublicOrder,
+  SkuMatch,
+} from "@/graphql/types";
 import * as cart from "@/services/cart";
 import { fetchOrderByToken, getMyOrder } from "@/services/orders";
 import { createPaymentSession } from "@/services/payments";
@@ -191,23 +197,14 @@ export async function checkoutAction(input: {
 export type PayOrderResult = { url: string } | { error: string };
 
 async function payExistingOrder(
-  order: {
-    id: string;
-    orderNumber?: number | null;
-    state: string;
-    paymentStatus: string;
-    currency: string;
-    customerEmail: string;
-    balanceDue: number;
-  } | null,
+  order: Order | PublicOrder | null,
   accessToken: string | null,
 ): Promise<PayOrderResult> {
   const copy = await actionCopy();
   if (!order) return { error: copy.orderNotFound };
   if (order.state === "canceled") return { error: copy.orderCanceled };
   if (order.balanceDue <= 0) return { error: copy.orderAlreadyPaid };
-  if (!acceptsPayment(order.paymentStatus))
-    return { error: copy.onlinePaymentUnavailable };
+  if (!acceptsPayment(order)) return { error: copy.onlinePaymentUnavailable };
   const url = await paymentUrlFor({
     id: order.id,
     orderNumber: order.orderNumber ?? null,

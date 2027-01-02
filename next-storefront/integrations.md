@@ -30,7 +30,9 @@ reports back:
 3. Both guest and member pages read `paymentStatus` from cmssy. The Stripe return flag
    `paid=1` offers a status check while the payment is unconfirmed. The check removes the
    flag. "Pay now" is available only for an unpaid or partially paid order with an outstanding
-   balance and no cancellation. After a refund, the storefront stops offering
+   balance, no cancellation and permission to pay from the API. Orders with external
+   reservations require an authorization and capture flow. This shop does not
+   offer standard Stripe retries for them. After a refund, the storefront stops offering
    checkout and rejects new payment requests. This does not revoke a Stripe
    session opened earlier. Expire outstanding sessions before refunding and
    reconcile any payment already in progress. "Pay now" reuses the

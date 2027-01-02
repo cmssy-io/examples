@@ -27,7 +27,7 @@ export default async function OrderPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ token?: string; paid?: string }>;
+  searchParams: Promise<{ token?: string; paid?: string | string[] }>;
 }) {
   const { id } = await params;
   const { token, paid } = await searchParams;

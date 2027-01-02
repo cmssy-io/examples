@@ -6,6 +6,8 @@ query PublicOrder($orderId: ID!, $accessToken: String!) {
         orderNumber
         state
         paymentStatus
+        payment { allowed }
+        reservation { status }
         fulfillmentStatus
         deliveryStatus
         subtotal
