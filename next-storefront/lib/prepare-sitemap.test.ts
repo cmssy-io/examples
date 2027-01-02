@@ -31,14 +31,21 @@ it("builds a public starter snapshot with bounded SDK reads and the exact cursor
       });
     }
     expect(query).toContain("after: $after");
+    expect(query).toMatch(/items\s*\{\s*id\s+data\s*\}/);
     expect(query).not.toContain("previewSecret");
     reads.push(variables);
     const first = reads.length === 1;
     return reply({
       model: {
         records: {
-          items: [{ id: ids[first ? 0 : 1] }],
-          total: 2,
+          items: first
+            ? [
+                { id: ids[0], data: { sku: "A" } },
+                { id: "c".repeat(24), data: { sku: "   " } },
+                { id: "d".repeat(24), data: {} },
+              ]
+            : [{ id: ids[1], data: { sku: "B" } }],
+          total: 4,
           hasMore: first,
           nextCursor: first ? "cursor" : null,
         },

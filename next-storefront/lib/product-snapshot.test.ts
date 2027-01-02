@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { collectProductIds } from "./product-snapshot.mjs";
 
 type Page = {
-  items: { id: string }[];
+  items: { id: string; data: { sku: string } }[];
   total: number;
   hasMore: boolean;
   nextCursor: string | null;
@@ -22,7 +22,7 @@ const page = (
   nextCursor: string | null = null,
   hasMore = nextCursor !== null,
 ): Page => ({
-  items: ids.map((id) => ({ id })),
+  items: ids.map((id) => ({ id, data: { sku: id || "test" } })),
   total,
   hasMore,
   nextCursor,

@@ -546,7 +546,7 @@ export type SitemapProductsQueryVariables = Exact<{
 }>;
 
 
-export type SitemapProductsQuery = { public: { model: { records: { total: number, hasMore: boolean, nextCursor: string | null, items: Array<{ id: string }> } } } };
+export type SitemapProductsQuery = { public: { model: { records: { total: number, hasMore: boolean, nextCursor: string | null, items: Array<{ id: string, data: unknown }> } } } };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -2662,6 +2662,7 @@ export const SitemapProductsDocument = new TypedDocumentString(`
       records(modelSlug: $model, sort: "createdAt_asc", limit: 50, after: $after) {
         items {
           id
+          data
         }
         total
         hasMore

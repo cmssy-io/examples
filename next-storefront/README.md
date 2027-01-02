@@ -56,7 +56,8 @@ this cache. Leave the setting unset for the standard starter.
 For large imports, set `CMSSY_PRODUCT_SITEMAP=build` at build time and
 runtime. Run `pnpm build` with the same workspace settings as the server.
 The preparation script uses anonymous delivery access and the SDK build
-retry policy. It walks the public record IDs in batches of 50. Allow for
+retry policy. It reads public records in batches of 50 and saves only IDs of
+products with a readable, nonblank SKU, as required by the product page. Allow for
 401 reads for 20,001 products, plus any retries. Pages are spaced at least
 250 ms apart, so this takes at least 100 seconds. Each page has a four-minute
 deadline including SDK retries. Build off-peak and pause imports while

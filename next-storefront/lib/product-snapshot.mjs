@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { starterSku } from "./starter-sku.mjs";
 
 export function snapshotScope() {
   const org = process.env.CMSSY_ORG_SLUG;
@@ -24,9 +25,10 @@ export function snapshotScope() {
   };
 }
 
-/** @param {(after: string | null) => Promise<{items:{id:string}[], total:number, hasMore:boolean, nextCursor:string | null}>} read */
+/** @param {(after: string | null) => Promise<{items:{id:string, data:unknown}[], total:number, hasMore:boolean, nextCursor:string | null}>} read */
 export async function collectProductIds(read) {
   const seen = new Set();
+  const ids = [];
   let after = null;
   let total;
   for (;;) {
@@ -35,7 +37,7 @@ export async function collectProductIds(read) {
     if (page.total !== total || !Number.isSafeInteger(total)) {
       throw new Error("Catalogue changed during sitemap generation");
     }
-    for (const { id } of page.items) {
+    for (const { id, data } of page.items) {
       if (
         typeof id !== "string" ||
         !/^[a-f0-9]{24}$/.test(id) ||
@@ -45,6 +47,7 @@ export async function collectProductIds(read) {
         throw new Error("Invalid or repeated product in sitemap");
       }
       seen.add(id);
+      if (starterSku(data)) ids.push(id);
     }
     if (!page.hasMore) break;
     if (!page.nextCursor || !page.items.length || seen.size >= total) {
@@ -53,5 +56,5 @@ export async function collectProductIds(read) {
     after = page.nextCursor;
   }
   if (seen.size !== total) throw new Error("Incomplete catalogue sitemap");
-  return [...seen];
+  return ids;
 }

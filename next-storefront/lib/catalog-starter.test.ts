@@ -122,3 +122,18 @@ it("cannot resolve a different record with the same SKU or use an arbitrary slug
   expect(await loadProductBySlug("ETUI-2", "pl")).toBeNull();
   expect(delivery).toHaveBeenCalledTimes(2);
 });
+
+it("counts products with no public SKU but omits their unreachable links", async () => {
+  const blank = { ...record, id: "c".repeat(24), data: { ...data, sku: "  " } };
+  delivery.mockImplementationOnce(() => ({
+    public: {
+      model: { records: { items: [blank, record], total: 2, hasMore: false } },
+    },
+  }));
+  expect(await loadProductPaths("pl")).toEqual(["/catalog/" + id]);
+  delivery.mockImplementationOnce(() => ({
+    public: { model: { recordsByIds: [blank] } },
+  }));
+  expect(await loadProductBySlug(blank.id, "pl")).toBeNull();
+  expect(delivery).toHaveBeenCalledTimes(2);
+});

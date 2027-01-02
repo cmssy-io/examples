@@ -4,6 +4,7 @@ query SitemapProducts($model: String!, $after: String) {
       records(modelSlug: $model, sort: "createdAt_asc", limit: 50, after: $after) {
         items {
           id
+          data
         }
         total
         hasMore
