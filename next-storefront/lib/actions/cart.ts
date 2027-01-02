@@ -2,10 +2,17 @@
 
 import { draftMode } from "next/headers";
 import type { ShippingAddressInput } from "@/graphql/generated/graphql";
-import type { Cart, CheckoutOrder, SkuMatch } from "@/graphql/types";
+import type {
+  Cart,
+  CheckoutOrder,
+  Order,
+  PublicOrder,
+  SkuMatch,
+} from "@/graphql/types";
 import * as cart from "@/services/cart";
 import { fetchOrderByToken, getMyOrder } from "@/services/orders";
 import { createPaymentSession } from "@/services/payments";
+import { acceptsPayment } from "@/lib/stripe";
 import { customerMessage } from "@/lib/cmssy/api-refusal";
 import { clearCartToken } from "@/lib/cmssy/cart-cookie";
 import { clearChannelCookie } from "@/lib/cmssy/channel-cookie";
@@ -144,6 +151,19 @@ async function paymentUrlFor(order: {
     amount: order.amount,
     customerEmail: order.customerEmail,
     confirmationUrl: await confirmationUrl(order.id, order.accessToken),
+    async stillPayable() {
+      const current = order.accessToken
+        ? await fetchOrderByToken(order.id, order.accessToken)
+        : await getMyOrder(order.id);
+      if (!current || current.id !== order.id) return null;
+      return (
+        current.state !== "canceled" &&
+        current.balanceDue === order.amount &&
+        current.currency === order.currency &&
+        current.customerEmail === order.customerEmail &&
+        acceptsPayment(current)
+      );
+    },
     locale,
   });
 }
@@ -190,20 +210,14 @@ export async function checkoutAction(input: {
 export type PayOrderResult = { url: string } | { error: string };
 
 async function payExistingOrder(
-  order: {
-    id: string;
-    orderNumber?: number | null;
-    state: string;
-    currency: string;
-    customerEmail: string;
-    balanceDue: number;
-  } | null,
+  order: Order | PublicOrder | null,
   accessToken: string | null,
 ): Promise<PayOrderResult> {
   const copy = await actionCopy();
   if (!order) return { error: copy.orderNotFound };
   if (order.state === "canceled") return { error: copy.orderCanceled };
   if (order.balanceDue <= 0) return { error: copy.orderAlreadyPaid };
+  if (!acceptsPayment(order)) return { error: copy.onlinePaymentUnavailable };
   const url = await paymentUrlFor({
     id: order.id,
     orderNumber: order.orderNumber ?? null,

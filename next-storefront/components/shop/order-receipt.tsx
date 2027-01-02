@@ -1,4 +1,8 @@
-import { orderProgress, type CmssyOrderProgress } from "@cmssy/core";
+import {
+  orderProgress,
+  type CmssyOrderProgress,
+  type CmssyOrderProgressInput,
+} from "@cmssy/core";
 import type { MyOrders, Order, PublicOrder } from "@/graphql/types";
 import { formatMoney } from "@/lib/money";
 import { fill, type ShopCopy } from "@/lib/shop-copy";
@@ -9,28 +13,34 @@ import styles from "./order.module.css";
 type ReceiptOrder = Order | PublicOrder | MyOrders["items"][number];
 
 export function paymentLabel(
-  order: ReceiptOrder,
+  order: Pick<ReceiptOrder, "paymentStatus" | "state">,
   copy: ShopCopy,
-  payOnline = false,
 ) {
   const labels: Record<string, string> = {
-    unpaid: payOnline ? copy.awaitingPaymentOnline : copy.awaitingPayment,
+    unpaid: order.state === "canceled" ? copy.unpaid : copy.awaitingPayment,
     partially_paid: copy.partiallyPaid,
     paid: copy.paid,
+    partially_refunded: copy.partiallyRefunded,
     refunded: copy.refunded,
   };
   return labels[order.paymentStatus ?? "unpaid"] ?? order.paymentStatus;
 }
 
-export function showsPayment(order: ReceiptOrder): boolean {
+export function showsPayment(order: CmssyOrderProgressInput): boolean {
   const progress = orderProgress(order);
   return progress !== "paid" && progress !== "refunded";
 }
 
-export function progressLabel(order: ReceiptOrder, copy: ShopCopy): string {
+export function progressLabel(
+  order: CmssyOrderProgressInput,
+  copy: ShopCopy,
+): string {
   const labels: Record<CmssyOrderProgress, string> = {
     placed: copy.progressPlaced,
-    paid: copy.progressPaid,
+    paid:
+      order.paymentStatus === "partially_refunded"
+        ? copy.partiallyRefunded
+        : copy.progressPaid,
     shipped: copy.progressShipped,
     out_for_delivery: copy.progressOutForDelivery,
     delivered: copy.progressDelivered,

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { Order, OrderField } from "@/graphql/types";
+import type { paymentAction } from "@/lib/stripe";
 import { OrderReceipt, paymentLabel } from "./order-receipt";
 import { PayOrderButton } from "./pay-order-button";
 import { ReorderButton } from "./reorder-button";
@@ -164,21 +165,17 @@ function ShipmentTracking({ shipment }: { shipment: Shipment }) {
 
 export function AccountOrder({
   order,
-  payOnline,
-  paid,
+  action,
   orderFields,
 }: {
   order: Order;
-  payOnline: boolean;
-  paid: boolean;
+  action: ReturnType<typeof paymentAction>;
   orderFields: OrderField[];
 }) {
   const localePath = useLocalePath();
   const { locale, defaultLocale } = useShopLocale();
   const copy = useShopCopy();
   const parcels = order.shipments.filter(isShown);
-  const canPay =
-    payOnline && order.balanceDue > 0 && order.state !== "canceled";
 
   return (
     <div className={styles.page}>
@@ -186,6 +183,7 @@ export function AccountOrder({
         <h1 className={styles.title}>
           {copy.order} {order.orderNumber ? `#${order.orderNumber}` : ""}
         </h1>
+        {order.state === "canceled" ? <p>{copy.orderCanceled}</p> : null}
         {order.poNumber ? (
           <p className={styles.subtitle}>
             {copy.po} <span className={styles.strong}>{order.poNumber}</span>
@@ -197,9 +195,9 @@ export function AccountOrder({
         <div className={`shop-card ${styles.statusCard}`}>
           <div className={styles.statusLabel}>{copy.statusPayment}</div>
           <Badge variant={paymentVariant(order.paymentStatus)}>
-            {paymentLabel(order, copy, payOnline)}
+            {paymentLabel(order, copy)}
           </Badge>
-          {paid && order.balanceDue > 0 ? (
+          {action === "check" ? (
             <p className="shop-muted">
               {copy.paymentConfirming}{" "}
               <Link href={localePath(`/order/${order.id}`)}>
@@ -248,7 +246,7 @@ export function AccountOrder({
       <ReorderButton items={order.items} />
 
       <div className={styles.actions}>
-        {canPay && !paid ? <PayOrderButton orderId={order.id} /> : null}
+        {action === "pay" ? <PayOrderButton orderId={order.id} /> : null}
         {order.invoiceUrl ? (
           <a className={buttonClass("outline")} href={order.invoiceUrl}>
             {copy.downloadInvoice}

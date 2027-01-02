@@ -67,6 +67,8 @@ query MyOrder($id: ID!) {
       customerEmail
       refundedAmount
       paymentStatus
+      payment { allowed }
+      reservation { status }
       fulfillmentStatus
       deliveryStatus
       amountPaid

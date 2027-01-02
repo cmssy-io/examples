@@ -7,7 +7,7 @@ import { PayOrderButton } from "@/components/shop/pay-order-button";
 import { OrderCustomFields } from "@/components/shop/order-fields";
 import { OrderReturns } from "@/components/shop/order-returns";
 import { fetchShopSettings, pageTitle } from "@/services/site";
-import { payOnline } from "@/lib/stripe";
+import { paymentAction, payOnline } from "@/lib/stripe";
 import { localePath, shopLocale } from "@/lib/locale";
 import { copyFor } from "@/lib/shop-copy";
 import styles from "@/components/shop/order.module.css";
@@ -27,7 +27,7 @@ export default async function OrderPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ token?: string; paid?: string }>;
+  searchParams: Promise<{ token?: string; paid?: string | string[] }>;
 }) {
   const { id } = await params;
   const { token, paid } = await searchParams;
@@ -53,8 +53,7 @@ export default async function OrderPage({
     return (
       <AccountOrder
         order={order}
-        payOnline={payOnline()}
-        paid={Boolean(paid)}
+        action={paymentAction(order, payOnline(), paid)}
         orderFields={orderFields}
       />
     );
@@ -74,24 +73,29 @@ export default async function OrderPage({
     );
   }
 
+  const action = paymentAction(order, payOnline(), paid);
   return (
     <div className={styles.page}>
       <div className={styles.head}>
-        <span className={styles.mark} aria-hidden>
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-        </span>
-        <h1 className={styles.title}>{copy.orderPlaced}</h1>
+        {order.state !== "canceled" ? (
+          <span className={styles.mark} aria-hidden>
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </span>
+        ) : null}
+        <h1 className={styles.title}>
+          {order.state === "canceled" ? copy.orderCanceled : copy.orderPlaced}
+        </h1>
         <p className={styles.subtitle}>
           {order.orderNumber ? (
             <>
@@ -106,18 +110,18 @@ export default async function OrderPage({
               {" · "}
             </>
           ) : null}
-          {copy.confirmationSentTo}{" "}
+          {copy.email}{" "}
           <span className={styles.strong}>{order.customerEmail}</span>
         </p>
-        <span className={styles.badge}>
-          {paymentLabel(order, copy, payOnline())}
-        </span>
-        {paid && order.balanceDue > 0 ? (
+        <span className={styles.badge}>{paymentLabel(order, copy)}</span>
+        {action === "check" ? (
           <p className={styles.subtitle}>
             {copy.paymentConfirming}{" "}
             <Link
               className={styles.strong}
-              href={href(`/order/${order.id}?token=${encodeURIComponent(token)}`)}
+              href={href(
+                `/order/${order.id}?token=${encodeURIComponent(token)}`,
+              )}
             >
               {copy.checkOrderStatus}
             </Link>
@@ -146,10 +150,7 @@ export default async function OrderPage({
       ) : null}
 
       <div className={styles.actions}>
-        {payOnline() &&
-        order.balanceDue > 0 &&
-        order.state !== "canceled" &&
-        !paid ? (
+        {action === "pay" ? (
           <PayOrderButton orderId={order.id} token={token} />
         ) : null}
         <Link className="shop-btn shop-btn-primary" href={href("/c/all")}>

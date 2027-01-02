@@ -122,6 +122,112 @@ describe("storefront preview", () => {
     expect(state.locales).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { payment: { allowed: false }, reservation: null },
+    { payment: { allowed: true }, reservation: { status: "HELD" } },
+  ])(
+    "does not start standard checkout for a blocked or external order %o",
+    async (facts) => {
+      state.preview = false;
+      state.order.mockResolvedValue({
+        id: "order",
+        state: "open",
+        balanceDue: 1100,
+        paymentStatus: "unpaid",
+        ...facts,
+      });
+      const error = copyFor("pl").onlinePaymentUnavailable;
+      expect(await payMyOrderAction("order")).toEqual({ error });
+      expect(await payOrderAction("order", "token")).toEqual({ error });
+      expect(state.payment).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses a second charge after a refund even with a positive balance", async () => {
+    state.preview = false;
+    const order = {
+      id: "order",
+      state: "open",
+      balanceDue: 6000,
+      payment: { allowed: true },
+      reservation: null,
+    };
+    state.order.mockResolvedValue({
+      ...order,
+      paymentStatus: "partially_refunded",
+    });
+    const error = copyFor("pl").onlinePaymentUnavailable;
+    expect(await payOrderAction("order", "token")).toEqual({ error });
+    expect(await payMyOrderAction("order")).toEqual({ error });
+    expect(state.payment).not.toHaveBeenCalled();
+
+    state.order.mockResolvedValue({
+      ...order,
+      paymentStatus: "partially_paid",
+    });
+    state.payment.mockImplementationOnce(async ({ stillPayable }) =>
+      (await stillPayable()) ? "payment-url" : null,
+    );
+    expect(await payMyOrderAction("order")).toEqual({ url: "payment-url" });
+    expect(state.payment).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 6000 }),
+    );
+  });
+
+  it.each([
+    ["member", null],
+    ["guest", "token"],
+  ])("rechecks the %s order after Stripe responds", async (_buyer, token) => {
+    state.preview = false;
+    const due = {
+      id: "order",
+      state: "open",
+      paymentStatus: "partially_paid",
+      balanceDue: 6000,
+      currency: "PLN",
+      customerEmail: "guest@example.test",
+      payment: { allowed: true },
+      reservation: null,
+    };
+    state.order.mockResolvedValueOnce(due).mockResolvedValueOnce({
+      ...due,
+      paymentStatus: "partially_refunded",
+      payment: { allowed: false },
+    });
+    state.payment.mockImplementationOnce(async ({ stillPayable }) =>
+      (await stillPayable()) ? "payment-url" : null,
+    );
+    const result = token
+      ? await payOrderAction("order", token)
+      : await payMyOrderAction("order");
+    expect(state.order).toHaveBeenCalledTimes(2);
+    expect(state.order.mock.calls[1]).toEqual(state.order.mock.calls[0]);
+    expect(result).toEqual({ error: copyFor("pl").onlinePaymentUnavailable });
+  });
+
+  it("withholds the URL without revoking a session if member access is lost", async () => {
+    state.preview = false;
+    state.order
+      .mockResolvedValueOnce({
+        id: "order",
+        state: "open",
+        paymentStatus: "unpaid",
+        payment: { allowed: true },
+        reservation: null,
+        balanceDue: 1100,
+      })
+      .mockResolvedValueOnce(null);
+    const observe = vi.fn();
+    state.payment.mockImplementationOnce(async ({ stillPayable }) => {
+      observe(await stillPayable());
+      return null;
+    });
+    expect(await payMyOrderAction("order")).toEqual({
+      error: copyFor("pl").onlinePaymentUnavailable,
+    });
+    expect(observe).toHaveBeenCalledWith(null);
+  });
+
   it("keeps live purchases available", async () => {
     state.preview = false;
     expect(
