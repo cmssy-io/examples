@@ -36,6 +36,7 @@ export interface RefundStripe {
     retrieve(id: string): Promise<IntentRow>;
   };
   refunds: {
+    retrieve(id: string): Promise<RefundRow>;
     list(params: {
       payment_intent: string;
       limit: number;
@@ -173,11 +174,8 @@ export type RecordRefundOutcome =
   | { refused: string }
   | { skipped: string };
 
-export async function recordStripeRefund(
-  refund: StripeRefundEvent,
-  deps: RefundDeps = defaultDeps(),
-): Promise<RecordRefundOutcome> {
-  if (refund.metadata.origin === CMSSY_ORIGIN) {
+function alreadyInCmssy(refund: RefundRow): { skipped: string } | null {
+  if (refund.metadata?.origin === CMSSY_ORIGIN) {
     if (refund.status === "failed" || refund.status === "canceled") {
       console.warn(
         `stripe refund ${refund.id} recorded in cmssy is ${refund.status} on Stripe`,
@@ -185,7 +183,7 @@ export async function recordStripeRefund(
     }
     return { skipped: "refund started in cmssy" };
   }
-  if (refund.metadata.recordedIn === CMSSY_ORIGIN) {
+  if (refund.metadata?.recordedIn === CMSSY_ORIGIN) {
     if (refund.status === "failed" || refund.status === "canceled") {
       console.warn(
         `stripe refund ${refund.id} is ${refund.status} after cmssy recorded it; the order still counts it`,
@@ -193,6 +191,15 @@ export async function recordStripeRefund(
     }
     return { skipped: "refund already recorded in cmssy" };
   }
+  return null;
+}
+
+export async function recordStripeRefund(
+  refund: StripeRefundEvent,
+  deps: RefundDeps = defaultDeps(),
+): Promise<RecordRefundOutcome> {
+  const known = alreadyInCmssy(refund);
+  if (known) return known;
   if (refund.status !== "succeeded") return { skipped: "refund not settled" };
   if (!deps.stripe || !refund.paymentIntent) {
     return { skipped: "refund is not tied to a payment" };
@@ -219,6 +226,10 @@ export async function recordStripeRefund(
   if (!sameCurrency(order.currency, refund.currency)) {
     return handOver(orderId, "paid in another currency");
   }
+  const current = await deps.stripe.refunds.retrieve(refund.id);
+  const tagged = alreadyInCmssy(current);
+  if (tagged) return tagged;
+  if (current.status !== "succeeded") return { skipped: "refund not settled" };
   const paymentIntent = refund.paymentIntent;
   const paid = (order.payments ?? []).some(
     (p) => p.provider === PAYMENT_PROVIDER && p.reference === paymentIntent,

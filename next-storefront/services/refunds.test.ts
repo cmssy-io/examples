@@ -59,6 +59,12 @@ function fakeStripe(
           };
         },
       ),
+      retrieve: vi.fn(async (id: string) => ({
+        id,
+        amount: 1500,
+        status: "succeeded",
+        metadata: {} as Record<string, string>,
+      })),
       update: vi.fn(async (id: string) => ({
         id,
         amount: 0,
@@ -170,6 +176,31 @@ describe("recordStripeRefund", () => {
     expect(d.request).not.toHaveBeenCalled();
     expect(stripe.refunds.update).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["origin", "refund started in cmssy"],
+    ["recordedIn", "refund already recorded in cmssy"],
+  ])(
+    "trusts the %s tag Stripe holds now over the untagged event",
+    async (tag, skipped) => {
+      const stripe = fakeStripe();
+      const { retrieve, update } = stripe.refunds;
+      retrieve.mockResolvedValueOnce({
+        id: "re_1",
+        amount: 1500,
+        status: "succeeded",
+        metadata: { [tag]: "cmssy" },
+      });
+      const d = deps(stripe, [EUR_ORDER]);
+
+      const outcome = await recordStripeRefund(REFUND, d);
+
+      expect(retrieve, "live refund not read").toHaveBeenCalledWith("re_1");
+      expect(d.request, "refunded despite tag").toHaveBeenCalledTimes(1);
+      expect(update, "tagged refund retagged").not.toHaveBeenCalled();
+      expect(outcome, "live tag not reported").toEqual({ skipped });
+    },
+  );
 
   it("warns when a refund cmssy recorded fails afterwards", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
