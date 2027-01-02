@@ -9,7 +9,6 @@ import { getMyProfile } from "@/services/account";
 import { canReadCompanyOrders, orderScopeFor } from "@/lib/company-role";
 import { localePath, shopLocale } from "@/lib/locale";
 import { copyFor } from "@/lib/shop-copy";
-import { payOnline } from "@/lib/stripe";
 import { fetchBrand, pageTitle } from "@/services/site";
 
 export async function generateMetadata() {
@@ -52,7 +51,6 @@ export default async function AccountPage({
           orders={orders.items}
           page={page}
           lastPage={Math.max(1, Math.ceil(orders.total / ORDERS_PAGE_SIZE))}
-          payOnline={payOnline()}
           scope={canReadCompanyOrders(profile?.company) ? scope : undefined}
         />
       ) : null}

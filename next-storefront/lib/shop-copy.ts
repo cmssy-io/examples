@@ -41,6 +41,7 @@ const en = {
     "Contract pricing, credit terms and next-day dispatch - built for procurement teams.",
   statDispatch: "Dispatch",
   statCreditTerms: "Credit terms",
+  statByAgreement: "By agreement",
   signInTab: "Sign in",
   requestTab: "Request account",
   signInTitle: "Sign in to your account",
@@ -175,7 +176,7 @@ const en = {
   payNow: "Pay now",
   redirectingToPayment: "Redirecting to payment...",
   paymentConfirming:
-    "Payment received - the order updates as soon as Stripe confirms it. Refresh in a moment.",
+    "Payment has not been confirmed yet. Check the order status again shortly.",
   previewReadOnly: "Purchases are disabled in preview.",
   tooManyAttempts: "Too many attempts. Wait a few minutes and try again.",
   shopNotAnswering:
@@ -204,7 +205,7 @@ const en = {
   loadingOrder: "Loading the order...",
   orderNotAvailable: "Order not available",
   orderNotAvailableHint:
-    "Sign in with the account that placed this order, or open the confirmation link from your email.",
+    "Sign in with the account that placed this order, or open the link you saved at checkout.",
   goToAccount: "Go to account",
   backToOrders: "Back to orders",
   orderAgain: "Order again",
@@ -220,17 +221,17 @@ const en = {
   keepThisLink:
     "Keep this link - it is the only way back to this order without an account.",
   orderConfirmation: "Order confirmation",
-  awaitingPayment: "Awaiting payment · net 30",
-  awaitingPaymentOnline: "Awaiting payment",
+  awaitingPayment: "Awaiting payment",
+  unpaid: "Unpaid",
   orderAlreadyPaid: "This order is already paid",
   orderCanceled: "This order was canceled",
   onlinePaymentUnavailable: "Online payment is not available",
   checkOrderStatus: "Check the order status",
   partiallyPaid: "Partially paid",
+  partiallyRefunded: "Partially refunded",
   paid: "Paid",
   refunded: "Refunded",
   po: "PO",
-  confirmationSentTo: "confirmation sent to",
 
   quickOrderIntro:
     "Paste a list of SKUs and quantities. Volume breaks apply automatically.",
@@ -449,6 +450,7 @@ const no: ShopCopy = {
     "Kontraktspriser, kredittvilkår og neste-dags forsendelse - laget for innkjøpsteam.",
   statDispatch: "Forsendelse",
   statCreditTerms: "Kredittvilkår",
+  statByAgreement: "Etter avtale",
   signInTab: "Logg inn",
   requestTab: "Søk om konto",
   signInTitle: "Logg inn på kontoen din",
@@ -582,7 +584,7 @@ const no: ShopCopy = {
   payNow: "Betal nå",
   redirectingToPayment: "Sender deg til betaling...",
   paymentConfirming:
-    "Betalingen er mottatt - bestillingen oppdateres så snart Stripe bekrefter den. Oppdater siden om et øyeblikk.",
+    "Betalingen er ikke bekreftet ennå. Sjekk bestillingsstatusen igjen om litt.",
   previewReadOnly: "Kjøp er deaktivert i forhåndsvisning.",
   tooManyAttempts: "For mange forsøk. Vent noen minutter og prøv igjen.",
   shopNotAnswering: "Butikken svarte ikke. Oppdater siden før du prøver igjen.",
@@ -610,7 +612,7 @@ const no: ShopCopy = {
   loadingOrder: "Laster bestillingen...",
   orderNotAvailable: "Bestillingen er ikke tilgjengelig",
   orderNotAvailableHint:
-    "Logg inn med kontoen som la inn bestillingen, eller åpne bekreftelseslenken fra e-posten din.",
+    "Logg inn med kontoen som la inn bestillingen, eller åpne lenken du lagret da du bestilte.",
   goToAccount: "Gå til konto",
   backToOrders: "Tilbake til bestillinger",
   orderAgain: "Bestill igjen",
@@ -626,17 +628,17 @@ const no: ShopCopy = {
   keepThisLink:
     "Ta vare på denne lenken - den er eneste vei tilbake til bestillingen uten konto.",
   orderConfirmation: "Ordrebekreftelse",
-  awaitingPayment: "Avventer betaling · netto 30",
-  awaitingPaymentOnline: "Avventer betaling",
+  awaitingPayment: "Avventer betaling",
+  unpaid: "Ubetalt",
   orderAlreadyPaid: "Denne bestillingen er allerede betalt",
   orderCanceled: "Denne bestillingen ble kansellert",
   onlinePaymentUnavailable: "Betaling på nett er ikke tilgjengelig",
   checkOrderStatus: "Sjekk bestillingsstatus",
   partiallyPaid: "Delvis betalt",
+  partiallyRefunded: "Delvis refundert",
   paid: "Betalt",
   refunded: "Refundert",
   po: "PO",
-  confirmationSentTo: "bekreftelse sendt til",
 
   quickOrderIntro:
     "Lim inn en liste med varenumre og antall. Kvantumsrabatter beregnes automatisk.",
@@ -853,6 +855,7 @@ const pl: ShopCopy = {
     "Ceny kontraktowe, kredyt kupiecki i wysyłka następnego dnia - stworzone dla działów zakupów.",
   statDispatch: "Wysyłka",
   statCreditTerms: "Termin płatności",
+  statByAgreement: "Do ustalenia",
   signInTab: "Logowanie",
   requestTab: "Załóż konto",
   signInTitle: "Zaloguj się na swoje konto",
@@ -984,7 +987,7 @@ const pl: ShopCopy = {
   payNow: "Zapłać teraz",
   redirectingToPayment: "Przekierowuję do płatności...",
   paymentConfirming:
-    "Płatność otrzymana - zamówienie zaktualizuje się, gdy Stripe ją potwierdzi. Odśwież za chwilę.",
+    "Płatność nie została jeszcze potwierdzona. Sprawdź status zamówienia za chwilę.",
   previewReadOnly: "Zakupy są wyłączone w podglądzie.",
   tooManyAttempts: "Za dużo prób. Poczekaj kilka minut i spróbuj ponownie.",
   shopNotAnswering:
@@ -1011,7 +1014,7 @@ const pl: ShopCopy = {
   loadingOrder: "Wczytuję zamówienie...",
   orderNotAvailable: "Zamówienie niedostępne",
   orderNotAvailableHint:
-    "Zaloguj się na konto, z którego złożono to zamówienie, albo otwórz link potwierdzający z e-maila.",
+    "Zaloguj się na konto, z którego złożono to zamówienie, albo otwórz link zapisany przy składaniu zamówienia.",
   goToAccount: "Przejdź do konta",
   backToOrders: "Wróć do zamówień",
   orderAgain: "Zamów ponownie",
@@ -1027,17 +1030,17 @@ const pl: ShopCopy = {
   keepThisLink:
     "Zachowaj ten link - bez konta to jedyna droga powrotu do zamówienia.",
   orderConfirmation: "Potwierdzenie zamówienia",
-  awaitingPayment: "Oczekuje na płatność · 30 dni",
-  awaitingPaymentOnline: "Oczekuje na płatność",
+  awaitingPayment: "Oczekuje na płatność",
+  unpaid: "Nieopłacone",
   orderAlreadyPaid: "To zamówienie jest już opłacone",
   orderCanceled: "To zamówienie zostało anulowane",
   onlinePaymentUnavailable: "Płatność online jest niedostępna",
   checkOrderStatus: "Sprawdź status zamówienia",
   partiallyPaid: "Opłacone częściowo",
+  partiallyRefunded: "Częściowy zwrot",
   paid: "Opłacone",
   refunded: "Zwrócone",
   po: "PO",
-  confirmationSentTo: "potwierdzenie wysłano na",
   quickOrderIntro:
     "Wklej listę indeksów i ilości. Rabaty ilościowe naliczą się automatycznie.",
   quickOrderHint: "Jeden indeks i ilość w linii",

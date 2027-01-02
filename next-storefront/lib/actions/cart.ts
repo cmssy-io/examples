@@ -6,6 +6,7 @@ import type { Cart, CheckoutOrder, SkuMatch } from "@/graphql/types";
 import * as cart from "@/services/cart";
 import { fetchOrderByToken, getMyOrder } from "@/services/orders";
 import { createPaymentSession } from "@/services/payments";
+import { acceptsPayment } from "@/lib/stripe";
 import { customerMessage } from "@/lib/cmssy/api-refusal";
 import { clearCartToken } from "@/lib/cmssy/cart-cookie";
 import { clearChannelCookie } from "@/lib/cmssy/channel-cookie";
@@ -194,6 +195,7 @@ async function payExistingOrder(
     id: string;
     orderNumber?: number | null;
     state: string;
+    paymentStatus: string;
     currency: string;
     customerEmail: string;
     balanceDue: number;
@@ -204,6 +206,8 @@ async function payExistingOrder(
   if (!order) return { error: copy.orderNotFound };
   if (order.state === "canceled") return { error: copy.orderCanceled };
   if (order.balanceDue <= 0) return { error: copy.orderAlreadyPaid };
+  if (!acceptsPayment(order.paymentStatus))
+    return { error: copy.onlinePaymentUnavailable };
   const url = await paymentUrlFor({
     id: order.id,
     orderNumber: order.orderNumber ?? null,

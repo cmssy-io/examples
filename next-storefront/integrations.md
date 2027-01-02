@@ -7,7 +7,7 @@ Start with the four [storefront settings](README.md#environment).
 Three more turn on card payment with Stripe Checkout, and only all three together do: with one or
 two of them set the shop stays on the invoice flow, so a buyer can never pay on Stripe while the
 webhook has no secret or no token to record the payment with. Without them checkout places the
-order and the confirmation page reads "awaiting payment", which is the net-30 flow:
+order and the confirmation page shows its payment status. Agree invoice terms separately.
 
 | Variable                | Where to find it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -21,15 +21,19 @@ cmssy is the order record and never holds a payment key. The storefront does the
 reports back:
 
 1. `checkoutAction` places the order through `cart.checkout` - the order exists, unpaid, before any
-   money moves. With `STRIPE_SECRET_KEY` set it then opens a Stripe Checkout Session for the order's
+   money moves. With all three settings present it then opens a Stripe Checkout Session for the order's
    total, with the cmssy order id in the session metadata, and the browser is sent to Stripe.
 2. Stripe calls `POST /api/stripe/webhook`. The route verifies the signature with
    `STRIPE_WEBHOOK_SECRET`, reads the order id back out of the session, and records the payment on
    the order with the admin mutation `order.recordPayment`, authenticated with `CMSSY_API_TOKEN`.
    The mutation is idempotent on the payment reference, so a retried webhook records nothing twice.
-3. The confirmation page the buyer returns to reads `paymentStatus` from cmssy, so it shows "Paid"
-   once the webhook has landed, and a "Pay now" button while the balance is still due - on the
-   guest confirmation page and on a signed-in member's order page alike. "Pay now" reuses the
+3. Both guest and member pages read `paymentStatus` from cmssy. The Stripe return flag
+   `paid=1` offers a status check while the payment is unconfirmed. The check removes the
+   flag. "Pay now" is available only for an unpaid or partially paid order with an outstanding
+   balance and no cancellation. After a refund, the storefront stops offering
+   checkout and rejects new payment requests. This does not revoke a Stripe
+   session opened earlier. Expire outstanding sessions before refunding and
+   reconcile any payment already in progress. "Pay now" reuses the
    order's open Checkout Session when one exists (looked up among the buyer's open sessions, by
    `customer_details.email`), expires it when the balance changed, and creates the new one under an
    idempotency key for that order, amount and the session it supersedes, so a double click mints

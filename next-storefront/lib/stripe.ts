@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import type { PublicOrder } from "@/graphql/types";
 
 let client: Stripe | null = null;
 
@@ -16,9 +17,30 @@ export function stripeWebhookSecret(): string | null {
 export function payOnline(): boolean {
   return Boolean(
     process.env.STRIPE_SECRET_KEY &&
-      process.env.STRIPE_WEBHOOK_SECRET &&
-      process.env.CMSSY_API_TOKEN,
+    process.env.STRIPE_WEBHOOK_SECRET &&
+    process.env.CMSSY_API_TOKEN,
   );
+}
+
+// A refund may leave a balance, but Cmssy no longer accepts payments on it.
+export function acceptsPayment(status: string) {
+  return status === "unpaid" || status === "partially_paid";
+}
+
+// Returning from checkout can prompt a status check, never prove payment.
+export function paymentAction(
+  order: Pick<PublicOrder, "state" | "balanceDue" | "paymentStatus">,
+  online: boolean,
+  redirectFlag?: string,
+): "pay" | "check" | null {
+  if (
+    !online ||
+    order.balanceDue <= 0 ||
+    order.state === "canceled" ||
+    !acceptsPayment(order.paymentStatus)
+  )
+    return null;
+  return redirectFlag === "1" ? "check" : "pay";
 }
 
 const HUNDREDTHS_ONLY_ON_STRIPE = new Set(["ISK", "UGX"]);

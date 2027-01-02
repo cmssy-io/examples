@@ -122,6 +122,29 @@ describe("storefront preview", () => {
     expect(state.locales).not.toHaveBeenCalled();
   });
 
+  it("refuses a second charge after a refund even with a positive balance", async () => {
+    state.preview = false;
+    const order = { id: "order", state: "open", balanceDue: 6000 };
+    state.order.mockResolvedValue({
+      ...order,
+      paymentStatus: "partially_refunded",
+    });
+    const error = copyFor("pl").onlinePaymentUnavailable;
+    expect(await payOrderAction("order", "token")).toEqual({ error });
+    expect(await payMyOrderAction("order")).toEqual({ error });
+    expect(state.payment).not.toHaveBeenCalled();
+
+    state.order.mockResolvedValue({
+      ...order,
+      paymentStatus: "partially_paid",
+    });
+    state.payment.mockResolvedValueOnce("payment-url");
+    expect(await payMyOrderAction("order")).toEqual({ url: "payment-url" });
+    expect(state.payment).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 6000 }),
+    );
+  });
+
   it("keeps live purchases available", async () => {
     state.preview = false;
     expect(

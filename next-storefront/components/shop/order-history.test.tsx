@@ -1,21 +1,28 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
 import type { AccountOrderScope } from "@/graphql/generated/graphql";
 import { LocaleProvider } from "./locale-ui";
 import { OrderHistory } from "./order-history";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/account" }));
 
-function render(page: number, lastPage: number, scope?: AccountOrderScope) {
+type Rows = ComponentProps<typeof OrderHistory>["orders"];
+
+function render(
+  page: number,
+  lastPage: number,
+  scope?: AccountOrderScope,
+  orders: Rows = [],
+) {
   return renderToStaticMarkup(
     <LocaleProvider
       value={{ locale: "en", defaultLocale: "en", locales: ["en", "no"] }}
     >
       <OrderHistory
-        orders={[]}
+        orders={orders}
         page={page}
         lastPage={lastPage}
-        payOnline={false}
         scope={scope}
       />
     </LocaleProvider>,
@@ -30,6 +37,23 @@ function pagerLinks(html: string): string[] {
     m[1].replaceAll("&amp;", "&"),
   );
 }
+
+it("shows a partial refund beside the paid progress", () => {
+  const row: Rows[number] = {
+    orderNumber: 1,
+    poNumber: null,
+    customerEmail: "guest@example.test",
+    id: "one",
+    state: "open",
+    total: 1100,
+    currency: "PLN",
+    paymentStatus: "partially_refunded",
+    fulfillmentStatus: "unfulfilled",
+    deliveryStatus: "none",
+    shipments: [],
+  };
+  expect(render(1, 1, undefined, [row])).toContain("Paid · Partially refunded");
+});
 
 describe("OrderHistory pager", () => {
   it("renders no pager when every order fits on one page", () => {

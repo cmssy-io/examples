@@ -9,17 +9,30 @@ import { paymentLabel, progressLabel, showsPayment } from "./order-receipt";
 import { useLocalePath, useShopCopy, useShopLocale } from "./locale-ui";
 import styles from "./order.module.css";
 
+type HistoryOrder = Pick<
+  MyOrders["items"][number],
+  | "id"
+  | "orderNumber"
+  | "poNumber"
+  | "customerEmail"
+  | "total"
+  | "currency"
+  | "state"
+  | "paymentStatus"
+  | "fulfillmentStatus"
+  | "deliveryStatus"
+  | "shipments"
+>;
+
 export function OrderHistory({
   orders,
   page,
   lastPage,
-  payOnline,
   scope,
 }: {
-  orders: MyOrders["items"];
+  orders: HistoryOrder[];
   page: number;
   lastPage: number;
-  payOnline: boolean;
   /** Set when the member may switch to their company's orders. */
   scope?: AccountOrderScope;
 }) {
@@ -80,7 +93,7 @@ export function OrderHistory({
                 <div className={styles.status}>
                   {progressLabel(order, copy)}
                   {showsPayment(order)
-                    ? ` · ${paymentLabel(order, copy, payOnline)}`
+                    ? ` · ${paymentLabel(order, copy)}`
                     : null}
                 </div>
               </div>

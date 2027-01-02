@@ -103,7 +103,7 @@ export function AccountPanel({ brandName }: { brandName: string }) {
               <div className={auth.statLabel}>{copy.statDispatch}</div>
             </div>
             <div>
-              <div className={auth.statValue}>Net 30</div>
+              <div className={auth.statValue}>{copy.statByAgreement}</div>
               <div className={auth.statLabel}>{copy.statCreditTerms}</div>
             </div>
           </div>
