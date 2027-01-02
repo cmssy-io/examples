@@ -1,5 +1,5 @@
 import type { Product, StockState } from "./catalog";
-import { STARTER_CATALOG } from "./catalog-models";
+import { PHONE_FILTER, STARTER_CATALOG } from "./catalog-models";
 
 export type ListingProduct = Pick<
   Product,
@@ -42,7 +42,15 @@ export function listingProduct(product: Product): ListingProduct {
 
 export type Patch = Partial<
   Record<
-    "q" | "brand" | "stock" | "min" | "max" | "sort" | "view" | "page",
+    | "q"
+    | "brand"
+    | "compatible"
+    | "stock"
+    | "min"
+    | "max"
+    | "sort"
+    | "view"
+    | "page",
     string | string[]
   >
 >;
@@ -62,6 +70,7 @@ export function listingQuery(current: string, patch: Patch): string {
 export const clearListingFilters = {
   q: "",
   brand: [],
+  compatible: "",
   stock: [],
   min: "",
   max: "",
@@ -178,6 +187,7 @@ export function listingFilters(
   const sort = params.get("sort");
   return {
     q: params.get("q")?.trim().slice(0, 256) ?? "",
+    compatible: PHONE_FILTER ? params.get("compatible") || "" : "",
     brands: STARTER_CATALOG
       ? []
       : [...new Set(params.getAll("brand").filter(Boolean))].slice(
@@ -200,6 +210,8 @@ export function listingFilters(
 export type ListingSummary = {
   limited: boolean;
   brandsAvailable: boolean;
+  devices: Map<string, string>;
+  devicesIncomplete: boolean;
   page: number;
   pages: number;
   total: number;

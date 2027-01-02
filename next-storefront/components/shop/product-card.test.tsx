@@ -79,6 +79,8 @@ describe("ProductCard in a NOK workspace", () => {
               summary={{
                 limited: false,
                 brandsAvailable: true,
+                devices: new Map(),
+                devicesIncomplete: false,
                 page: 2,
                 pages: 2,
                 total: 2,

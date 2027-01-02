@@ -452,6 +452,9 @@ button.clear,
   border: 1.4px solid #788292;
   cursor: inherit;
 }
+.choices input[type="radio"] {
+  border-radius: 50%;
+}
 .choices input:checked {
   background: var(--primary);
   border-color: var(--primary);
@@ -463,6 +466,14 @@ button.clear,
   border: solid white;
   border-width: 0 0 2px 2px;
   transform: translateY(-1px) rotate(-45deg);
+}
+.choices input[type="radio"]:checked::after {
+  width: 8px;
+  height: 8px;
+  border: none;
+  border-radius: 50%;
+  background: white;
+  transform: none;
 }
 @media (forced-colors: active) {
   .choices input {

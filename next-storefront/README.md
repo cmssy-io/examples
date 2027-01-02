@@ -34,6 +34,23 @@ The storefront reads the workspace catalogue and available stock. It uses
 dictionaries. Keep the shipped model types in this mode. Running `pnpm types`
 replaces the demo schema that the example also compiles against.
 
+For a phone accessory shop, add a public `phones` model with a required,
+sortable `name` field. Add a readable `compatible` relation (hasMany to
+`phones`) to the starter product model. Publish the phone records and link
+each accessory to all supported models. Set
+`NEXT_PUBLIC_CMSSY_COMPATIBILITY_MODEL=phones` before building.
+
+The shopper can search for one model. The catalogue applies
+`?compatible=<phone record ID>` before paging, together with search, stock
+and price. A stale selection shows no results until cleared. The picker
+reads up to 5,000 phone names in pages of 50, independently of product count.
+Give each phone a unique display name in each locale, including the year or
+model code when needed. Ambiguous names are omitted. Above 5,000 phones or
+if the dictionary cannot be read, the picker is unavailable. The catalogue
+still works and an active phone filter can be cleared.
+Public dictionaries are cached per locale for one minute. Preview bypasses
+this cache. Leave the setting unset for the standard starter.
+
 Configure checkout, shipping and payment separately in your workspace. For a
 local check use a test workspace with pickup and manual payment. With one unit
 left, only one of two competing checkouts should succeed. After a return with

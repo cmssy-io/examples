@@ -5,12 +5,18 @@ type StarterData = Pick<
   ProductData,
   "sku" | "image" | "description" | "price" | "inventory"
 > & { name: string };
-export type ShopModels = Models &
-  Record<
+export type ShopModels = Models & {
+  phones: {
+    data: { name: string };
+    filter: { name?: string };
+    sort: "name";
+    relations: Record<never, never>;
+  };
+} & Record<
     StarterSlug,
     {
       data: StarterData;
-      filter: { sku?: string };
+      filter: { sku?: string; compatible?: string };
       relations: Record<never, never>;
     }
   >;
@@ -28,6 +34,9 @@ export const PRODUCT_MODEL = productModel(
   process.env.NEXT_PUBLIC_CMSSY_STARTER_MODEL,
 );
 export const STARTER_CATALOG = PRODUCT_MODEL !== "product";
+export const PHONE_FILTER =
+  STARTER_CATALOG &&
+  process.env.NEXT_PUBLIC_CMSSY_COMPATIBILITY_MODEL === "phones";
 export const CATEGORY_MODEL = "category";
 export const BRAND_MODEL = "brand";
 

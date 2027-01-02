@@ -43,6 +43,7 @@ import {
   CATEGORY_MODEL,
   BRAND_MODEL,
   STARTER_CATALOG,
+  PHONE_FILTER,
   productName,
   productSlug,
   type ShopModels,
@@ -225,6 +226,59 @@ async function fetchBrands(
   return brands;
 }
 
+const MAX_PHONES = 5000;
+type Phones = { devices: Map<string, string>; devicesIncomplete: boolean };
+const phoneCache = ttlCache<Phones>(SCAN_TTL_MS);
+
+async function fetchPhones(locale?: string, secret?: string): Promise<Phones> {
+  const first = await catalogClient(secret).records.list("phones", {
+    translations: "localized",
+    locale,
+    limit: CATALOG_PAGE_SIZE,
+    sort: { createdAt: "asc" },
+    retry: retryMode(),
+  });
+  const devices = new Map<string, string>();
+  if (first.total > MAX_PHONES) return { devices, devicesIncomplete: true };
+  const names = new Set<string>();
+  const ambiguous = new Set<string>();
+  // Page on an immutable field. Editing a display name must not move a
+  // record across the cursor while the dictionary is being read.
+  for (let page: typeof first | null = first; page; page = await page.next()) {
+    if (page.total !== first.total) throw new Error("Phone count changed");
+    for (const { id, data } of page.items) {
+      if (devices.has(id) || devices.size >= first.total)
+        throw new Error("Phone dictionary changed");
+      const name = data.name?.trim() ?? "";
+      const key = name.toLowerCase();
+      if (!name || names.has(key)) ambiguous.add(key);
+      names.add(key);
+      devices.set(id, name);
+    }
+  }
+  if (devices.size !== first.total)
+    throw new Error("Incomplete phone dictionary");
+  for (const [id, name] of devices) {
+    if (ambiguous.has(name.toLowerCase())) devices.delete(id);
+  }
+  const collator = new Intl.Collator(locale || undefined, { numeric: true });
+  return {
+    devices: new Map([...devices].sort((a, b) => collator.compare(a[1], b[1]))),
+    devicesIncomplete: ambiguous.size > 0,
+  };
+}
+
+async function readPhones(locale?: string, secret?: string): Promise<Phones> {
+  try {
+    return await (secret
+      ? fetchPhones(locale, secret)
+      : phoneCache(locale ?? "", () => fetchPhones(locale)));
+  } catch {
+    // Failed scans are evicted by ttlCache. Keep unfiltered shopping available.
+    return { devices: new Map(), devicesIncomplete: true };
+  }
+}
+
 const brandsCache = ttlCache<Brand[]>(SCAN_TTL_MS);
 
 export function loadBrands(locale?: string): Promise<Brand[]> {
@@ -396,12 +450,16 @@ export async function loadProducts(
 ) {
   const { locale, categoryIds, params = new URLSearchParams() } = query;
   const secret = await previewSecret();
-  const [shop, roles, brands, categories] = await Promise.all([
-    fetchShopSettings(),
-    fetchProductRoles(PRODUCT_MODEL),
-    brandRefs(locale, secret),
-    loadCategories(locale),
-  ]);
+  const [shop, roles, brands, categories, { devices, devicesIncomplete }] =
+    await Promise.all([
+      fetchShopSettings(),
+      fetchProductRoles(PRODUCT_MODEL),
+      brandRefs(locale, secret),
+      loadCategories(locale),
+      PHONE_FILTER && query.params
+        ? readPhones(locale, secret)
+        : { devices: new Map<string, string>(), devicesIncomplete: false },
+    ]);
   const currencyHint = viewer?.currency ?? shop.currency ?? null;
   const filters = listingFilters(params, minorUnitFactor(currencyHint));
   const brandsAvailable = brands.size <= MAX_CATALOG_VALUES;
@@ -415,7 +473,15 @@ export async function loadProducts(
     !STARTER_CATALOG && categoryIds?.length
       ? { field: "category", values: categoryIds }
       : undefined;
-  const filter = productFilter(STARTER_CATALOG ? {} : query);
+  const filter: ProductFilter & { compatible?: string } = productFilter(
+    STARTER_CATALOG ? {} : query,
+  );
+  if (filters.compatible) {
+    // A stale link must never turn into an unfiltered accessories listing.
+    filter.compatible = devices.has(filters.compatible)
+      ? filters.compatible
+      : "unknown";
+  }
   let scope: Options["scope"] = categoryScope;
   let facet: Options["facet"];
   if (!STARTER_CATALOG && query.params && brandsAvailable) {
@@ -507,6 +573,8 @@ export async function loadProducts(
       ),
     ),
     brandsAvailable,
+    devices,
+    devicesIncomplete,
     limited: total > last * limit,
     total,
     page,
