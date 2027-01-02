@@ -46,7 +46,9 @@ const EUR_21 = { currency: "eur", amount_total: 2100 };
 
 function payment(amount: number) {
   return [
-    expect.stringContaining("recordPayment(input: $input)"),
+    expect.stringMatching(
+      /recordPayment\s*\(\s*input:\s*\$input\s*\)\s*\{[^}]*\bpaymentStatus\b/,
+    ),
     { input: { orderId: "o1", amount, reference: "pi_1", provider: "stripe" } },
     "record order payment",
   ];
