@@ -263,6 +263,7 @@ export function CatalogFilters({
     {
       key: "category",
       name: copy.category,
+      hidden: !categories.length,
       icon: <LayersIcon />,
       count: Number(!!categorySlug && categorySlug !== "all"),
       content: (
@@ -368,7 +369,7 @@ export function CatalogFilters({
     stocks.length,
   );
   const sheetGroups = [
-    groups[0],
+    ...groups.slice(0, 1),
     ...(states.length
       ? [
           {

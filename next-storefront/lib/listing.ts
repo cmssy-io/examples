@@ -1,4 +1,5 @@
 import type { Product, StockState } from "./catalog";
+import { STARTER_CATALOG } from "./catalog-models";
 
 export type ListingProduct = Pick<
   Product,
@@ -177,10 +178,12 @@ export function listingFilters(
   const sort = params.get("sort");
   return {
     q: params.get("q")?.trim().slice(0, 256) ?? "",
-    brands: [...new Set(params.getAll("brand").filter(Boolean))].slice(
-      0,
-      MAX_CATALOG_VALUES,
-    ),
+    brands: STARTER_CATALOG
+      ? []
+      : [...new Set(params.getAll("brand").filter(Boolean))].slice(
+          0,
+          MAX_CATALOG_VALUES,
+        ),
     stocks: stockStates.filter((state) =>
       params.getAll("stock").includes(state),
     ),

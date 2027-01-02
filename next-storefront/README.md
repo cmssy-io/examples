@@ -21,6 +21,24 @@ storefront** with member sign-in, products, cart and checkout.
 > `.env.example` is a placeholder - generate your own before putting this anywhere real:
 > `openssl rand -base64 32`.
 
+## Using the built-in product starter
+
+Link your own workspace and set `NEXT_PUBLIC_CMSSY_STARTER_MODEL=products` before
+starting or building the app. Use the actual starter slug (`products-2` through
+`products-10` if the original slug was taken). Restart dev or rebuild after a
+change. Leave it unset for the demo's `product`, `category` and `brand` models.
+
+Publish a product with a name, unique SKU, price and stock, then visit `/c/all`.
+The storefront reads the workspace catalogue and available stock. It uses
+`/catalog/<record-id>` for stable links and skips the demo category and brand
+dictionaries. Keep the shipped model types in this mode. Running `pnpm types`
+replaces the demo schema that the example also compiles against.
+
+Configure checkout, shipping and payment separately in your workspace. For a
+local check use a test workspace with pickup and manual payment. With one unit
+left, only one of two competing checkouts should succeed. After a return with
+restocking, verify that one unit becomes available again.
+
 ## What's inside
 
 ### Content site

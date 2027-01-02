@@ -1,6 +1,7 @@
 query ProductVariantPage(
   $modelSlug: String!
   $filter: JSON
+  $sku: String
   $locale: String
   $offset: Int!
   $previewSecret: String
@@ -10,6 +11,7 @@ query ProductVariantPage(
       records(
         modelSlug: $modelSlug
         filter: $filter
+        sku: $sku
         locale: $locale
         previewSecret: $previewSecret
         limit: 1

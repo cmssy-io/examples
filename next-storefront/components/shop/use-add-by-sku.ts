@@ -2,10 +2,9 @@
 
 import { useCartUi } from "./cart-ui";
 import { useCart } from "@/components/shop/cart-provider";
-import type { ProductData } from "@/graphql/models";
 import { addItemAction, findBySkuAction } from "@/lib/actions/cart";
 import { localizedText } from "@/lib/localized";
-import { PRODUCT_MODEL } from "@/lib/catalog-models";
+import { PRODUCT_MODEL, productName, productSlug } from "@/lib/catalog-models";
 import { selectionsOf } from "@/lib/variants";
 import { useLocalePath, useShopCopy, useShopLocale } from "./locale-ui";
 
@@ -36,16 +35,21 @@ export function useAddBySku() {
       return { ...line, ok: false, reason: copy.skuAmbiguous };
     }
     const [product] = lookup.matches;
-    const data = product.data as ProductData;
-    const name = localizedText(data.title, { locale, defaultLocale });
+    const name = localizedText(productName(product.data), {
+      locale,
+      defaultLocale,
+    });
     const variant = product.variants[0];
+    const available = variant ? variant.inventory : product.available;
+    if (available !== null && available <= 0)
+      return { ...line, ok: false, name, reason: copy.outOfStock };
     if (product.variantCount > 0 && !variant) {
       return {
         ...line,
         ok: false,
         name,
         reason: copy.hasOptions,
-        href: localePath(`/p/${data.slug}`),
+        href: localePath(`/p/${productSlug(product.id, product.data)}`),
       };
     }
     const result = await addItemAction({

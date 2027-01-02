@@ -14,8 +14,10 @@ query ProductBySku(
         items {
           id
           data
+          available
           variantCount
           variants(sku: $sku, limit: 1) {
+            inventory
             selectedOptions {
               name
               value

@@ -8,6 +8,7 @@ import {
 } from "./locale-ui";
 import { Catalog } from "./catalog";
 import { listingProduct } from "@/lib/listing";
+import { BuyBox } from "./buy-box";
 import { ProductCard } from "./product-card";
 
 const pathname = vi.hoisted(() => ({ current: "/" }));
@@ -17,7 +18,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams("q=bolt&page=2"),
 }));
-vi.mock("./add-to-cart-button", () => ({ AddToCartButton: () => null }));
+vi.mock("./cart-provider", () => ({ useCart: () => ({ preview: false }) }));
+vi.mock("./cart-ui", () => ({ useCartUi: () => ({}) }));
 
 const PRODUCT: Product = {
   id: "p1",
@@ -129,3 +131,44 @@ describe("ProductCard in a NOK workspace", () => {
     ).toThrow("CurrencyProvider");
   });
 });
+
+it.each([0, 1, null])(
+  "allows purchase except at zero stock (available %s)",
+  (available) => {
+    const product = {
+      ...PRODUCT,
+      available,
+      hasVariants: false,
+      variantCount: 0,
+    };
+    const renderShop = (detail: boolean) =>
+      renderToStaticMarkup(
+        <LocaleProvider
+          value={{ locale: "en", defaultLocale: "en", locales: ["en"] }}
+        >
+          <CurrencyProvider currency="PLN">
+            {detail ? (
+              <BuyBox product={product} />
+            ) : (
+              <ProductCard product={product} />
+            )}
+          </CurrencyProvider>
+        </LocaleProvider>,
+      );
+    const card = renderShop(false);
+    const detail = renderShop(true);
+    if (available === 0) {
+      expect(card).toContain("Out of stock");
+      expect(card).not.toContain("<button");
+      expect(detail).toMatch(
+        /<button[^>]*disabled[^>]*>Out of stock<\/button>/,
+      );
+      expect(detail).not.toMatch(/backorder/i);
+    } else {
+      expect(card).toMatch(
+        /<button(?![^>]*disabled)[^>]*aria-label="Add[^"]*Anchor bolt"/,
+      );
+      expect(detail).toMatch(/<button(?![^>]*disabled)[^>]*>Add - /);
+    }
+  },
+);

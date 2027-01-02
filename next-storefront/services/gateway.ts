@@ -6,9 +6,9 @@ import {
 import type { TypedDocumentString } from "@/graphql/generated/graphql";
 import { retryMode } from "@/lib/cmssy/retry-mode";
 import { cmssy } from "@/cmssy.config";
-import type { Models } from "@/graphql/models";
+import type { ShopModels } from "@/lib/catalog-models";
 
-export const client = createClient<Models>(cmssy);
+export const client = createClient<ShopModels>(cmssy);
 
 export interface VisitorContext {
   headers: Record<string, string>;
