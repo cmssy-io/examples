@@ -36,6 +36,7 @@ export interface RefundStripe {
     retrieve(id: string): Promise<IntentRow>;
   };
   refunds: {
+    retrieve(id: string): Promise<RefundRow>;
     list(params: {
       payment_intent: string;
       limit: number;
@@ -82,16 +83,21 @@ const REFUND_ORDER = `
   }
 `;
 
-const ORDER_CURRENCY = `
-  query OrderCurrency($id: ID!) {
-    order {
-      get(id: $id) {
-        id
-        currency
-      }
-    }
-  }
-`;
+interface OrderPayment {
+  provider: string | null;
+  reference: string;
+}
+
+interface OrderForRefund {
+  order?: {
+    get?: {
+      currency: string;
+      refundedAmount: number;
+      refundReferences: string[];
+      payments: OrderPayment[];
+    } | null;
+  };
+}
 
 const ORDER_FOR_REFUND = `
   query OrderForRefund($id: ID!) {
@@ -100,6 +106,7 @@ const ORDER_FOR_REFUND = `
         id
         currency
         refundedAmount
+        refundReferences
         payments { provider reference }
       }
     }
@@ -169,11 +176,8 @@ export type RecordRefundOutcome =
   | { refused: string }
   | { skipped: string };
 
-export async function recordStripeRefund(
-  refund: StripeRefundEvent,
-  deps: RefundDeps = defaultDeps(),
-): Promise<RecordRefundOutcome> {
-  if (refund.metadata.origin === CMSSY_ORIGIN) {
+function alreadyInCmssy(refund: RefundRow): { skipped: string } | null {
+  if (refund.metadata?.origin === CMSSY_ORIGIN) {
     if (refund.status === "failed" || refund.status === "canceled") {
       console.warn(
         `stripe refund ${refund.id} recorded in cmssy is ${refund.status} on Stripe`,
@@ -181,7 +185,7 @@ export async function recordStripeRefund(
     }
     return { skipped: "refund started in cmssy" };
   }
-  if (refund.metadata.recordedIn === CMSSY_ORIGIN) {
+  if (refund.metadata?.recordedIn === CMSSY_ORIGIN) {
     if (refund.status === "failed" || refund.status === "canceled") {
       console.warn(
         `stripe refund ${refund.id} is ${refund.status} after cmssy recorded it; the order still counts it`,
@@ -189,6 +193,15 @@ export async function recordStripeRefund(
     }
     return { skipped: "refund already recorded in cmssy" };
   }
+  return null;
+}
+
+export async function recordStripeRefund(
+  refund: StripeRefundEvent,
+  deps: RefundDeps = defaultDeps(),
+): Promise<RecordRefundOutcome> {
+  const known = alreadyInCmssy(refund);
+  if (known) return known;
   if (refund.status !== "succeeded") return { skipped: "refund not settled" };
   if (!deps.stripe || !refund.paymentIntent) {
     return { skipped: "refund is not tied to a payment" };
@@ -199,19 +212,41 @@ export async function recordStripeRefund(
   const orderId = intent.metadata.cmssyOrderId;
   if (!orderId) return { skipped: "payment is not a cmssy order" };
 
-  const read = await deps.request<{
-    order?: { get?: { currency: string } | null };
-  }>(ORDER_CURRENCY, { id: orderId }, "read the order to refund");
+  const read = await deps.request<OrderForRefund>(
+    ORDER_FOR_REFUND,
+    { id: orderId },
+    "read the order to refund",
+  );
   if (isRefusal(read.errors)) return { refused: errorText(read.errors) };
   if (read.errors.length) {
     throw new Error(
       `cmssy: read the order to refund - ${errorText(read.errors)}`,
     );
   }
-  const currency = read.data?.order?.get?.currency;
-  if (!currency) return { skipped: "order not found" };
-  if (!sameCurrency(currency, refund.currency)) {
+  const order = read.data?.order?.get;
+  if (!order?.currency) return { skipped: "order not found" };
+  if (!sameCurrency(order.currency, refund.currency)) {
     return handOver(orderId, "paid in another currency");
+  }
+  const current = await deps.stripe.refunds.retrieve(refund.id);
+  const tagged = alreadyInCmssy(current);
+  if (tagged) return tagged;
+  if (
+    (current.status === "failed" || current.status === "canceled") &&
+    (order.refundReferences ?? []).some((r) => r.trim() === refund.id)
+  ) {
+    console.warn(
+      `stripe refund ${refund.id} is ${current.status} after cmssy recorded it - reconcile the order by hand`,
+    );
+    return { skipped: "refund already recorded in cmssy" };
+  }
+  if (current.status !== "succeeded") return { skipped: "refund not settled" };
+  const paymentIntent = refund.paymentIntent;
+  const paid = (order.payments ?? []).some(
+    (p) => p.provider === PAYMENT_PROVIDER && p.reference === paymentIntent,
+  );
+  if (!paid) {
+    throw new Error("cmssy: the order does not hold this refund's payment yet");
   }
 
   const { data, errors } = await deps.request<{
@@ -234,11 +269,6 @@ export async function recordStripeRefund(
 export type StripeRefundOutcome =
   { refunded: number } | { refused: string } | { skipped: string };
 
-interface OrderPayment {
-  provider: string | null;
-  reference: string;
-}
-
 export async function refundOnStripe(
   orderId: string,
   deps: RefundDeps = defaultDeps(),
@@ -246,15 +276,11 @@ export async function refundOnStripe(
   const stripe = deps.stripe;
   if (!stripe) return { skipped: "Stripe is not configured" };
 
-  const { data, errors } = await deps.request<{
-    order?: {
-      get?: {
-        currency: string;
-        refundedAmount: number;
-        payments: OrderPayment[];
-      } | null;
-    };
-  }>(ORDER_FOR_REFUND, { id: orderId }, "read the order to refund");
+  const { data, errors } = await deps.request<OrderForRefund>(
+    ORDER_FOR_REFUND,
+    { id: orderId },
+    "read the order to refund",
+  );
   if (isRefusal(errors)) return { skipped: errorText(errors) };
   if (errors.length) {
     throw new Error(`cmssy: read the order to refund - ${errorText(errors)}`);
@@ -270,6 +296,9 @@ export async function refundOnStripe(
     return { skipped: "order was not paid through Stripe alone" };
   }
 
+  const recorded = new Set(
+    (order.refundReferences ?? []).map((r) => r.trim()),
+  );
   const held = await Promise.all(
     order.payments.map(async (payment) => {
       const [intent, refunds] = await Promise.all([
@@ -277,7 +306,7 @@ export async function refundOnStripe(
         refundsOf(stripe, payment.reference),
       ]);
       const refunded = refunds
-        .filter(countsInCmssy)
+        .filter((r) => countsInCmssy(r) || recorded.has(r.id))
         .reduce((sum, r) => sum + r.amount, 0);
       return { payment, intent, refunded };
     }),

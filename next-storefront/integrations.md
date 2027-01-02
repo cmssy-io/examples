@@ -77,6 +77,37 @@ A refund can start on either side, and each side learns of the other's:
   the second trips Stripe's idempotency check, answers 500, and on cmssy's retry finds the first
   refund and refunds only what is still owed.
 
+A `succeeded` refund event can be stale, because Stripe can fail a refund after reporting success
+([Stripe refund test cases](https://docs.stripe.com/testing#refunds)) and old events can arrive
+late. For an untagged `succeeded` refund in the order's currency, the route fetches the refund's
+latest status and tags from Stripe before it checks the order's payment or sends `order.refund`.
+It skips the event when the refund is no longer `succeeded` or now carries `origin: cmssy` or
+`recordedIn: cmssy`. If the fetch fails, the route answers 500 and Stripe delivers again.
+
+A refund can also arrive before its payment. When the order does not yet hold a `stripe` payment
+with that PaymentIntent id, the route answers 500 with `Refund not recorded`, sends no
+`order.refund` and leaves the refund untagged, so a later delivery can record it. A cmssy refusal
+for an order that holds the payment still answers 200 with `handled: false`. When the payment
+lands before the refund, `order.paid` can start shipping for a purchase that is already refunded,
+so shops that book carriers automatically should review the order's existing labels.
+
+If Stripe stops retrying, replay the original events by hand with Resend in the Stripe Dashboard
+while it is offered ([Stripe manual retries](https://docs.stripe.com/webhooks#manual-retries)).
+Never create a new charge or refund.
+
+1. Hold automatic fulfillment for the order and check for labels already bought.
+2. Before resending anything, confirm on Stripe that the refund is still `succeeded` and that its
+   PaymentIntent succeeded for this order. If the refund failed or was canceled, stop.
+3. Stop and resolve by hand if the order holds that PaymentIntent id under another provider, if
+   cmssy refused the payment, or if the amount, currency or totals do not match Stripe.
+4. If the order lacks the Stripe payment, resend the original `checkout.session.completed` with
+   `payment_status` `paid`, or `checkout.session.async_payment_succeeded` for a delayed method.
+   If the payment still does not appear, stop.
+5. Resend the original `refund.created` or `refund.updated` whose refund is `succeeded`. If the
+   order already shows that refund id, do so only when the Stripe refund lacks `recordedIn: cmssy`.
+6. Check that the order shows the refund once and its totals match Stripe, recheck labels, then
+   resume fulfillment.
+
 An order paid any other way than Stripe - a wire recorded by hand, say - is left alone: cmssy
 records the refund, and the money goes back however it came. So is an order the buyer paid in
 another currency than the order's (Stripe Adaptive Pricing): Stripe refunds in the currency charged,
