@@ -233,7 +233,7 @@ export async function recordStripeRefund(
   if (tagged) return tagged;
   if (
     (current.status === "failed" || current.status === "canceled") &&
-    (order.refundReferences ?? []).includes(refund.id)
+    (order.refundReferences ?? []).some((r) => r.trim() === refund.id)
   ) {
     console.warn(
       `stripe refund ${refund.id} is ${current.status} after cmssy recorded it - reconcile the order by hand`,
@@ -296,7 +296,9 @@ export async function refundOnStripe(
     return { skipped: "order was not paid through Stripe alone" };
   }
 
-  const recorded = new Set(order.refundReferences ?? []);
+  const recorded = new Set(
+    (order.refundReferences ?? []).map((r) => r.trim()),
+  );
   const held = await Promise.all(
     order.payments.map(async (payment) => {
       const [intent, refunds] = await Promise.all([

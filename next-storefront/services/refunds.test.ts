@@ -225,7 +225,7 @@ describe("recordStripeRefund", () => {
       status: "failed",
       metadata: {},
     });
-    const d = deps(stripe, [orderRead(1500, [PAID], ["re_1"])]);
+    const d = deps(stripe, [orderRead(1500, [PAID], [" re_1 "])]);
 
     const outcome = await recordStripeRefund(REFUND, d);
 
@@ -414,7 +414,7 @@ describe("refundOnStripe", () => {
         { amount: 700, status: "failed" },
       ],
     });
-    const d = deps(stripe, [orderRead(2000, [PAID], ["re_0"])]);
+    const d = deps(stripe, [orderRead(2000, [PAID], [" re_0 "])]);
 
     const outcome = await refundOnStripe("o1", d);
 

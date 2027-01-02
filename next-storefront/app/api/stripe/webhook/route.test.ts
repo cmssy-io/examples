@@ -236,7 +236,14 @@ const REFUND_15 = {
   metadata: {},
 };
 
-function orderHolds(payments: object[], refundAnswer: object) {
+function orderHolds(
+  payments: object[],
+  refundAnswer: object,
+  recorded: { refundedAmount: number; refundReferences: string[] } = {
+    refundedAmount: 0,
+    refundReferences: [],
+  },
+) {
   adminRequest.mockImplementation(async (query: string) =>
     REFUND_MUTATION.test(query)
       ? refundAnswer
@@ -246,8 +253,7 @@ function orderHolds(payments: object[], refundAnswer: object) {
               get: {
                 id: "o1",
                 currency: "EUR",
-                refundedAmount: 0,
-                refundReferences: [],
+                ...recorded,
                 payments,
               },
             },
@@ -430,6 +436,10 @@ it("asks Stripe to retry when the tag fails, then submits the same refund again"
   ).toBe(500);
   expect(await untagged.text()).toBe("Refund not recorded");
 
+  orderHolds(OTHER_THEN_OWN, REFUNDED, {
+    refundedAmount: 1500,
+    refundReferences: ["re_1"],
+  });
   const retried = await deliver(REFUND_15, "refund.updated");
   expect(retried.status).toBe(200);
   expect(
