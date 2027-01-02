@@ -1,0 +1,14 @@
+query SitemapProducts($model: String!, $after: String) {
+  public {
+    model {
+      records(modelSlug: $model, sort: "createdAt_asc", limit: 50, after: $after) {
+        items {
+          id
+        }
+        total
+        hasMore
+        nextCursor
+      }
+    }
+  }
+}

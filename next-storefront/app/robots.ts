@@ -1,11 +1,18 @@
 import type { MetadataRoute } from "next";
 import { isDemoOrigin, siteUrl } from "@/lib/site-url";
+import {
+  productSnapshot,
+  shardIds,
+  snapshotEnabled,
+} from "@/lib/product-sitemap";
+import type { SiteLocales } from "@/lib/locale-path";
 import { resolveSiteLocales } from "@/services/site";
+
+export const dynamic = "force-dynamic";
 
 const PRIVATE_PATHS = ["/cart", "/account", "/order"];
 
-async function privatePaths(): Promise<string[]> {
-  const { defaultLocale, locales } = await resolveSiteLocales();
+function privatePaths({ defaultLocale, locales }: SiteLocales): string[] {
   const prefixes = locales.filter((locale) => locale !== defaultLocale);
   return [
     "/api/",
@@ -25,15 +32,24 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     return { rules: [{ userAgent: "*", disallow: "/" }] };
   }
 
+  const site = await resolveSiteLocales();
+  const sitemap = `${baseUrl}/sitemap.xml`;
+  const snapshot = snapshotEnabled() ? await productSnapshot() : null;
+  const shards = snapshot ? shardIds(snapshot.ids.length, snapshot.site) : [];
   return {
     rules: [
       {
         userAgent: "*",
         allow: "/",
 
-        disallow: await privatePaths(),
+        disallow: privatePaths(site),
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: shards.length
+      ? [
+          sitemap,
+          ...shards.map(({ id }) => `${baseUrl}/sitemap-products-${id}.xml`),
+        ]
+      : sitemap,
   };
 }
