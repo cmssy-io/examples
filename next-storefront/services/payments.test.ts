@@ -90,7 +90,37 @@ it("withholds the link without expiring a session on lost access", async () => {
   expect(await pay("PLN", 6000)).toBeNull();
   expect(sessions.expire).not.toHaveBeenCalled();
 });
-it("replaces a replayed expired session under its successor key", async () => {
+it("does not switch keys if the original Stripe key expires between two retries", async () => {
+  const base = "cmssy-order-o1-6000";
+  const expired = [
+    { id: "cs_B", metadata: { cmssyOrderId: "o1" } },
+    { id: "cs_A", metadata: { cmssyOrderId: "o1" } },
+  ];
+  sessions.list.mockImplementation(async ({ status }) => ({
+    data: status === "expired" ? expired : [],
+  }));
+  let cached = true;
+  sessions.create.mockImplementation(async (_params, { idempotencyKey }) => {
+    if (idempotencyKey !== base) return { id: "cs_C" };
+    if (!cached) return { id: "cs_D" };
+    cached = false;
+    return { id: "cs_A" };
+  });
+  sessions.retrieve.mockImplementation(async (id) => ({
+    id,
+    status: id === "cs_A" ? "expired" : "open",
+    url: "https://pay.example.com/" + id,
+  }));
+  const urls = await Promise.all([pay("PLN", 6000), pay("PLN", 6000)]);
+  expect(urls).toEqual([
+    "https://pay.example.com/cs_C",
+    "https://pay.example.com/cs_C",
+  ]);
+  expect(
+    sessions.create.mock.calls.map(([, options]) => options.idempotencyKey),
+  ).toEqual([base + "-cs_B", base + "-cs_B"]);
+});
+it("withholds a stale replay and waits for a new attempt", async () => {
   sessions.create.mockResolvedValueOnce({
     id: "cs_old",
     url: "https://pay.example.com/expired",
@@ -100,11 +130,8 @@ it("replaces a replayed expired session under its successor key", async () => {
     status: "expired",
     url: null,
   });
-  expect(await pay("PLN", 6000)).toBe("https://pay.example.com/new");
-  expect(sessions.retrieve.mock.calls).toEqual([["cs_old"], ["cs_new"]]);
-  expect(sessions.create.mock.calls[1]?.[1]).toEqual({
-    idempotencyKey: "cmssy-order-o1-6000-cs_old",
-  });
+  expect(await pay("PLN", 6000)).toBeNull();
+  expect(sessions.create).toHaveBeenCalledOnce();
 });
 it("uses the last expiry for this order after two sessions expire", async () => {
   sessions.list
@@ -119,18 +146,14 @@ it("uses the last expiry for this order after two sessions expire", async () => 
         { id: "cs_A", metadata: { cmssyOrderId: "o1" } },
       ],
     });
-  sessions.create
-    .mockResolvedValueOnce({ id: "cs_A" })
-    .mockImplementationOnce(async (_params, options) => ({
-      id: options.idempotencyKey.endsWith("-cs_B") ? "cs_C" : "cs_B",
-    }));
-  sessions.retrieve
-    .mockResolvedValueOnce({ id: "cs_A", status: "expired" })
-    .mockImplementationOnce(async (id) =>
-      id === "cs_C"
-        ? { id, status: "open", url: "https://pay.example.com/current" }
-        : { id, status: "expired", url: null },
-    );
+  sessions.create.mockImplementationOnce(async (_params, options) => ({
+    id: options.idempotencyKey.endsWith("-cs_B") ? "cs_C" : "cs_B",
+  }));
+  sessions.retrieve.mockImplementationOnce(async (id) =>
+    id === "cs_C"
+      ? { id, status: "open", url: "https://pay.example.com/current" }
+      : { id, status: "expired", url: null },
+  );
   expect(await pay("PLN", 6000)).toBe("https://pay.example.com/current");
   expect(sessions.list).toHaveBeenLastCalledWith(
     expect.objectContaining({
@@ -139,7 +162,7 @@ it("uses the last expiry for this order after two sessions expire", async () => 
       customer_details: { email: "buyer@example.com" },
     }),
   );
-  expect(sessions.create).toHaveBeenCalledTimes(2);
+  expect(sessions.create).toHaveBeenCalledOnce();
 });
 
 it("does not replace a completed session during a webhook delay", async () => {

@@ -37,15 +37,14 @@ reports back:
    session already handed to a buyer. Before returning a Stripe URL, the shop
    rereads the order and requests expiry if it is no longer payable as quoted.
    Lost access withholds the link without revoking a shared session. The shop
-   checks the current status of a newly created session and replaces a replayed
-   expired one at most once per attempt, using the latest expired session ID for
-   this order in the next idempotency key.
+   chooses one idempotency key before creating a session, using the most recent
+   expired session for this order if present. It checks the current session status
+   before returning the URL. A stale replay requires a fresh attempt.
    A later change can still race with payment. Expire outstanding sessions before refunding and
    reconcile any payment already in progress. "Pay now" reuses the
    order's open Checkout Session when one exists (looked up among the buyer's open sessions, by
    `customer_details.email`), expires it when the balance changed, and creates the new one under an
-   idempotency key for that order, amount and the session it supersedes, so a double click mints
-   one session, not two; a concurrent create in another locale trips Stripe's idempotency check and
+   idempotency key for that order, amount and the session it supersedes. A concurrent create in another locale trips Stripe's idempotency check and
    falls back to the session the first request made. Before the browser leaves for Stripe, the
    confirmation URL is pushed onto the history, so Back from Stripe lands on the order, not on an
    empty cart.

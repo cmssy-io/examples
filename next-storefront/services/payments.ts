@@ -39,16 +39,6 @@ async function sessionFor(
   return undefined;
 }
 
-async function expireQuietly(stripe: Stripe, sessionId: string) {
-  try {
-    await stripe.checkout.sessions.expire(sessionId);
-  } catch (error) {
-    if (!(error instanceof Stripe.errors.StripeInvalidRequestError)) {
-      throw error;
-    }
-  }
-}
-
 export async function createPaymentSession(
   input: PaymentSessionInput,
 ): Promise<string | null> {
@@ -68,14 +58,19 @@ export async function createPaymentSession(
     return null;
   };
   const existing = await sessionFor(stripe, input, "open");
-  let supersedes = "";
   if (existing) {
     if (samePrice(existing) && existing.url) {
       return checkedUrl(existing);
     }
-    await expireQuietly(stripe, existing.id);
-    supersedes = `-${existing.id}`;
+    if (!(await input.stillPayable())) return null;
+    await stripe.checkout.sessions.expire(existing.id);
   }
+
+  // Pick one key before creating anything. Retrying under a second key can
+  // race with Stripe evicting the first key and leave two sessions payable.
+  const previous = await sessionFor(stripe, input, "expired");
+  if (existing && previous?.id !== existing.id) return null;
+  const supersedes = previous ? "-" + previous.id : "";
 
   const copy = copyFor(input.locale);
   const name = input.orderNumber
@@ -83,9 +78,9 @@ export async function createPaymentSession(
     : copy.order;
   const separator = input.confirmationUrl.includes("?") ? "&" : "?";
 
-  const key = `cmssy-order-${input.orderId}-${amount}`;
-  const create = (idempotencyKey: string) =>
-    stripe.checkout.sessions.create(
+  const idempotencyKey = `cmssy-order-${input.orderId}-${amount}${supersedes}`;
+  try {
+    const first = await stripe.checkout.sessions.create(
       {
         mode: "payment",
         client_reference_id: input.orderId,
@@ -107,16 +102,7 @@ export async function createPaymentSession(
       },
       { idempotencyKey },
     );
-  try {
-    // Stripe may replay the original create response after a session expires.
-    const first = await create(key + supersedes);
-    let session = await stripe.checkout.sessions.retrieve(first.id);
-    if (session.status === "expired" && (await input.stillPayable())) {
-      // Jump past all expired predecessors without replaying each key.
-      const last = await sessionFor(stripe, input, "expired");
-      const replacement = await create(key + "-" + (last?.id ?? session.id));
-      session = await stripe.checkout.sessions.retrieve(replacement.id);
-    }
+    const session = await stripe.checkout.sessions.retrieve(first.id);
     return session.status === "open" ? checkedUrl(session) : null;
   } catch (error) {
     if (!(error instanceof Stripe.errors.StripeIdempotencyError)) throw error;
