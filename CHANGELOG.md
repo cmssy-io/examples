@@ -17,6 +17,16 @@ next to the change.
 `- **Money** [#N](link to the pull request) what went wrong`. Indent the next lines by two spaces.
 The command reads this format.
 
+## 2027-01-02
+
+- **Money** [#205](https://github.com/cmssy-io/examples/pull/205)
+  `next-storefront` could lose a Stripe Dashboard refund whose webhook arrived before cmssy had
+  recorded the payment. A refusal from cmssy was answered 200, so Stripe did not retry and the
+  order kept showing the money as paid. The webhook now answers 500 for a succeeded, untagged
+  Stripe refund on a known order in the same currency until the order holds the Stripe payment
+  with the refund's PaymentIntent id, so a Stripe retry can record it. If the retries run out,
+  follow the manual replay in `next-storefront/integrations.md`.
+
 ## 2026-12-27
 
 - **Money** [#168](https://github.com/cmssy-io/examples/pull/168)

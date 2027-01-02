@@ -98,7 +98,16 @@ const REFUND: StripeRefundEvent = {
 };
 
 const EUR_ORDER: AdminResult<unknown> = {
-  data: { order: { get: { id: "o1", currency: "EUR" } } },
+  data: {
+    order: {
+      get: {
+        id: "o1",
+        currency: "EUR",
+        refundedAmount: 0,
+        payments: [{ provider: "stripe", reference: "pi_1" }],
+      },
+    },
+  },
   errors: [],
 };
 

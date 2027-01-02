@@ -77,6 +77,29 @@ A refund can start on either side, and each side learns of the other's:
   the second trips Stripe's idempotency check, answers 500, and on cmssy's retry finds the first
   refund and refunds only what is still owed.
 
+A succeeded Stripe refund can reach the webhook before cmssy has recorded the payment it belongs to.
+The retry covers only that case. The refund started on Stripe and carries neither the `origin` nor
+the `recordedIn` tag, its PaymentIntent names a cmssy order that exists, the order is in the
+refund's currency, and the order does not yet hold a payment with provider `stripe` and that
+PaymentIntent id as its reference. The route then answers 500 with `Refund not recorded`, sends no
+`order.refund` and leaves the Stripe refund untagged, so Stripe can deliver the event again and a
+retry can record it once the payment is there. A refusal from cmssy for an order that does hold
+the payment is still answered 200 with `handled: false`.
+
+If Stripe stops retrying, the refund stays unrecorded and a person replays the existing events by
+hand. Use Resend in the Stripe Dashboard on the original events while Stripe still offers it
+([Stripe manual retries](https://docs.stripe.com/webhooks#manual-retries)). Never create a new
+charge or a new refund.
+
+1. Check the order in cmssy and the PaymentIntent on Stripe. The PaymentIntent should have
+   succeeded and settled, name this order and be in the order's currency.
+2. If the order lacks the Stripe payment with that PaymentIntent id, resend the original
+   `checkout.session.completed` event whose `payment_status` is `paid`. For a delayed payment
+   method, resend the original `checkout.session.async_payment_succeeded` instead. Check that the
+   order now shows the payment.
+3. Resend the original `refund.created` or `refund.updated` event whose refund has `succeeded`.
+   Check that the order shows the refund.
+
 An order paid any other way than Stripe - a wire recorded by hand, say - is left alone: cmssy
 records the refund, and the money goes back however it came. So is an order the buyer paid in
 another currency than the order's (Stripe Adaptive Pricing): Stripe refunds in the currency charged,

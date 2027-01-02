@@ -82,16 +82,20 @@ const REFUND_ORDER = `
   }
 `;
 
-const ORDER_CURRENCY = `
-  query OrderCurrency($id: ID!) {
-    order {
-      get(id: $id) {
-        id
-        currency
-      }
-    }
-  }
-`;
+interface OrderPayment {
+  provider: string | null;
+  reference: string;
+}
+
+interface OrderForRefund {
+  order?: {
+    get?: {
+      currency: string;
+      refundedAmount: number;
+      payments: OrderPayment[];
+    } | null;
+  };
+}
 
 const ORDER_FOR_REFUND = `
   query OrderForRefund($id: ID!) {
@@ -199,19 +203,28 @@ export async function recordStripeRefund(
   const orderId = intent.metadata.cmssyOrderId;
   if (!orderId) return { skipped: "payment is not a cmssy order" };
 
-  const read = await deps.request<{
-    order?: { get?: { currency: string } | null };
-  }>(ORDER_CURRENCY, { id: orderId }, "read the order to refund");
+  const read = await deps.request<OrderForRefund>(
+    ORDER_FOR_REFUND,
+    { id: orderId },
+    "read the order to refund",
+  );
   if (isRefusal(read.errors)) return { refused: errorText(read.errors) };
   if (read.errors.length) {
     throw new Error(
       `cmssy: read the order to refund - ${errorText(read.errors)}`,
     );
   }
-  const currency = read.data?.order?.get?.currency;
-  if (!currency) return { skipped: "order not found" };
-  if (!sameCurrency(currency, refund.currency)) {
+  const order = read.data?.order?.get;
+  if (!order?.currency) return { skipped: "order not found" };
+  if (!sameCurrency(order.currency, refund.currency)) {
     return handOver(orderId, "paid in another currency");
+  }
+  const paymentIntent = refund.paymentIntent;
+  const paid = (order.payments ?? []).some(
+    (p) => p.provider === PAYMENT_PROVIDER && p.reference === paymentIntent,
+  );
+  if (!paid) {
+    throw new Error("cmssy: the order does not hold this refund's payment yet");
   }
 
   const { data, errors } = await deps.request<{
@@ -234,11 +247,6 @@ export async function recordStripeRefund(
 export type StripeRefundOutcome =
   { refunded: number } | { refused: string } | { skipped: string };
 
-interface OrderPayment {
-  provider: string | null;
-  reference: string;
-}
-
 export async function refundOnStripe(
   orderId: string,
   deps: RefundDeps = defaultDeps(),
@@ -246,15 +254,11 @@ export async function refundOnStripe(
   const stripe = deps.stripe;
   if (!stripe) return { skipped: "Stripe is not configured" };
 
-  const { data, errors } = await deps.request<{
-    order?: {
-      get?: {
-        currency: string;
-        refundedAmount: number;
-        payments: OrderPayment[];
-      } | null;
-    };
-  }>(ORDER_FOR_REFUND, { id: orderId }, "read the order to refund");
+  const { data, errors } = await deps.request<OrderForRefund>(
+    ORDER_FOR_REFUND,
+    { id: orderId },
+    "read the order to refund",
+  );
   if (isRefusal(errors)) return { skipped: errorText(errors) };
   if (errors.length) {
     throw new Error(`cmssy: read the order to refund - ${errorText(errors)}`);
