@@ -5,6 +5,8 @@ const sessions = vi.hoisted(() => ({
   list: vi.fn(),
   create: vi.fn(),
   expire: vi.fn(),
+  retrieve: vi.fn(),
+  stillPayable: vi.fn(),
 }));
 
 vi.mock("@/cmssy.config", () => ({ cmssy: {} }));
@@ -17,7 +19,16 @@ vi.mock("@/lib/stripe", async (original) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   sessions.list.mockResolvedValue({ data: [] });
-  sessions.create.mockResolvedValue({ url: "https://pay.example.com/new" });
+  sessions.stillPayable.mockResolvedValue(true);
+  sessions.retrieve.mockResolvedValue({
+    status: "open",
+    id: "cs_new",
+    url: "https://pay.example.com/new",
+  });
+  sessions.create.mockResolvedValue({
+    id: "cs_new",
+    url: "https://pay.example.com/new",
+  });
 });
 
 function pay(currency: string, amount: number) {
@@ -29,6 +40,7 @@ function pay(currency: string, amount: number) {
     customerEmail: "buyer@example.com",
     confirmationUrl: "https://shop.example.com/order/o1",
     locale: "en",
+    stillPayable: sessions.stillPayable,
   });
 }
 
@@ -47,12 +59,69 @@ it.each([
   expect(options.idempotencyKey).toBe(`cmssy-order-o1-${charged}`);
 });
 
+it.each(["new", "reused"])(
+  "expires a %s session when a refund lands before handoff",
+  async (kind) => {
+    const reused = kind === "reused";
+    if (reused)
+      sessions.list.mockResolvedValueOnce({
+        data: [
+          {
+            id: "cs_open",
+            metadata: { cmssyOrderId: "o1" },
+            currency: "pln",
+            amount_total: 6000,
+            url: "https://pay.example.com/open",
+          },
+        ],
+      });
+    sessions.stillPayable.mockResolvedValueOnce(false);
+    expect(await pay("PLN", 6000)).toBeNull();
+    expect(reused ? sessions.list : sessions.create).toHaveBeenCalledBefore(
+      sessions.stillPayable,
+    );
+    expect(sessions.expire).toHaveBeenCalledWith(reused ? "cs_open" : "cs_new");
+    expect(sessions.create).toHaveBeenCalledTimes(reused ? 0 : 1);
+  },
+);
+
+it("withholds the link without expiring a session on lost access", async () => {
+  sessions.stillPayable.mockResolvedValueOnce(null);
+  expect(await pay("PLN", 6000)).toBeNull();
+  expect(sessions.expire).not.toHaveBeenCalled();
+});
+it("replaces a replayed expired session under its successor key", async () => {
+  sessions.create.mockResolvedValueOnce({
+    id: "cs_old",
+    url: "https://pay.example.com/expired",
+  });
+  sessions.retrieve.mockResolvedValueOnce({
+    id: "cs_old",
+    status: "expired",
+    url: null,
+  });
+  expect(await pay("PLN", 6000)).toBe("https://pay.example.com/new");
+  expect(sessions.retrieve.mock.calls).toEqual([["cs_old"], ["cs_new"]]);
+  expect(sessions.create.mock.calls[1]?.[1]).toEqual({
+    idempotencyKey: "cmssy-order-o1-6000-cs_old",
+  });
+});
+it("does not replace a completed session during a webhook delay", async () => {
+  sessions.retrieve.mockResolvedValueOnce({
+    id: "cs_new",
+    status: "complete",
+    url: null,
+  });
+  expect(await pay("PLN", 6000)).toBeNull();
+  expect(sessions.create).toHaveBeenCalledOnce();
+});
 it("reuses the open session that asks for the same money", async () => {
   sessions.list.mockResolvedValue({
     data: [
       {
         id: "cs_1",
         amount_total: 210000,
+        currency: "isk",
         url: "https://pay.example.com/open",
         metadata: { cmssyOrderId: "o1" },
       },

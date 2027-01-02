@@ -34,7 +34,12 @@ reports back:
    reservations require an authorization and capture flow. This shop does not
    offer standard Stripe retries for them. After a refund, the storefront stops offering
    checkout and rejects new payment requests. This does not revoke a Stripe
-   session opened earlier. Expire outstanding sessions before refunding and
+   session already handed to a buyer. Before returning a Stripe URL, the shop
+   rereads the order and requests expiry if it is no longer payable as quoted.
+   Lost access withholds the link without revoking a shared session. The shop
+   checks the current status of a newly created session and replaces a replayed
+   expired one at most once, using its ID in the next idempotency key.
+   A later change can still race with payment. Expire outstanding sessions before refunding and
    reconcile any payment already in progress. "Pay now" reuses the
    order's open Checkout Session when one exists (looked up among the buyer's open sessions, by
    `customer_details.email`), expires it when the balance changed, and creates the new one under an

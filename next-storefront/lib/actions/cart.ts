@@ -151,6 +151,19 @@ async function paymentUrlFor(order: {
     amount: order.amount,
     customerEmail: order.customerEmail,
     confirmationUrl: await confirmationUrl(order.id, order.accessToken),
+    async stillPayable() {
+      const current = order.accessToken
+        ? await fetchOrderByToken(order.id, order.accessToken)
+        : await getMyOrder(order.id);
+      if (!current || current.id !== order.id) return null;
+      return (
+        current.state !== "canceled" &&
+        current.balanceDue === order.amount &&
+        current.currency === order.currency &&
+        current.customerEmail === order.customerEmail &&
+        acceptsPayment(current)
+      );
+    },
     locale,
   });
 }

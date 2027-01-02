@@ -12,14 +12,12 @@ export interface PaymentSessionInput {
   amount: number;
   customerEmail: string;
   confirmationUrl: string;
+  /** Null if the buyer lost access. Do not expire a shared session then. */
+  stillPayable: () => Promise<boolean | null>;
   locale: string;
 }
 
-async function openSessionFor(
-  stripe: Stripe,
-  orderId: string,
-  email: string,
-) {
+async function openSessionFor(stripe: Stripe, orderId: string, email: string) {
   const open = await stripe.checkout.sessions.list({
     status: "open",
     customer_details: { email },
@@ -47,6 +45,17 @@ export async function createPaymentSession(
   if (!stripe || !payOnline() || input.amount <= 0) return null;
 
   const amount = toStripeAmount(input.amount, input.currency);
+  const samePrice = (session: Stripe.Checkout.Session) =>
+    session.amount_total === amount &&
+    session.currency === input.currency.toLowerCase();
+  // A refund or cancellation can land during any Stripe request.
+  const checkedUrl = async (session: Stripe.Checkout.Session) => {
+    if (!session.url) return null;
+    const payable = await input.stillPayable();
+    if (payable) return session.url;
+    if (payable === false) await stripe.checkout.sessions.expire(session.id);
+    return null;
+  };
   const existing = await openSessionFor(
     stripe,
     input.orderId,
@@ -54,8 +63,8 @@ export async function createPaymentSession(
   );
   let supersedes = "";
   if (existing) {
-    if (existing.amount_total === amount && existing.url) {
-      return existing.url;
+    if (samePrice(existing) && existing.url) {
+      return checkedUrl(existing);
     }
     await expireQuietly(stripe, existing.id);
     supersedes = `-${existing.id}`;
@@ -67,10 +76,9 @@ export async function createPaymentSession(
     : copy.order;
   const separator = input.confirmationUrl.includes("?") ? "&" : "?";
 
-  const idempotencyKey = `cmssy-order-${input.orderId}-${amount}${supersedes}`;
-
-  try {
-    const session = await stripe.checkout.sessions.create(
+  const key = `cmssy-order-${input.orderId}-${amount}`;
+  const create = (idempotencyKey: string) =>
+    stripe.checkout.sessions.create(
       {
         mode: "payment",
         client_reference_id: input.orderId,
@@ -92,7 +100,15 @@ export async function createPaymentSession(
       },
       { idempotencyKey },
     );
-    return session.url;
+  try {
+    // Stripe may replay the original create response after a session expires.
+    const first = await create(key + supersedes);
+    let session = await stripe.checkout.sessions.retrieve(first.id);
+    if (session.status === "expired" && (await input.stillPayable())) {
+      const replacement = await create(key + "-" + session.id);
+      session = await stripe.checkout.sessions.retrieve(replacement.id);
+    }
+    return session.status === "open" ? checkedUrl(session) : null;
   } catch (error) {
     if (!(error instanceof Stripe.errors.StripeIdempotencyError)) throw error;
     const raced = await openSessionFor(
@@ -100,7 +116,7 @@ export async function createPaymentSession(
       input.orderId,
       input.customerEmail,
     );
-    if (raced?.url) return raced.url;
+    if (raced?.url && samePrice(raced)) return checkedUrl(raced);
     throw error;
   }
 }
@@ -126,8 +142,7 @@ export interface RecordedPayment {
 }
 
 export type RecordPaymentOutcome =
-  | { recorded: RecordedPayment }
-  | { refused: string };
+  { recorded: RecordedPayment } | { refused: string };
 
 export async function recordOrderPayment(input: {
   orderId: string;
