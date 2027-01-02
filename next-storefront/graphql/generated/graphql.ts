@@ -540,6 +540,14 @@ export type ShopSettingsQueryVariables = Exact<{
 
 export type ShopSettingsQuery = { public: { siteConfig: { id: string, lowStockThreshold: number, publicCart: { defaultCurrency: string, defaultTaxRateId: string | null, taxRates: Array<{ id: string, rate: number }>, shippingMethods: Array<{ enabled: boolean, countries: Array<string> }>, orderFields: Array<{ key: string, label: unknown, type: OrderFieldType, required: boolean, customerCanSet: boolean, description: unknown, minLength: number | null, maxLength: number | null, minValue: number | null, maxValue: number | null, pattern: string | null, options: Array<{ value: string, label: unknown }> }> } | null } | null } };
 
+export type SitemapProductsQueryVariables = Exact<{
+  model: string;
+  after?: string | null | undefined;
+}>;
+
+
+export type SitemapProductsQuery = { public: { model: { records: { total: number, hasMore: boolean, nextCursor: string | null, items: Array<{ id: string, data: unknown }> } } } };
+
 export class TypedDocumentString<TResult, TVariables>
   extends String
   implements DocumentTypeDecoration<TResult, TVariables>
@@ -2647,3 +2655,20 @@ export const ShopSettingsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ShopSettingsQuery, ShopSettingsQueryVariables>;
+export const SitemapProductsDocument = new TypedDocumentString(`
+    query SitemapProducts($model: String!, $after: String) {
+  public {
+    model {
+      records(modelSlug: $model, sort: "createdAt_asc", limit: 50, after: $after) {
+        items {
+          id
+          data
+        }
+        total
+        hasMore
+        nextCursor
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<SitemapProductsQuery, SitemapProductsQueryVariables>;

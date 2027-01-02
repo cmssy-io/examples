@@ -19,6 +19,7 @@ import type {
   CmssyMedia,
   ProductData,
 } from "@/graphql/models";
+import { starterSku } from "./starter-sku.mjs";
 import { productPath } from "@/lib/category-tree";
 import { localizedText } from "@/lib/localized";
 import { catalogueMinorUnits, minorUnitFactor } from "@/lib/money";
@@ -645,6 +646,7 @@ export async function loadProductPaths(locale?: string): Promise<string[]> {
       if (seen.has(id) || seen.size >= first.total)
         throw new Error("Catalogue changed during sitemap generation");
       seen.add(id);
+      if (STARTER_CATALOG && !starterSku(data)) continue;
       paths.push(
         productPath(
           {
@@ -658,7 +660,7 @@ export async function loadProductPaths(locale?: string): Promise<string[]> {
       );
     }
   }
-  if (paths.length !== first.total)
+  if (seen.size !== first.total)
     throw new Error("Incomplete catalogue sitemap");
   return paths;
 }
@@ -755,8 +757,8 @@ async function queryProduct(
       { retry: retryMode() },
     );
     const row = rows.public.model.recordsByIds[0];
-    const sku = (row?.data as { sku?: unknown } | undefined)?.sku;
-    if (row?.id !== slug || typeof sku !== "string" || !sku.trim()) return null;
+    const sku = starterSku(row?.data);
+    if (row?.id !== slug || !sku) return null;
     lookup = { sku };
   }
   const data = await gateway.graphql.query(

@@ -3,29 +3,14 @@ import { loadBrands, loadCategories, loadProductPaths } from "@/lib/catalog";
 import { localePath } from "@/lib/locale";
 import { fetchSiteConfig, resolveSiteLocales } from "@/services/site";
 import { listPublicPages } from "@/services/pages";
+import {
+  languagesFor,
+  snapshotEnabled,
+  type SitemapContext,
+} from "@/lib/product-sitemap";
 import { siteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
-
-interface SitemapContext {
-  baseUrl: string;
-  defaultLocale: string;
-  locales: string[];
-}
-
-function languagesFor(path: string, { baseUrl, defaultLocale, locales }: SitemapContext) {
-  return {
-    languages: {
-      ...Object.fromEntries(
-        locales.map((locale) => [
-          locale,
-          `${baseUrl}${localePath(path, locale, defaultLocale)}`,
-        ]),
-      ),
-      "x-default": `${baseUrl}${localePath(path, defaultLocale, defaultLocale)}`,
-    },
-  };
-}
 
 async function shopEntries(
   context: SitemapContext,
@@ -34,11 +19,10 @@ async function shopEntries(
   const [categories, brands, productPaths] = await Promise.all([
     loadCategories(),
     loadBrands(),
-    loadProductPaths(),
+    snapshotEnabled() ? [] : loadProductPaths(),
   ]);
 
   const paths = [
-    "/",
     "/c/all",
     ...categories.map((category) => `/c/${category.slug}`),
     ...brands.map((brand) => `/b/${brand.slug}`),
@@ -48,7 +32,9 @@ async function shopEntries(
   return paths.flatMap((path) =>
     locales.map((locale) => ({
       url: `${baseUrl}${localePath(path, locale, defaultLocale)}`,
-      ...(locales.length > 1 ? { alternates: languagesFor(path, context) } : {}),
+      ...(locales.length > 1
+        ? { alternates: languagesFor(path, context) }
+        : {}),
     })),
   );
 }
@@ -74,14 +60,20 @@ async function pageEntries(
     return locales.map((locale) => ({
       url: `${baseUrl}${localePath(path, locale, defaultLocale)}`,
       lastModified: page.updatedAt ?? undefined,
-      ...(locales.length > 1 ? { alternates: languagesFor(path, context) } : {}),
+      ...(locales.length > 1
+        ? { alternates: languagesFor(path, context) }
+        : {}),
     }));
   });
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { defaultLocale, locales } = await resolveSiteLocales();
-  const context: SitemapContext = { baseUrl: siteUrl(), defaultLocale, locales };
+  const context: SitemapContext = {
+    baseUrl: siteUrl(),
+    defaultLocale,
+    locales,
+  };
   const [pages, shop] = await Promise.all([
     pageEntries(context),
     shopEntries(context),

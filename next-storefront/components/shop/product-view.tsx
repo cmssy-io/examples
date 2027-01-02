@@ -20,18 +20,20 @@ import { localePath, shopLocale } from "@/lib/locale";
 import { productOutOfStock } from "@/lib/variants";
 import { copyFor, unitLabel } from "@/lib/shop-copy";
 import styles from "@/components/shop/product-detail.module.css";
+import { siteUrl } from "@/lib/site-url";
 import { pageTitle } from "@/services/site";
 import { priceProduct } from "@/services/prices";
 import { priceChangeDate } from "@/lib/price-overlay";
 
 export async function productMetadata(slug: string) {
-  const { locale } = await shopLocale();
+  const { locale, defaultLocale } = await shopLocale();
   const product = await loadProductBySlug(slug, locale);
   if (!product) {
     return { title: await pageTitle(copyFor(locale).productNotFound) };
   }
   return {
     title: await pageTitle(`${product.title} (${product.sku})`),
+    alternates: { canonical: siteUrl() + localePath(product.path, locale, defaultLocale) },
     description: product.description
       ? sanitizeHtml(product.description, { allowedTags: [] }).slice(0, 160)
       : undefined,

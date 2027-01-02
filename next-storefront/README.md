@@ -51,6 +51,31 @@ still works and an active phone filter can be cleared.
 Public dictionaries are cached per locale for one minute. Preview bypasses
 this cache. Leave the setting unset for the standard starter.
 
+### Large starter catalogues
+
+For large imports, set `CMSSY_PRODUCT_SITEMAP=build` at build time and
+runtime. Run `pnpm build` with the same workspace settings as the server.
+The preparation script uses anonymous delivery access and the SDK build
+retry policy. It reads public records in batches of 50 and saves only IDs of
+products with a readable, nonblank SKU, as required by the product page. Allow for
+401 reads for 20,001 products, plus any retries. Pages are spaced at least
+250 ms apart, so this takes at least 100 seconds. Each page has a four-minute
+deadline including SDK retries. Build off-peak and pause imports while
+building. Count changes, duplicate IDs and missing continuations fail
+the build, but equal-count substitutions can go undetected.
+
+Deploy `build/product-sitemap.json` with the server. Next traces it for
+the relevant routes. Refresh it with a new build when publishing or
+unpublishing products, changing languages or switching workspaces. Until then the URL list
+can be stale. Product pages still read live data. For `pnpm dev`, run
+`NODE_ENV=development node prepare-sitemap.mjs` first or leave the option unset.
+
+On a custom origin, submit the maps listed in `/robots.txt`.
+`/sitemap.xml` keeps pages and the catalogue index. Product URLs move
+to `/sitemap-products-0.xml`, `/sitemap-products-1.xml` and so on.
+A demo origin still disallows crawling. Without the option, products
+remain in the live sitemap.
+
 Configure checkout, shipping and payment separately in your workspace. For a
 local check use a test workspace with pickup and manual payment. With one unit
 left, only one of two competing checkouts should succeed. After a return with
