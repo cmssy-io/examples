@@ -38,7 +38,15 @@ import {
 } from "@/services/site";
 
 export { PRODUCT_MODEL, CATEGORY_MODEL, BRAND_MODEL } from "./catalog-models";
-import { PRODUCT_MODEL, CATEGORY_MODEL, BRAND_MODEL } from "./catalog-models";
+import {
+  PRODUCT_MODEL,
+  CATEGORY_MODEL,
+  BRAND_MODEL,
+  STARTER_CATALOG,
+  productName,
+  productSlug,
+  type ShopModels,
+} from "./catalog-models";
 import { previewSecret } from "@/lib/cmssy/preview-secret";
 import { retryMode } from "@/lib/cmssy/retry-mode";
 import { readAllVariants, variantStates } from "@/lib/variants";
@@ -199,6 +207,7 @@ async function fetchBrands(
   locale: string | undefined,
   secret?: string,
 ): Promise<Brand[]> {
+  if (STARTER_CATALOG) return [];
   const brands: Brand[] = [];
   const { records } = catalogClient(secret);
   for (let guard = 0; guard < 100; guard += 1) {
@@ -247,6 +256,7 @@ export async function loadBrandBySlug(
 export const loadCategories = cache(fetchCategories);
 
 async function fetchCategories(locale?: string): Promise<Category[]> {
+  if (STARTER_CATALOG) return [];
   const categories: Category[] = [];
   for (let guard = 0; guard < 100; guard += 1) {
     const { items, hasMore } = await client.records.list(CATEGORY_MODEL, {
@@ -300,12 +310,12 @@ function toProduct(
   const data = item.data as ProductData;
   const brandId = blank(data.brand);
   const price = catalogueMinorUnits(data.price ?? 0, shop.currency);
-  const slug = data.slug || item.id;
-  const categoryId = blank(data.category);
+  const slug = productSlug(item.id, data);
+  const categoryId = STARTER_CATALOG ? null : blank(data.category);
 
   return {
     id: item.id,
-    title: text(data.title, "Untitled"),
+    title: text(productName(data), "Untitled"),
     slug,
     path: productPath({ slug, categoryId }, categories),
     sku: data.sku ?? "",
@@ -400,14 +410,15 @@ export async function loadProducts(
   );
   const bySlug = new Map(known.map(({ slug, id }) => [slug, id]));
   const selected = filters.brands.map((slug) => bySlug.get(slug) ?? "unknown");
-  type Options = CmssyCatalogOptions<Models, typeof PRODUCT_MODEL>;
-  const categoryScope: Options["scope"] = categoryIds?.length
-    ? { field: "category", values: categoryIds }
-    : undefined;
-  const filter = productFilter(query);
+  type Options = CmssyCatalogOptions<ShopModels, typeof PRODUCT_MODEL>;
+  const categoryScope: Options["scope"] =
+    !STARTER_CATALOG && categoryIds?.length
+      ? { field: "category", values: categoryIds }
+      : undefined;
+  const filter = productFilter(STARTER_CATALOG ? {} : query);
   let scope: Options["scope"] = categoryScope;
   let facet: Options["facet"];
-  if (query.params && brandsAvailable) {
+  if (!STARTER_CATALOG && query.params && brandsAvailable) {
     facet = {
       field: "brand",
       values: selected,
@@ -539,7 +550,7 @@ export async function localizedProductNames(
       { retry: retryMode() },
     );
     for (const { id, data } of result.public.model.recordsByIds) {
-      const title = text((data as ProductData).title);
+      const title = text(productName(data));
       if (title) names[id] = title;
     }
   }
@@ -568,7 +579,12 @@ export async function loadProductPaths(locale?: string): Promise<string[]> {
       seen.add(id);
       paths.push(
         productPath(
-          { slug: data.slug || id, categoryId: blank(data.category) },
+          {
+            slug: productSlug(id, data),
+            categoryId: STARTER_CATALOG
+              ? null
+              : blank((data as ProductData).category),
+          },
           categories,
         ),
       );
@@ -589,21 +605,21 @@ export async function loadProductBySlug(
   readCategories: (locale?: string) => Promise<Category[]> = loadCategories,
 ): Promise<Product | null> {
   const secret = await previewSecret();
-  const [data, shop, roles, brands, categories] = await Promise.all([
+  const [result, shop, roles, brands, categories] = await Promise.all([
     queryProduct(slug, locale, secret),
     fetchShopSettings(),
     fetchProductRoles(PRODUCT_MODEL),
     brandRefs(locale, secret),
     readCategories(locale),
   ]);
-  const record = data?.public?.model?.records?.items[0];
-  if (!record) return null;
+  if (!result) return null;
+  const { record, lookup } = result;
   const read = await readAllVariants(record, async (offset) => {
     const next = await catalogClient(secret).graphql.query(
       ProductVariantPageDocument,
       {
         modelSlug: PRODUCT_MODEL,
-        filter: { slug },
+        ...lookup,
         locale: locale ?? null,
         offset,
         previewSecret: secret ?? null,
@@ -643,27 +659,51 @@ export async function loadProductBySlug(
   return {
     ...product,
     path: productPath(
-      { slug: stored.slug || record.id, categoryId: blank(stored.category) },
+      {
+        slug: productSlug(record.id, stored),
+        categoryId: STARTER_CATALOG ? null : blank(stored.category),
+      },
       categories,
     ),
   };
 }
 
-function queryProduct(
+async function queryProduct(
   slug: string,
   locale: string | undefined,
   secret: string | undefined,
 ) {
-  return catalogClient(secret).graphql.query(
+  const gateway = catalogClient(secret);
+  let lookup: { filter: ProductFilter } | { sku: string } = {
+    filter: { slug },
+  };
+  if (STARTER_CATALOG) {
+    // Starter records have no URL field. The ID is stable across SKU edits.
+    // Re-read through the configured model and require the very same record.
+    if (!/^[a-f0-9]{24}$/.test(slug)) return null;
+    const rows = await gateway.graphql.query(
+      CartProductNamesDocument,
+      { ids: [slug], locale: locale ?? "", previewSecret: secret ?? null },
+      { retry: retryMode() },
+    );
+    const row = rows.public.model.recordsByIds[0];
+    const sku = (row?.data as { sku?: unknown } | undefined)?.sku;
+    if (row?.id !== slug || typeof sku !== "string" || !sku.trim()) return null;
+    lookup = { sku };
+  }
+  const data = await gateway.graphql.query(
     ProductDocument,
     {
       modelSlug: PRODUCT_MODEL,
-      filter: { slug },
+      ...lookup,
       locale: locale ?? null,
       previewSecret: secret ?? null,
     },
     { retry: retryMode() },
   );
+  const record = data?.public?.model?.records?.items[0];
+  if (!record || (STARTER_CATALOG && record.id !== slug)) return null;
+  return { record, lookup };
 }
 
 function resolveSpecs(specs: ProductData["specs"]): ProductSpecs | null {

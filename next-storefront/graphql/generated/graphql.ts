@@ -503,7 +503,7 @@ export type ProductBySkuQueryVariables = Exact<{
 }>;
 
 
-export type ProductBySkuQuery = { public: { model: { records: { items: Array<{ id: string, data: unknown, variantCount: number, variants: Array<{ selectedOptions: Array<{ name: string, value: string }> }> }> } } } };
+export type ProductBySkuQuery = { public: { model: { records: { items: Array<{ id: string, data: unknown, available: number | null, variantCount: number, variants: Array<{ inventory: number | null, selectedOptions: Array<{ name: string, value: string }> }> }> } } } };
 
 export type ProductRolesQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -513,6 +513,7 @@ export type ProductRolesQuery = { public: { model: { definitions: Array<{ slug: 
 export type ProductVariantPageQueryVariables = Exact<{
   modelSlug: string;
   filter?: unknown;
+  sku?: string | null | undefined;
   locale?: string | null | undefined;
   offset: number;
   previewSecret?: string | null | undefined;
@@ -524,6 +525,7 @@ export type ProductVariantPageQuery = { public: { model: { records: { items: Arr
 export type ProductQueryVariables = Exact<{
   modelSlug: string;
   filter?: unknown;
+  sku?: string | null | undefined;
   locale?: string | null | undefined;
   previewSecret?: string | null | undefined;
 }>;
@@ -2444,8 +2446,10 @@ export const ProductBySkuDocument = new TypedDocumentString(`
         items {
           id
           data
+          available
           variantCount
           variants(sku: $sku, limit: 1) {
+            inventory
             selectedOptions {
               name
               value
@@ -2472,12 +2476,13 @@ export const ProductRolesDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<ProductRolesQuery, ProductRolesQueryVariables>;
 export const ProductVariantPageDocument = new TypedDocumentString(`
-    query ProductVariantPage($modelSlug: String!, $filter: JSON, $locale: String, $offset: Int!, $previewSecret: String) {
+    query ProductVariantPage($modelSlug: String!, $filter: JSON, $sku: String, $locale: String, $offset: Int!, $previewSecret: String) {
   public {
     model {
       records(
         modelSlug: $modelSlug
         filter: $filter
+        sku: $sku
         locale: $locale
         previewSecret: $previewSecret
         limit: 1
@@ -2560,12 +2565,13 @@ export const ProductVariantPageDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<ProductVariantPageQuery, ProductVariantPageQueryVariables>;
 export const ProductDocument = new TypedDocumentString(`
-    query Product($modelSlug: String!, $filter: JSON, $locale: String, $previewSecret: String) {
+    query Product($modelSlug: String!, $filter: JSON, $sku: String, $locale: String, $previewSecret: String) {
   public {
     model {
       records(
         modelSlug: $modelSlug
         filter: $filter
+        sku: $sku
         locale: $locale
         previewSecret: $previewSecret
         limit: 1

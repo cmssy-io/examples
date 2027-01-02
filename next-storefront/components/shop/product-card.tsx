@@ -34,7 +34,7 @@ export function StockBadge({
 }) {
   const copy = useShopCopy();
   const state = stockState(inventory, threshold);
-  const label = { in: copy.inStock, low: copy.lowStock, out: copy.backorder };
+  const label = { in: copy.inStock, low: copy.lowStock, out: copy.outOfStock };
   return (
     <Badge variant={STOCK_VARIANT[state]}>
       {label[state]}
@@ -77,7 +77,7 @@ export function ProductCard({
         {stock && product.available !== null && (
           <span className={styles.stock} data-stock={stock}>
             {
-              { in: copy.inStock, low: copy.lowStock, out: copy.backorder }[
+              { in: copy.inStock, low: copy.lowStock, out: copy.outOfStock }[
                 stock
               ]
             }
@@ -150,7 +150,8 @@ export function ProductCard({
               </div>
             </div>
           )}
-          {pricing?.kind === "withheld" ? null : product.hasVariants ? (
+          {pricing?.kind === "withheld" ||
+          stock === "out" ? null : product.hasVariants ? (
             <Link
               href={href}
               prefetch={false}

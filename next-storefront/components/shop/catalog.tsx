@@ -71,7 +71,7 @@ export function Catalog({
   const stockNames = {
     in: copy.inStock,
     low: copy.lowStock,
-    out: copy.backorder,
+    out: copy.outOfStock,
   };
   const categoryHref = (slug: string) =>
     path(

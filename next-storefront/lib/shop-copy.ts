@@ -28,12 +28,7 @@ const en = {
 
   inStock: "In stock",
   lowStock: "Low stock",
-  backorder: "Backorder",
   outOfStock: "Out of stock",
-  backorderTitle: "Currently on backorder",
-  backorderBody:
-    "You can backorder now - we'll dispatch as soon as stock lands and only invoice on dispatch.",
-  backorderNow: "Backorder now",
   browseInStockAlternatives: "Browse in-stock alternatives",
   authPitchTitle: "The trade counter for industrial parts.",
   authPitchText:
@@ -435,12 +430,7 @@ const no: ShopCopy = {
 
   inStock: "På lager",
   lowStock: "Lav beholdning",
-  backorder: "Restordre",
   outOfStock: "Utsolgt",
-  backorderTitle: "For øyeblikket i restordre",
-  backorderBody:
-    "Du kan bestille i restordre nå - vi sender så snart varen er på lager og fakturerer først ved forsendelse.",
-  backorderNow: "Bestill i restordre",
   browseInStockAlternatives: "Se alternativer på lager",
   authPitchTitle: "Handelsdisken for industrideler.",
   authPitchText:
@@ -838,12 +828,7 @@ const pl: ShopCopy = {
   browseCategory: "Przeglądaj: {name}",
   inStock: "Na magazynie",
   lowStock: "Niski stan",
-  backorder: "Na zamówienie",
   outOfStock: "Brak na magazynie",
-  backorderTitle: "Obecnie dostępne na zamówienie",
-  backorderBody:
-    "Możesz zamówić już teraz - wyślemy towar, gdy tylko dotrze na magazyn, a fakturę wystawimy dopiero przy wysyłce.",
-  backorderNow: "Zamów z dostawą później",
   browseInStockAlternatives: "Zobacz zamienniki dostępne od ręki",
   authPitchTitle: "Hurtownia części przemysłowych dla firm.",
   authPitchText:

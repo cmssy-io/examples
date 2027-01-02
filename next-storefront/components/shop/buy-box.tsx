@@ -83,7 +83,7 @@ export function BuyBox({
   const shownGross =
     pricing?.kind === "priced" && pricing.displayMode === "gross";
 
-  const blocked = needsVariant || (hasVariants && outOfStock) || !!withheld;
+  const blocked = needsVariant || outOfStock || !!withheld;
 
   async function handleAdd() {
     setAdding(true);
@@ -196,29 +196,6 @@ export function BuyBox({
         />
       )}
 
-      {outOfStock && !hasVariants ? (
-        <div className={styles.backorder}>
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-          >
-            <path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-            <path d="M12 9v4M12 17h.01" />
-          </svg>
-          <div>
-            <div className={styles.backorderTitle}>{copy.backorderTitle}</div>
-            <div>{copy.backorderBody}</div>
-          </div>
-        </div>
-      ) : null}
-
       {tiers.length > 0 ? (
         <div>
           <h2 className={styles.sectionTitle}>{copy.volumePricing}</h2>
@@ -300,13 +277,11 @@ export function BuyBox({
               ? withheldLabel(withheld.reason, copy)
               : needsVariant
                 ? copy.chooseOptions
-                : hasVariants && outOfStock
+                : outOfStock
                   ? copy.outOfStock
-                  : outOfStock
-                    ? copy.backorderNow
-                    : fill(copy.addWithTotal, {
-                        total: money(lineTotal),
-                      })}
+                  : fill(copy.addWithTotal, {
+                      total: money(lineTotal),
+                    })}
         </Button>
       </div>
 

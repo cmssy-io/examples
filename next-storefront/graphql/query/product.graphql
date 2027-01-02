@@ -1,6 +1,7 @@
 query Product(
   $modelSlug: String!
   $filter: JSON
+  $sku: String
   $locale: String
   $previewSecret: String
 ) {
@@ -9,6 +10,7 @@ query Product(
       records(
         modelSlug: $modelSlug
         filter: $filter
+        sku: $sku
         locale: $locale
         previewSecret: $previewSecret
         limit: 1
