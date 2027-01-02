@@ -1,3 +1,4 @@
+import Stripe from "stripe";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createPaymentSession } from "./payments";
 
@@ -89,6 +90,42 @@ it("withholds the link without expiring a session on lost access", async () => {
   sessions.stillPayable.mockResolvedValueOnce(null);
   expect(await pay("PLN", 6000)).toBeNull();
   expect(sessions.expire).not.toHaveBeenCalled();
+});
+const stale = {
+  id: "cs_stale",
+  amount_total: 6000,
+  currency: "pln",
+  url: "https://pay.example.com/stale",
+  metadata: { cmssyOrderId: "o1" },
+};
+it("uses the same replacement when another retry already expired the old amount", async () => {
+  sessions.list.mockImplementation(async () => ({ data: [stale] }));
+  sessions.expire
+    .mockResolvedValueOnce({})
+    .mockRejectedValueOnce(new Stripe.errors.StripeInvalidRequestError());
+  sessions.retrieve.mockImplementation(async (id) =>
+    id === "cs_stale"
+      ? { id, status: "expired" }
+      : { id, status: "open", url: "https://pay.example.com/replacement" },
+  );
+  const urls = await Promise.all([pay("PLN", 4000), pay("PLN", 4000)]);
+  expect(urls).toEqual([
+    "https://pay.example.com/replacement",
+    "https://pay.example.com/replacement",
+  ]);
+  expect(sessions.retrieve).toHaveBeenCalledWith("cs_stale");
+  expect(
+    sessions.create.mock.calls.map(([, options]) => options.idempotencyKey),
+  ).toEqual(["cmssy-order-o1-4000-cs_stale", "cmssy-order-o1-4000-cs_stale"]);
+});
+it("never replaces a completed checkout after Stripe refuses expiry", async () => {
+  sessions.list.mockResolvedValue({ data: [stale] });
+  sessions.expire.mockRejectedValueOnce(
+    new Stripe.errors.StripeInvalidRequestError(),
+  );
+  sessions.retrieve.mockResolvedValueOnce({ ...stale, status: "complete" });
+  expect(await pay("PLN", 4000)).toBeNull();
+  expect(sessions.create).not.toHaveBeenCalled();
 });
 it("does not switch keys if the original Stripe key expires between two retries", async () => {
   const base = "cmssy-order-o1-6000";

@@ -63,7 +63,15 @@ export async function createPaymentSession(
       return checkedUrl(existing);
     }
     if (!(await input.stillPayable())) return null;
-    await stripe.checkout.sessions.expire(existing.id);
+    try {
+      await stripe.checkout.sessions.expire(existing.id);
+    } catch (error) {
+      if (!(error instanceof Stripe.errors.StripeInvalidRequestError))
+        throw error;
+      // A concurrent retry may have expired it. A completed payment must not be replaced.
+      const current = await stripe.checkout.sessions.retrieve(existing.id);
+      if (current.status !== "expired") return null;
+    }
   }
 
   // Pick one key before creating anything. Retrying under a second key can
